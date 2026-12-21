@@ -83,6 +83,11 @@ class IdempotencyInProgress(AppError):
     headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
 
 
+class DailyLimitExceeded(AppError):
+    status, code, title = 422, "daily_limit_exceeded", "Daily limit exceeded"
+    detail = "This transfer would exceed today's transfer limit (São Paulo calendar day)."
+
+
 class ConcurrentUpdate(AppError):
     status, code, title = 409, "concurrent_update", "Concurrent update"
     detail = "Another operation changed this wallet at the same time; retry the request."

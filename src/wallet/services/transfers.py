@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wallet.api.errors import InsufficientFunds, KeyNotFound, SelfTransfer
+from wallet.api.errors import DailyLimitExceeded, InsufficientFunds, KeyNotFound, SelfTransfer
 from wallet.core.clock import business_date
 from wallet.core.config import Settings
 from wallet.core.keys import classify_key, mask_email
@@ -42,6 +42,12 @@ async def transfer(
     locked = await wallets.lock(session, [sender_wallet.id, receiver_wallet.id])
     if data.amount_cents > locked[sender_wallet.id].balance_cents:
         raise InsufficientFunds
+    today = business_date(now)
+    # Read under the sender's lock: parallel transfers of one sender are serialized here.
+    if await transfers.day_total(session, sender_wallet.id, today) + data.amount_cents > (
+        settings.daily_transfer_limit_cents
+    ):
+        raise DailyLimitExceeded
 
     try:
         new_balance = await wallets.add_to_balance(session, sender_wallet.id, -data.amount_cents)
@@ -54,7 +60,7 @@ async def transfer(
         to_wallet_id=receiver_wallet.id,
         amount_cents=data.amount_cents,
         description=data.description,
-        business_date=business_date(now),
+        business_date=today,
     )
     for wallet_id, entry_type, amount in (
         (sender_wallet.id, "transfer_out", -data.amount_cents),
