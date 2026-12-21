@@ -14,6 +14,7 @@ class EntryOut(BaseModel):
     amount_cents: int
     created_at: datetime
     description: str | None
+    transfer_id: UUID | None  # opens the receipt; null on deposits
     counterparty: KeyOwnerOut | None
 
 

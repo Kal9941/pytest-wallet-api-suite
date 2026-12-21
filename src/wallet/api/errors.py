@@ -63,6 +63,13 @@ class KeyNotFound(AppError):
     detail = "No account uses this key."
 
 
+class TransferNotFound(AppError):
+    """Also the answer for someone else's transfer: a 403 would confirm that the id exists."""
+
+    status, code, title = 404, "transfer_not_found", "Transfer not found"
+    detail = "No transfer with this id is visible to you."
+
+
 class SelfTransfer(AppError):
     status, code, title = 422, "self_transfer", "Self transfer"
     detail = "You cannot transfer to your own key."

@@ -1,14 +1,16 @@
-"""Transfer route."""
+"""Transfer routes."""
 
 from datetime import datetime
+from uuid import UUID
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wallet.api.deps import SettingsDep, UserIdDep
+from wallet.api.deps import SessionDep, SettingsDep, UserIdDep
 from wallet.api.idempotency import TRANSFER_RESPONSES, IdempotencyKeyDep, run_idempotent
-from wallet.schemas.transfers import TransferIn, TransferOut
+from wallet.api.openapi import problem_response, unauthorized
+from wallet.schemas.transfers import ReceiptOut, TransferIn, TransferOut
 from wallet.services import transfers
 
 router = APIRouter(prefix="/v1/transfers")
@@ -38,3 +40,17 @@ async def create_transfer(
         status_code=status.HTTP_201_CREATED,
         operation=operation,
     )
+
+
+@router.get(
+    "/{transfer_id}",
+    operation_id="get_transfer",
+    responses={
+        **unauthorized(),
+        404: problem_response(
+            "`transfer_not_found`: it does not exist, or you are not one of its parties."
+        ),
+    },
+)
+async def get_transfer(transfer_id: UUID, user_id: UserIdDep, session: SessionDep) -> ReceiptOut:
+    return await transfers.receipt(session, user_id, transfer_id)

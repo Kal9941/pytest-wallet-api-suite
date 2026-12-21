@@ -23,7 +23,7 @@ from wallet.api.errors import (
     IdempotencyInProgress,
     problem_body,
 )
-from wallet.api.openapi import Responses, bad_request, problem_response, unauthorized
+from wallet.api.openapi import Responses, bad_request, problem_response, receipt_link, unauthorized
 from wallet.core.config import Settings
 from wallet.db.errors import sqlstate
 from wallet.services import idempotency
@@ -64,7 +64,7 @@ IDEMPOTENT_RESPONSES: Responses = {
     ),
 }
 TRANSFER_RESPONSES: Responses = {
-    201: _created(),
+    201: {**_created(), "links": receipt_link("$response.body#/id")},
     **bad_request(),
     **unauthorized(),
     404: problem_response("`key_not_found`: no account uses this key."),

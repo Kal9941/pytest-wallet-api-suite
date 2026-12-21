@@ -32,6 +32,7 @@ AUTHENTICATED = {
     "/v1/wallet/deposits",
     "/v1/keys/{key}",
     "/v1/transfers",
+    "/v1/transfers/{transfer_id}",
     "/v1/wallet/statement",
 }
 MONEY_ROUTES = ["/v1/wallet/deposits", "/v1/transfers"]
@@ -121,3 +122,19 @@ def test_responses_are_not_shared_by_reference(settings: Settings) -> None:
     deposit, transfer = (schema["paths"][p]["post"]["responses"] for p in MONEY_ROUTES)
     assert deposit["500"]["content"] is not transfer["500"]["content"]
     assert deposit["201"]["headers"] is not transfer["201"]["headers"]
+
+
+@pytest.mark.parametrize(
+    ("path", "method", "status", "expression"),
+    [
+        ("/v1/transfers", "post", "201", "$response.body#/id"),
+        ("/v1/wallet/statement", "get", "200", "$response.body#/items/0/transfer_id"),
+    ],
+)
+def test_answers_link_to_the_receipt(
+    schema: dict[str, Any], path: str, method: str, status: str, expression: str
+) -> None:
+    (link,) = schema["paths"][path][method]["responses"][status]["links"].values()
+    assert link["operationId"] == "get_transfer"
+    assert link["parameters"] == {"transfer_id": expression}
+    assert schema["paths"]["/v1/transfers/{transfer_id}"]["get"]["operationId"] == "get_transfer"

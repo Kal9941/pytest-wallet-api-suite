@@ -46,6 +46,17 @@ def problem_response(description: str, *, retry_after: bool = False) -> dict[str
     return response
 
 
+def receipt_link(expression: str) -> dict[str, Any]:
+    """An OpenAPI link: the value at ``expression`` opens ``GET /v1/transfers/{transfer_id}``."""
+    return {
+        "receipt": {
+            "operationId": "get_transfer",
+            "parameters": {"transfer_id": expression},
+            "description": "Open the transfer receipt.",
+        }
+    }
+
+
 def default_responses() -> Responses:
     """Declared on every route; a route's own 422 replaces this one."""
     return {
