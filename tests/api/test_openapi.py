@@ -1,7 +1,17 @@
+from collections.abc import Iterator
+from typing import Any
+
 import pytest
+from fastapi import FastAPI
 from httpx import AsyncClient
 
+from wallet.core.config import Settings
+from wallet.main import create_app
+
 pytestmark = pytest.mark.api
+
+PROBLEM = "application/problem+json"
+PROBLEM_CONTENT = {PROBLEM: {"schema": {"$ref": "#/components/schemas/Problem"}}}
 
 V01_ROUTES = {
     "/health",
@@ -16,6 +26,26 @@ V01_ROUTES = {
     "/v1/transfers",
     "/v1/wallet/statement",
 }
+AUTHENTICATED = {
+    "/v1/me",
+    "/v1/wallet",
+    "/v1/wallet/deposits",
+    "/v1/keys/{key}",
+    "/v1/transfers",
+    "/v1/wallet/statement",
+}
+MONEY_ROUTES = ["/v1/wallet/deposits", "/v1/transfers"]
+
+
+@pytest.fixture
+def schema(app: FastAPI) -> dict[str, Any]:
+    return app.openapi()
+
+
+def operations(schema: dict[str, Any]) -> Iterator[tuple[str, str, dict[str, Any]]]:
+    for path, methods in schema["paths"].items():
+        for method, operation in methods.items():
+            yield path, method, operation
 
 
 async def test_openapi_lists_every_v01_route(client: AsyncClient) -> None:
@@ -24,7 +54,7 @@ async def test_openapi_lists_every_v01_route(client: AsyncClient) -> None:
     assert set(r.json()["paths"]) >= V01_ROUTES
 
 
-@pytest.mark.parametrize("path", ["/v1/wallet/deposits", "/v1/transfers"])
+@pytest.mark.parametrize("path", MONEY_ROUTES)
 async def test_openapi_documents_idempotency_responses(client: AsyncClient, path: str) -> None:
     op = (await client.get("/openapi.json")).json()["paths"][path]["post"]
     responses = op["responses"]
@@ -43,3 +73,51 @@ async def test_openapi_documents_transfer_refusals(client: AsyncClient) -> None:
     ]
     assert "daily_limit_exceeded" in responses["422"]["description"]
     assert "concurrent_update" in responses["409"]["description"]
+
+
+def test_every_error_response_uses_the_problem_schema(schema: dict[str, Any]) -> None:
+    assert {"type", "title", "status", "detail", "code"} == set(
+        schema["components"]["schemas"]["Problem"]["required"]
+    )
+    for path, method, op in operations(schema):
+        for status, response in op["responses"].items():
+            if int(status) >= 400 and (path, status) != ("/health", "503"):
+                assert response["content"] == PROBLEM_CONTENT, (path, method, status)
+
+
+def test_every_route_declares_the_default_errors(schema: dict[str, Any]) -> None:
+    for path, method, op in operations(schema):
+        assert {"422", "500"} <= set(op["responses"]), (path, method)
+    assert "HTTPValidationError" not in schema["components"]["schemas"]
+
+
+def test_routes_with_a_body_declare_400(schema: dict[str, Any]) -> None:
+    for path, method, op in operations(schema):
+        assert ("400" in op["responses"]) == ("requestBody" in op), (path, method)
+
+
+def test_authenticated_routes_declare_bearer_and_401(schema: dict[str, Any]) -> None:
+    for path, method, op in operations(schema):
+        assert bool(op.get("security")) == (path in AUTHENTICATED), (path, method)
+        if path in AUTHENTICATED:
+            assert "401" in op["responses"], (path, method)
+        assert all(p["name"].lower() != "authorization" for p in op.get("parameters", []))
+
+
+@pytest.mark.parametrize("path", MONEY_ROUTES)
+def test_money_routes_declare_retry_after(schema: dict[str, Any], path: str) -> None:
+    assert "Retry-After" in schema["paths"][path]["post"]["responses"]["409"]["headers"]
+
+
+def test_health_declares_its_degraded_answer(schema: dict[str, Any]) -> None:
+    responses = schema["paths"]["/health"]["get"]["responses"]
+    ref = {"schema": {"$ref": "#/components/schemas/HealthOut"}}
+    assert responses["200"]["content"]["application/json"] == ref
+    assert responses["503"]["content"]["application/json"] == ref
+
+
+def test_responses_are_not_shared_by_reference(settings: Settings) -> None:
+    schema = create_app(settings).openapi()
+    deposit, transfer = (schema["paths"][p]["post"]["responses"] for p in MONEY_ROUTES)
+    assert deposit["500"]["content"] is not transfer["500"]["content"]
+    assert deposit["201"]["headers"] is not transfer["201"]["headers"]

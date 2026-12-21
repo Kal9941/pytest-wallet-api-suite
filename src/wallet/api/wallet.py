@@ -8,13 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.deps import SessionDep, UserIdDep
 from wallet.api.idempotency import IDEMPOTENT_RESPONSES, IdempotencyKeyDep, run_idempotent
+from wallet.api.openapi import unauthorized
 from wallet.schemas.wallet import DepositIn, DepositOut, WalletOut
 from wallet.services import wallet
 
 router = APIRouter(prefix="/v1/wallet")
 
 
-@router.get("")
+@router.get("", responses=unauthorized())
 async def get_wallet(user_id: UserIdDep, session: SessionDep) -> WalletOut:
     w = await wallet.wallet_of(session, user_id)
     return WalletOut(balance_cents=w.balance_cents)

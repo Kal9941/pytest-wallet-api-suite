@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 
 from wallet.api.deps import SessionDep, UserIdDep
 from wallet.api.errors import InvalidCursor
+from wallet.api.openapi import problem_response, unauthorized
 from wallet.core.cursor import Cursor, InvalidCursorError, decode_cursor, encode_cursor
 from wallet.core.keys import mask_email
 from wallet.repositories import statement
@@ -18,7 +19,13 @@ MAX_CURSOR_LENGTH = 200
 router = APIRouter(prefix="/v1/wallet")
 
 
-@router.get("/statement")
+@router.get(
+    "/statement",
+    responses={
+        **unauthorized(),
+        422: problem_response("`validation_error` or `invalid_cursor`."),
+    },
+)
 async def get_statement(
     user_id: UserIdDep,
     session: SessionDep,
