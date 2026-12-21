@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import InsufficientFunds, KeyNotFound, SelfTransfer
+from wallet.core.clock import SystemClock, business_date
 from wallet.core.keys import classify_key, mask_email
 from wallet.repositories import transfers, wallets
 from wallet.schemas.transfers import TransferIn, TransferOut
@@ -40,6 +41,7 @@ async def transfer(session: AsyncSession, sender_id: UUID, data: TransferIn) -> 
         to_wallet_id=receiver_wallet.id,
         amount_cents=data.amount_cents,
         description=data.description,
+        business_date=business_date(SystemClock().now()),  # Task 4 passes the app clock
     )
     for wallet_id, entry_type, amount in (
         (sender_wallet.id, "transfer_out", -data.amount_cents),

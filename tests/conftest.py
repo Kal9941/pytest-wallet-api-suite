@@ -22,7 +22,7 @@ from wallet.main import create_app
 ROOT = Path(__file__).resolve().parent.parent
 OWNER, OWNER_PASSWORD, DB = "wallet", "wallet-owner-test", "wallet"
 APP_PASSWORD = "wallet-app-test"
-TABLES = "users, keys, wallets, ledger_entries, transfers, refresh_tokens"
+TABLES = "users, keys, wallets, ledger_entries, transfers, refresh_tokens, idempotency_keys"
 
 
 def _url(user: str, password: str, host: str, port: int) -> str:

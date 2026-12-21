@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=32)
     access_token_ttl_seconds: int = 900
     refresh_token_ttl_seconds: int = 604_800
+    daily_transfer_limit_cents: int = 500_000
+    idempotency_lease_seconds: int = 30
+    idempotency_ttl_hours: int = 24
 
 
 @lru_cache

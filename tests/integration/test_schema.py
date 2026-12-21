@@ -1,6 +1,8 @@
 from types import SimpleNamespace
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -57,4 +59,37 @@ async def test_app_role_can_insert_ledger_entries(
 async def test_migrations_are_at_head(owner_engine: AsyncEngine) -> None:
     async with owner_engine.connect() as c:
         version = (await c.execute(text("SELECT version_num FROM alembic_version"))).scalar_one()
-    assert version == "0001"
+    assert version == ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+
+
+async def test_idempotency_keys_are_unique_per_user(
+    owner_engine: AsyncEngine, user_with_wallet: SimpleNamespace
+) -> None:
+    sql = text(
+        "INSERT INTO idempotency_keys (user_id, key, fingerprint, status, locked_until, expires_at)"
+        " VALUES (:u, 'key-00000001', 'f', 'processing', now(), now())"
+    )
+    async with owner_engine.begin() as c:
+        await c.execute(sql, {"u": user_with_wallet.user_id})
+    with pytest.raises(IntegrityError):
+        async with owner_engine.begin() as c:
+            await c.execute(sql, {"u": user_with_wallet.user_id})
+
+
+async def test_app_role_can_delete_idempotency_keys(app_engine: AsyncEngine) -> None:
+    async with app_engine.begin() as c:
+        await c.execute(text("DELETE FROM idempotency_keys"))
+
+
+async def test_transfers_require_a_business_date(
+    owner_engine: AsyncEngine, user_with_wallet: SimpleNamespace
+) -> None:
+    with pytest.raises(IntegrityError):
+        async with owner_engine.begin() as c:
+            await c.execute(
+                text(
+                    "INSERT INTO transfers (from_wallet_id, to_wallet_id, amount_cents, status)"
+                    " VALUES (:w, :w, 1, 'completed')"
+                ),
+                {"w": user_with_wallet.wallet_id},
+            )

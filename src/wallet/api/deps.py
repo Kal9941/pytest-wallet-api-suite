@@ -7,6 +7,7 @@ from fastapi import Depends, Header, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import Unauthorized
+from wallet.core.clock import Clock
 from wallet.core.config import Settings
 from wallet.core.security import InvalidTokenError, decode_access_token
 from wallet.db.session import get_session
@@ -15,6 +16,11 @@ from wallet.db.session import get_session
 def app_settings(request: Request) -> Settings:
     settings: Settings = request.app.state.settings
     return settings
+
+
+def app_clock(request: Request) -> Clock:
+    clock: Clock = request.app.state.clock
+    return clock
 
 
 async def current_user_id(
@@ -33,3 +39,4 @@ async def current_user_id(
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(app_settings)]
 UserIdDep = Annotated[UUID, Depends(current_user_id)]
+ClockDep = Annotated[Clock, Depends(app_clock)]

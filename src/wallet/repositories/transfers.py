@@ -1,5 +1,6 @@
 """Transfer rows."""
 
+from datetime import date
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +15,7 @@ async def add_transfer(
     to_wallet_id: UUID,
     amount_cents: int,
     description: str | None,
+    business_date: date,
 ) -> Transfer:
     row = Transfer(
         from_wallet_id=from_wallet_id,
@@ -21,6 +23,7 @@ async def add_transfer(
         amount_cents=amount_cents,
         description=description,
         status="completed",
+        business_date=business_date,
     )
     session.add(row)
     await session.flush()

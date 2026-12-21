@@ -16,6 +16,7 @@ dependencies = [
     "email-validator>=2.2",
     "pyjwt>=2.10",
     "pwdlib[argon2]>=0.2",
+    "tzdata>=2024.2",
 ]
 
 [dependency-groups]
@@ -29,6 +30,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "pre-commit>=4.0",
+    "hypothesis>=6.120",
 ]
 
 [build-system]
