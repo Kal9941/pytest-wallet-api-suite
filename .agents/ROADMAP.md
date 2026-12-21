@@ -4,7 +4,7 @@
 
 ## 1. Status
 - **0 tests** — no code yet (same source as `PROJECT_CONTEXT.md` §1).
-- **Resume here:** P0-01 — tools and release plan approved 2026-12-21; next: write the design doc (domain rules + v0.1 scope) for approval.
+- **Resume here:** P0-01 design approved 2026-12-21 (`docs/superpowers/specs/2026-12-21-wallet-api-design.md`); next: v0.1 implementation plan, then P1-01.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---

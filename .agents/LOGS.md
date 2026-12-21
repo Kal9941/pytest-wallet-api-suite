@@ -7,6 +7,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · Issue/PR · result`. Closed request: `- <YYYY-MM-DD> (<session>) · <ID> (<origin>) · — · <done/refused/passed…>: <result in one sentence>`.
+- 2026-12-21 (session) · `docs/superpowers/specs/2026-12-21-wallet-api-design.md` · P0-01 · design approved by the operator (domain rules, v0.1 scope, 7 releases).
 - 2026-12-21 (session) · `.agents/` · — · ACF v2.4.0 adopted, DEV profile (QA blocks and request queues removed); skills: init-project-context, update-context, pre-commit; docs lint green.
 
 ## 2. Executive Delivery Log (most recent first)
