@@ -7,7 +7,8 @@ from importlib.metadata import version
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from wallet.api import health
+from wallet.api import auth, health
+from wallet.api.errors import install_error_handlers
 from wallet.core.config import Settings, get_settings
 from wallet.db.session import make_engine
 
@@ -26,5 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app

@@ -1,0 +1,35 @@
+"""Shared request dependencies."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, Header, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wallet.api.errors import Unauthorized
+from wallet.core.config import Settings
+from wallet.core.security import InvalidTokenError, decode_access_token
+from wallet.db.session import get_session
+
+
+def app_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+async def current_user_id(
+    settings: Annotated[Settings, Depends(app_settings)],
+    authorization: Annotated[str | None, Header()] = None,
+) -> UUID:
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme != "Bearer" or not token.strip():
+        raise Unauthorized
+    try:
+        return decode_access_token(token.strip(), settings)
+    except InvalidTokenError as exc:
+        raise Unauthorized from exc
+
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+SettingsDep = Annotated[Settings, Depends(app_settings)]
+UserIdDep = Annotated[UUID, Depends(current_user_id)]

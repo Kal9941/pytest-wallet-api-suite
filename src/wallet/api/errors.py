@@ -1,0 +1,103 @@
+"""RFC 9457 problem details for every error response."""
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+PROBLEM_MEDIA_TYPE = "application/problem+json"
+TYPE_BASE = "https://errors.wallet.local/"
+
+
+class AppError(Exception):
+    status = 500
+    code = "internal_error"
+    title = "Internal error"
+    detail = "An unexpected error occurred."
+
+    def __init__(self, detail: str | None = None) -> None:
+        if detail is not None:
+            self.detail = detail
+        super().__init__(self.detail)
+
+
+class Unauthorized(AppError):
+    status, code, title = 401, "unauthorized", "Unauthorized"
+    detail = "A valid access token is required."
+
+
+class InvalidCredentials(AppError):
+    status, code, title = 401, "invalid_credentials", "Invalid credentials"
+    detail = "Email or password is incorrect."
+
+
+class InvalidRefreshToken(AppError):
+    status, code, title = 401, "invalid_refresh_token", "Invalid refresh token"
+    detail = "The refresh token is unknown, expired or revoked."
+
+
+class TokenReused(AppError):
+    status, code, title = 401, "token_reused", "Refresh token reused"
+    detail = "This refresh token was already used; the session was revoked."
+
+
+class EmailTaken(AppError):
+    status, code, title = 409, "email_taken", "Email already registered"
+    detail = "An account with this email already exists."
+
+
+class AliasTaken(AppError):
+    status, code, title = 409, "alias_taken", "Alias already taken"
+    detail = "This alias is already in use."
+
+
+class KeyNotFound(AppError):
+    status, code, title = 404, "key_not_found", "Key not found"
+    detail = "No account uses this key."
+
+
+class SelfTransfer(AppError):
+    status, code, title = 422, "self_transfer", "Self transfer"
+    detail = "You cannot transfer to your own key."
+
+
+class InsufficientFunds(AppError):
+    status, code, title = 422, "insufficient_funds", "Insufficient funds"
+    detail = "The balance does not cover this transfer."
+
+
+class InvalidCursor(AppError):
+    status, code, title = 422, "invalid_cursor", "Invalid cursor"
+    detail = "The pagination cursor is malformed."
+
+
+def problem(status: int, code: str, title: str, detail: str, **extra: object) -> JSONResponse:
+    body = {
+        "type": TYPE_BASE + code,
+        "title": title,
+        "status": status,
+        "detail": detail,
+        "code": code,
+    }
+    return JSONResponse({**body, **extra}, status_code=status, media_type=PROBLEM_MEDIA_TYPE)
+
+
+_HTTP_CODES = {404: ("not_found", "Not found"), 405: ("method_not_allowed", "Method not allowed")}
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def _app_error(_: Request, exc: AppError) -> JSONResponse:
+        return problem(exc.status, exc.code, exc.title, exc.detail)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
+        errors = [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]
+        return problem(
+            422, "validation_error", "Validation error", "The request is invalid.", errors=errors
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+        code, title = _HTTP_CODES.get(exc.status_code, ("http_error", "HTTP error"))
+        return problem(exc.status_code, code, title, str(exc.detail))
