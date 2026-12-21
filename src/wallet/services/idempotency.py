@@ -19,9 +19,10 @@ from uuid import UUID, uuid4
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import CursorResult
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wallet.api.errors import IdempotencyInProgress, IdempotencyKeyReused
+from wallet.api.errors import IdempotencyInProgress, IdempotencyKeyReused, Unauthorized
 from wallet.core.config import Settings
 from wallet.db.models import IdempotencyKey
 
@@ -62,12 +63,16 @@ async def reserve(
         "locked_until": now + timedelta(seconds=settings.idempotency_lease_seconds),
         "expires_at": now + timedelta(hours=settings.idempotency_ttl_hours),
     }
-    record_id = await session.scalar(
-        insert(IdempotencyKey)
-        .values(user_id=user_id, key=key, **fresh)
-        .on_conflict_do_nothing(constraint="idempotency_keys_user_key")
-        .returning(IdempotencyKey.id)
-    )
+    try:
+        record_id = await session.scalar(
+            insert(IdempotencyKey)
+            .values(user_id=user_id, key=key, **fresh)
+            .on_conflict_do_nothing(constraint="idempotency_keys_user_key")
+            .returning(IdempotencyKey.id)
+        )
+    except IntegrityError as exc:  # the token's user no longer exists (FK violation)
+        await session.rollback()
+        raise Unauthorized from exc
     if record_id is not None:
         await session.commit()
         return Reservation(record_id, lease_id)
