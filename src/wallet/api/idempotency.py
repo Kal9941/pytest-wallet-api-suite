@@ -12,9 +12,10 @@ from uuid import UUID
 from fastapi import Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from wallet.api.errors import PROBLEM_MEDIA_TYPE, AppError, problem_body
+from wallet.api.errors import PROBLEM_MEDIA_TYPE, AppError, ConcurrentUpdate, problem_body
 from wallet.core.config import Settings
 from wallet.services import idempotency
 from wallet.services.idempotency import Replay
@@ -24,6 +25,17 @@ IdempotencyKeyDep = Annotated[
 ]
 
 Operation = Callable[[AsyncSession, datetime], Awaitable[BaseModel]]
+
+RETRYABLE_SQLSTATES = {"40P01", "40001"}  # deadlock detected, serialization failure
+
+
+def is_retryable_db_error(exc: BaseException) -> bool:
+    if not isinstance(exc, DBAPIError):
+        return False
+    orig = exc.orig
+    cause = getattr(orig, "__cause__", None)
+    state = getattr(orig, "sqlstate", None) or getattr(cause, "sqlstate", None)
+    return state in RETRYABLE_SQLSTATES
 
 
 async def run_idempotent(
@@ -63,8 +75,10 @@ async def run_idempotent(
             await idempotency.complete(s, reserved, exc.status, problem_body(exc))
             await s.commit()
         raise
-    except Exception:
+    except Exception as exc:
         async with sessions() as s:
             await idempotency.release(s, reserved)
+        if is_retryable_db_error(exc):
+            raise ConcurrentUpdate from exc
         raise
     return JSONResponse(result, status_code=status_code)

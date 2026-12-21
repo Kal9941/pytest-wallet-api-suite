@@ -5,7 +5,7 @@ from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.factories import balance, deposit, transfer, user
+from tests.factories import balance, bearer, deposit, idem, transfer, user
 
 pytestmark = pytest.mark.api
 
@@ -107,7 +107,9 @@ async def test_transfer_description_max_140(client: AsyncClient, length: int, st
 
 
 async def test_transfer_requires_auth(client: AsyncClient) -> None:
-    r = await client.post("/v1/transfers", json={"to_key": "a@b.com", "amount_cents": 1})
+    r = await client.post(
+        "/v1/transfers", json={"to_key": "a@b.com", "amount_cents": 1}, headers=idem()
+    )
     assert r.status_code == 401
 
 
@@ -131,6 +133,6 @@ async def test_transfer_accepts_an_explicit_null_description(client: AsyncClient
     r = await client.post(
         "/v1/transfers",
         json={"to_key": b.email, "amount_cents": 1, "description": None},
-        headers={"Authorization": f"Bearer {a.token}"},
+        headers={**bearer(a.token), **idem()},
     )
     assert r.status_code == 201

@@ -1,16 +1,19 @@
 """Transfers: key resolution, guards and the double ledger write, in one transaction.
 
-Race-safety (row locks, parallel tests) is v0.2; in v0.1 the atomic UPDATE plus the
-``balance_cents >= 0`` CHECK guarantee that a balance can never go negative.
+Both wallets are locked in id order before anything is checked, so the balance check
+(and, later, the daily limit) is decided under the lock, and crossed transfers cannot
+deadlock. The ``balance_cents >= 0`` CHECK stays as the last guard. The caller commits.
 """
 
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import InsufficientFunds, KeyNotFound, SelfTransfer
-from wallet.core.clock import SystemClock, business_date
+from wallet.core.clock import business_date
+from wallet.core.config import Settings
 from wallet.core.keys import classify_key, mask_email
 from wallet.repositories import transfers, wallets
 from wallet.schemas.transfers import TransferIn, TransferOut
@@ -18,7 +21,14 @@ from wallet.schemas.wallet import KeyOwnerOut
 from wallet.services.wallet import wallet_of
 
 
-async def transfer(session: AsyncSession, sender_id: UUID, data: TransferIn) -> TransferOut:
+async def transfer(
+    session: AsyncSession,
+    sender_id: UUID,
+    data: TransferIn,
+    *,
+    now: datetime,
+    settings: Settings,
+) -> TransferOut:
     sender_wallet = await wallet_of(session, sender_id)
     key_type, value = classify_key(data.to_key)
     receiver = await wallets.owner_of_key(session, key_type, value)
@@ -29,10 +39,13 @@ async def transfer(session: AsyncSession, sender_id: UUID, data: TransferIn) -> 
     receiver_wallet = await wallet_of(session, receiver.id)
     to = KeyOwnerOut(name=receiver.name, masked_email=mask_email(receiver.email))
 
+    locked = await wallets.lock(session, [sender_wallet.id, receiver_wallet.id])
+    if data.amount_cents > locked[sender_wallet.id].balance_cents:
+        raise InsufficientFunds
+
     try:
         new_balance = await wallets.add_to_balance(session, sender_wallet.id, -data.amount_cents)
-    except IntegrityError as exc:
-        await session.rollback()
+    except IntegrityError as exc:  # last guard; unreachable while the lock holds
         raise InsufficientFunds from exc
     await wallets.add_to_balance(session, receiver_wallet.id, data.amount_cents)
     row = await transfers.add_transfer(
@@ -41,7 +54,7 @@ async def transfer(session: AsyncSession, sender_id: UUID, data: TransferIn) -> 
         to_wallet_id=receiver_wallet.id,
         amount_cents=data.amount_cents,
         description=data.description,
-        business_date=business_date(SystemClock().now()),  # Task 4 passes the app clock
+        business_date=business_date(now),
     )
     for wallet_id, entry_type, amount in (
         (sender_wallet.id, "transfer_out", -data.amount_cents),
@@ -55,7 +68,6 @@ async def transfer(session: AsyncSession, sender_id: UUID, data: TransferIn) -> 
             transfer_id=row.id,
             description=data.description,
         )
-    await session.commit()
     return TransferOut(
         id=row.id,
         amount_cents=row.amount_cents,

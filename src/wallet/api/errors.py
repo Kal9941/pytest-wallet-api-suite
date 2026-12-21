@@ -83,6 +83,12 @@ class IdempotencyInProgress(AppError):
     headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
 
 
+class ConcurrentUpdate(AppError):
+    status, code, title = 409, "concurrent_update", "Concurrent update"
+    detail = "Another operation changed this wallet at the same time; retry the request."
+    headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+
+
 class InvalidCursor(AppError):
     status, code, title = 422, "invalid_cursor", "Invalid cursor"
     detail = "The pagination cursor is malformed."
