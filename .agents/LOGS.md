@@ -7,11 +7,13 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · Issue/PR · result`. Closed request: `- <YYYY-MM-DD> (<session>) · <ID> (<origin>) · — · <done/refused/passed…>: <result in one sentence>`.
-- 2026-12-21 (session) · `docs/superpowers/specs/2026-12-21-wallet-api-design.md` · P0-01 · design approved by the operator (domain rules, v0.1 scope, 7 releases).
 - 2026-12-21 (session) · `.agents/` · — · ACF v2.4.0 adopted, DEV profile (QA blocks and request queues removed); skills: init-project-context, update-context, pre-commit; docs lint green.
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+- 2026-12-21 · P1-01 v0.1 Foundation · commits 4981682..840007d + release PR · 86 tests / 157 executions, branch coverage 98.70%, CI 4/4 green; final review fixes: RFC 9457 500 handler, out-of-range cursor, NUL inputs, NFC emails (quality, pytest on Testcontainers, Docker smoke, Allure publish).
+  auth (Argon2id, JWT 15 min, rotating refresh + reuse detection), deposits, Pix-style keys, transfers, cursor statement, RFC 9457 errors, restricted DB role.
+- 2026-12-21 · P0-01 Design doc · 8f61092 · design approved (domain rules, v0.1 scope, 7 releases).
 
 ## 3. Historical notes
 > Free form: project creation, migrations, history from before this log (no date required).

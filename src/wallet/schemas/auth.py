@@ -6,8 +6,9 @@ from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
 
 from wallet.core.keys import normalize_alias, normalize_email
+from wallet.schemas.text import NoNul, reject_nul
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80), NoNul]
 Password = Annotated[str, Field(min_length=8, max_length=128)]
 Alias = Annotated[str, StringConstraints(pattern=r"^[a-z0-9._]{3,30}$")]
 
@@ -21,7 +22,7 @@ class SignupIn(BaseModel):
     @field_validator("email", mode="before")
     @classmethod
     def _email(cls, v: Any) -> Any:
-        return normalize_email(v) if isinstance(v, str) else v
+        return normalize_email(reject_nul(v)) if isinstance(v, str) else v
 
     @field_validator("alias", mode="before")
     @classmethod
@@ -42,7 +43,7 @@ class UserOut(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: Annotated[str, Field(max_length=320)]
+    email: Annotated[str, Field(max_length=320), NoNul]
     password: Annotated[str, Field(max_length=128)]
 
 

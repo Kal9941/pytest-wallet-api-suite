@@ -109,3 +109,28 @@ async def test_transfer_description_max_140(client: AsyncClient, length: int, st
 async def test_transfer_requires_auth(client: AsyncClient) -> None:
     r = await client.post("/v1/transfers", json={"to_key": "a@b.com", "amount_cents": 1})
     assert r.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("to_key", "description"), [("bi\x00a@example.com", None), (None, "lun\x00ch")]
+)
+async def test_transfer_rejects_nul_characters(
+    client: AsyncClient, to_key: str | None, description: str | None
+) -> None:
+    a, b = await user(client), await user(client)
+    await deposit(client, a.token, 500)
+    r = await transfer(client, a.token, to_key or b.email, 1, description)
+    assert r.status_code == 422
+    assert r.json()["code"] == "validation_error"
+    assert await balance(client, a.token) == 500
+
+
+async def test_transfer_accepts_an_explicit_null_description(client: AsyncClient) -> None:
+    a, b = await user(client), await user(client)
+    await deposit(client, a.token, 500)
+    r = await client.post(
+        "/v1/transfers",
+        json={"to_key": b.email, "amount_cents": 1, "description": None},
+        headers={"Authorization": f"Bearer {a.token}"},
+    )
+    assert r.status_code == 201

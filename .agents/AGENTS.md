@@ -151,7 +151,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ## 3. Writing standards
 
 ### 3.1 Structure `[R-POM]`
-- Planned (exact layout in the P0-01 design doc): `app/` (FastAPI: routers → services → repositories), `tests/` by layer (`unit/`, `api/`, `contract/`, `ui/`), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
+- `src/wallet/` (FastAPI: routers → services → repositories), `tests/` by layer (`unit/`, `integration/`, `api/`; `contract/` in v0.4, `ui/` in v0.5), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
 
 ---
 
@@ -178,7 +178,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 
 ### 6.3 `pre-commit` (cold: read by the skill itself)
 - Environment flags required at commit time: none.
-- Branch/PR policy: `main` only until the first CI run exists; then a branch + PR per backlog item, merge stays manual.
+- Branch/PR policy: a branch + PR per backlog item; push, watch CI and merge automatically when every job is green (operator, 2026-12-21; red → fix, never merge); tag `vX.Y.0` after the release PR merges.
 - Message: Conventional Commits, English, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …"); single quotes inside the message.
 - Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
 

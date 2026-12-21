@@ -113,7 +113,13 @@ def _b64(raw: bytes) -> str:
 
 @pytest.mark.parametrize(
     "cursor",
-    ["abc", "!!!", _b64(b"junk"), _b64(b"not-a-date|" + str(uuid4()).encode())],
+    [
+        "abc",
+        "!!!",
+        _b64(b"junk"),
+        _b64(b"not-a-date|" + str(uuid4()).encode()),
+        _b64(b"9999-12-31T23:59:59-05:00|" + str(uuid4()).encode()),
+    ],
 )
 async def test_statement_rejects_garbage_cursor(client: AsyncClient, cursor: str) -> None:
     u = await user(client)

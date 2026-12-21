@@ -3,7 +3,7 @@
 import base64
 import binascii
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 
@@ -27,8 +27,9 @@ def decode_cursor(raw: str) -> Cursor:
         stamp, _, ident = text.partition("|")
         created_at = datetime.fromisoformat(stamp)
         cursor_id = UUID(ident)
-    except (binascii.Error, UnicodeError, ValueError) as exc:
+        if created_at.tzinfo is None:
+            raise ValueError("naive timestamp")
+        created_at.astimezone(UTC)  # the database compares in UTC: reject what cannot convert
+    except (binascii.Error, UnicodeError, ValueError, OverflowError) as exc:
         raise InvalidCursorError("invalid cursor") from exc
-    if created_at.tzinfo is None:
-        raise InvalidCursorError("invalid cursor")
     return Cursor(created_at, cursor_id)

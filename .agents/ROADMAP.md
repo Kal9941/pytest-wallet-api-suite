@@ -3,8 +3,9 @@
 > **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **0 tests** — no code yet (same source as `PROJECT_CONTEXT.md` §1).
-- **Resume here:** P0-01 design approved 2026-12-21 (`docs/superpowers/specs/2026-12-21-wallet-api-design.md`); v0.1 plan `docs/superpowers/plans/2026-12-21-v0.1-foundation.md` (11 tasks, native execution; operator pre-approved one commit + push per task on `main` until Task 9; PR and tag still ask). Next: Task 0 (operator installs uv + starts Docker), then Task 1.
+- **86 tests** — unit 18 · integration 7 · API 61 (157 executions; branch coverage 98.70%; same source as `PROJECT_CONTEXT.md` §1).
+- Version: **v0.1.0** (P1-01 delivered; tag after the release PR merges).
+- **Resume here:** P1-02 v0.2 Safe money — short design doc first, then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -14,8 +15,6 @@
 
 | ID | Item | Summary | Detail |
 |---|---|---|---|
-| P0-01 | Design doc | domain rules and v0.1 scope written and approved before any code | §5 P0-01 |
-| P1-01 | v0.1 Foundation | auth (JWT), deposit, basic transfer, statement; Testcontainers; strict gates; Docker; CI + Allure; strategy draft | §5 P1-01 |
 | P1-02 | v0.2 Safe money | `Idempotency-Key`, concurrent transfers with row locks, daily limit; Hypothesis stateful conservation | §5 P1-02 |
 | P1-03 | v0.3 Robust API | Schemathesis fuzzing, RFC 9457 errors, authorization (BOLA) tests, Newman smoke | §5 P1-03 |
 | P1-04 | v0.4 Microservices | antifraud service, Pact consumer/provider in CI, fail-closed on antifraud timeout | §5 P1-04 |
@@ -46,16 +45,8 @@
 
 ### 🔴 P0 — Infrastructure and stability
 
-#### P0-01 · Design doc
-- Origin: profile review 2026-12-21 — cover the gaps of a mid-level international QA profile, basic → advanced across releases.
-- Decided (operator, 2026-12-21): domain wallet & transfers, BRL only until v1.0; one repo (wallet API + antifraud service + UI + tests); ACF DEV profile; tools in `PROJECT_CONTEXT.md` §2; release plan = P1-01…P1-07, each a GitHub tag with green CI.
-- Output: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` (domain rules + v0.1 scope), approved before P1-01.
 
 ### 🟡 P1 — Pending rules and features
-
-#### P1-01 · v0.1 Foundation
-- Signup/login (JWT), deposit, transfer (insufficient balance, self-transfer, non-positive amount refused), paginated immutable statement; money as integer cents.
-- Testcontainers Postgres per session; unit + API tests test-first; ruff + mypy strict + coverage ≥ 90% + pre-commit; Docker image + compose; GitHub Actions; Allure on GitHub Pages; `docs/test-strategy.md` draft.
 
 #### P1-02 · v0.2 Safe money
 - Mandatory `Idempotency-Key` (same key + same body → same result, one debit; same key + other body → 422); concurrent transfers serialized with `SELECT … FOR UPDATE`; daily limit.

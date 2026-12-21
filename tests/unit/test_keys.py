@@ -49,3 +49,7 @@ def test_mask_email_keeps_first_char_and_domain(email: str, masked: str) -> None
 def test_classify_key_routes_by_at_sign() -> None:
     assert classify_key(" Kal@Example.com ") == ("email", "kal@example.com")
     assert classify_key(" Kal.M ") == ("alias", "kal.m")
+
+
+def test_normalize_email_applies_nfc() -> None:
+    assert normalize_email("JOSE\u0301@example.com") == "jos\u00e9@example.com"
