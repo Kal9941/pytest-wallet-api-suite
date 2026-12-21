@@ -253,3 +253,12 @@ async def test_deleted_user_with_a_valid_token_gets_401(
     async with owner_engine.connect() as c:
         left = (await c.execute(text("SELECT count(*) FROM idempotency_keys"))).scalar_one()
     assert left == 0
+
+
+async def test_deposit_replay_is_byte_identical(client: AsyncClient) -> None:
+    u = await user(client)
+    headers = {**bearer(u.token), **idem("bytes-key-1")}
+    r1 = await client.post("/v1/wallet/deposits", json={"amount_cents": 500}, headers=headers)
+    r2 = await client.post("/v1/wallet/deposits", json={"amount_cents": 500}, headers=headers)
+    assert r2.headers[REPLAYED] == "true"
+    assert r2.content == r1.content

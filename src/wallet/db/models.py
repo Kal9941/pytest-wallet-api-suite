@@ -5,6 +5,7 @@ from typing import Any, ClassVar
 from uuid import UUID
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     CheckConstraint,
     Date,
@@ -15,7 +16,6 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 UUID_PK = {"primary_key": True, "server_default": text("gen_random_uuid()")}
@@ -81,7 +81,8 @@ class IdempotencyKey(Base):
     status: Mapped[str] = mapped_column(String(20))
     lease_id: Mapped[UUID]
     response_status: Mapped[int | None]
-    response_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # JSON, not JSONB: keeps key order so replays are byte-identical.
+    response_body: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     locked_until: Mapped[datetime]
     expires_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(server_default=NOW)

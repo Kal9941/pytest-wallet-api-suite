@@ -95,3 +95,12 @@ async def test_refusal_is_returned_even_if_storing_it_fails(
     r3 = await transfer(client, a.token, b.email, 100, key="flaky-key-1")
     assert r3.status_code == 201
     assert REPLAYED not in r3.headers
+
+
+async def test_refusal_replay_is_byte_identical(client: AsyncClient) -> None:
+    a, b = await user(client), await user(client)
+    r1 = await transfer(client, a.token, b.email, 100, key="bytes-key-2")
+    r2 = await transfer(client, a.token, b.email, 100, key="bytes-key-2")
+    assert r1.status_code == 422
+    assert r2.headers[REPLAYED] == "true"
+    assert r2.content == r1.content
