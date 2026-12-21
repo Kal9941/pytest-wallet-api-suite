@@ -3,9 +3,9 @@
 > **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **86 tests** — unit 18 · integration 7 · API 61 (157 executions; branch coverage 98.70%; same source as `PROJECT_CONTEXT.md` §1).
-- Version: **v0.1.0** tagged 2026-12-21 (PR #1, release notes on GitHub); Allure report live on GitHub Pages.
-- **Resume here:** P1-02 v0.2 Safe money — short design doc first, then its plan.
+- **126 tests** — unit 22 · integration 13 · API 90 · property 1 (205 executions; branch coverage 98.02%; same source as `PROJECT_CONTEXT.md` §1).
+- Version: **v0.2.0** (P1-02 delivered; tag after the release PR merges); Allure report live on GitHub Pages.
+- **Resume here:** P1-03 v0.3 Robust API — design doc first, then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -15,7 +15,6 @@
 
 | ID | Item | Summary | Detail |
 |---|---|---|---|
-| P1-02 | v0.2 Safe money | `Idempotency-Key`, concurrent transfers with row locks, daily limit; Hypothesis stateful conservation | §5 P1-02 |
 | P1-03 | v0.3 Robust API | Schemathesis fuzzing, RFC 9457 errors, authorization (BOLA) tests, Newman smoke | §5 P1-03 |
 | P1-04 | v0.4 Microservices | antifraud service, Pact consumer/provider in CI, fail-closed on antifraud timeout | §5 P1-04 |
 | P1-05 | v0.5 UI | Jinja2 + HTMX screens; Playwright for Python on 3 browsers, axe-core, visual snapshots | §5 P1-05 |
@@ -47,10 +46,6 @@
 
 
 ### 🟡 P1 — Pending rules and features
-
-#### P1-02 · v0.2 Safe money
-- Mandatory `Idempotency-Key` (same key + same body → same result, one debit; same key + other body → 422); concurrent transfers serialized with `SELECT … FOR UPDATE`; daily limit.
-- Hypothesis `RuleBasedStateMachine`: total money in the system is conserved and no balance goes negative across random operation sequences; asyncio race tests.
 
 #### P1-03 · v0.3 Robust API
 - Schemathesis against the OpenAPI schema in CI; errors as RFC 9457 problem details; authorization tests (no access to another user's wallet or statement); Postman collection run by Newman as smoke.

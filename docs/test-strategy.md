@@ -1,6 +1,6 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** draft for v0.1.0 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** draft for v0.2.0 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
@@ -8,23 +8,25 @@ A wallet & transfers API (FastAPI + PostgreSQL 17) built in this repository: sig
 
 ## 2. Risks, ranked
 
-| # | Risk | Impact | Where it can happen | Main defense in v0.1 |
+| # | Risk | Impact | Where it can happen | Main defense (v0.2) |
 |---|---|---|---|---|
-| R1 | **Money created or lost** | balances no longer match reality | transfer, deposit | atomic SQL updates, `balance_cents >= 0` CHECK, invariant test `balance == SUM(ledger)` and `total money == total deposits` |
-| R2 | **Money duplicated** (same request applied twice) | double debit/credit | retries, double clicks | v0.1: one transaction per request. **v0.2:** mandatory `Idempotency-Key` + Hypothesis stateful tests |
+| R1 | **Money created or lost** | balances no longer match reality | transfer, deposit | atomic SQL updates, ordered `FOR UPDATE` locks, `balance_cents >= 0` CHECK; invariants `balance == SUM(ledger)` and `total money == total deposits` checked after every Hypothesis step |
+| R2 | **Money duplicated** (same request applied twice) | double debit/credit | retries, double clicks | mandatory `Idempotency-Key` (answer stored in the money transaction, refusals replayed), 409 for a key in flight; 20 parallel retries → 1 debit; Hypothesis `retry` rule |
 | R3 | **Auth bypass** | access to another person's money | tokens, sessions | forged/expired/`alg:none` tokens rejected; refresh rotation with reuse detection revoking the family; deleted user → 401 |
 | R4 | **Data leak** | personal data exposed | key lookup, statement, errors | lookup returns only name + masked email; statement scoped to the caller; identical 401 for unknown email and wrong password |
 | R5 | **Ledger tampering** | history rewritten | any code path | the app's DB role has no UPDATE/DELETE on `ledger_entries` (proven by test) |
 | R6 | **Input abuse** | 500s, coercion bugs | every body/query | strict integer amounts (`10.5`, `"100"`, `true` rejected), BIGINT boundary, NUL characters, garbage or out-of-range cursors → 422; any unexpected error → RFC 9457 500 without internals |
+| R7 | **Limit bypass by racing** | more than R$ 5.000 sent in one day | parallel transfers of one sender | daily total read under the sender's lock; parallel test (exactly 5 of 10 pass); midnight boundary 23:59:59 vs 00:00:00 São Paulo |
 
-## 3. Test pyramid in this repo (v0.1.0)
+## 3. Test pyramid in this repo (v0.2.0)
 
 | Layer | Folder | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `tests/unit` | 18 | 42 | pure rules: money limits, key normalization/masking, cursor codec, JWT, Argon2id |
-| Integration | `tests/integration` | 7 | 8 | schema guarantees on real Postgres: CHECKs, role grants, migrations at head, ledger invariant |
-| API | `tests/api` | 61 | 107 | every route over HTTP against the real app and database: contracts, errors, auth, boundaries |
-| **Total** | | **86** | **157** | branch coverage 98.70% (gate: 90%) |
+| Unit | `tests/unit` | 22 | 49 | pure rules: money limits, key normalization/masking, cursor codec, JWT, Argon2id, São Paulo business day, retryable DB errors |
+| Integration | `tests/integration` | 13 | 14 | schema guarantees on real Postgres: CHECKs, role grants, migrations at head, ledger invariant, idempotency reservation |
+| API | `tests/api` | 90 | 141 | every route over HTTP against the real app and database: contracts, errors, auth, boundaries, idempotency, daily limit, parallel requests |
+| Property | `tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step |
+| **Total** | | **126** | **205** | branch coverage 98.02% (gate: 90%) |
 
 The base is not wide because most rules only mean something with the database (locks, constraints, grants); those run on a real PostgreSQL via Testcontainers, never a mock.
 
@@ -35,7 +37,10 @@ The base is not wide because most rules only mean something with the database (l
 - **Invariant checks** after mixed sequences (R1), queried straight from the database.
 - **Negative security tests** (R3/R4): token forgery matrix, refresh reuse, enumeration, masked responses.
 - **Stability under concurrent change**: the statement is paginated while new entries arrive; nothing is duplicated or skipped.
-- **Property-based testing (v0.2)** and **API fuzzing (v0.3)** extend R1, R2 and R6 beyond hand-picked examples.
+- **Concurrency testing (v0.2):** requests launched together with `asyncio.gather` against the real database; assertions on invariants and exact counts (e.g. exactly 10 of 20 overdrafts succeed), never on which request won, and no `sleep`. Each race test was proven able to fail by removing the row lock.
+- **Property-based testing (v0.2):** a Hypothesis `RuleBasedStateMachine` keeps a model of every balance and day total and compares it with the API after each step. CI uses a bounded, derandomized profile (`HYPOTHESIS_PROFILE=ci`: 25 examples × 30 steps); locally `dev` runs 100 random examples. Mutants (no daily limit, no replay) make it fail.
+- **Controllable time:** an injected clock (`FakeClock`) drives key leases (30 s), key expiry (24 h) and São Paulo business days, so boundary tests need no waiting.
+- **API fuzzing (v0.3)** extends R6 beyond hand-picked examples.
 
 ## 5. Environments and data
 
@@ -49,7 +54,7 @@ The base is not wide because most rules only mean something with the database (l
 
 **Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% · no `wip` mark · CI green on `main` (quality, tests, Docker smoke, Allure publish) · README numbers equal to the canonical count · tag `vX.Y.0` with release notes.
 
-## 7. Known limits of v0.1 (by design)
+## 7. Known limits of v0.2 (by design)
 
-- Concurrency is protected by the transaction and the CHECK constraint only; parallel transfer tests and row locks are v0.2.
-- No idempotency keys yet (v0.2); no fuzzing (v0.3); no contract tests between services (v0.4); no UI (v0.5); no load testing (v0.6).
+- A deadlock that still escaped would answer 409 `concurrent_update`; forcing one is not tested (ordered locks make it unreachable in the tested paths).
+- No fuzzing (v0.3); no contract tests between services (v0.4); no UI (v0.5); no load testing (v0.6).
