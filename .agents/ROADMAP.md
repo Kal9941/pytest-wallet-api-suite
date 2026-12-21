@@ -16,7 +16,7 @@
 | ID | Item | Summary | Detail |
 |---|---|---|---|
 | P2-01 | v0.2.1 review minors | 5 deferred findings of the v0.2.1 review: narrow the reservation IntegrityError, byte test on the transfer replay, pre-0003 rows, OpenAPI Problem schema/Retry-After/401, shared OpenAPI dicts | §5 P2-01 |
-| P1-03 | v0.3 Robust API | Schemathesis fuzzing, RFC 9457 errors, authorization (BOLA) tests, Newman smoke | §5 P1-03 |
+| P1-03 | v0.3 Robust API | design approved 2026-12-21; next session: plan + execute (receipt + BOLA, rate limits, Schemathesis, Newman; P2-01 first) | §5 P1-03 |
 | P1-04 | v0.4 Microservices | antifraud service, Pact consumer/provider in CI, fail-closed on antifraud timeout | §5 P1-04 |
 | P1-05 | v0.5 UI | Jinja2 + HTMX screens; Playwright for Python on 3 browsers, axe-core, visual snapshots | §5 P1-05 |
 | P1-06 | v0.6 Performance | Locust with a p95 gate; final test strategy; real bug reports as Issues | §5 P1-06 |
@@ -49,6 +49,7 @@
 ### 🟡 P1 — Pending rules and features
 
 #### P1-03 · v0.3 Robust API
+- **Status:** design approved 2026-12-21 → `docs/superpowers/specs/2026-12-21-v0.3-robust-api-design.md`. **Next session:** write the implementation plan (writing-plans), then execute; P2-01 is its first task. Decided: receipt `GET /v1/transfers/{id}` (404 for others), statement gains `transfer_id`, Postgres rate limits on login/key lookup (transfers consume the lookup bucket), Schemathesis in pytest (stateful, inside the coverage gate), Newman on compose.
 - Schemathesis against the OpenAPI schema in CI; errors as RFC 9457 problem details; authorization tests (no access to another user's wallet or statement); Postman collection run by Newman as smoke.
 
 #### P1-04 · v0.4 Microservices
