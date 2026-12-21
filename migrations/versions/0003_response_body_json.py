@@ -2,6 +2,9 @@
 
 JSONB reorders object keys; JSON keeps the text exactly as written.
 
+Rows stored before this migration keep JSONB key order, so their replays are the same JSON
+but not the same bytes until they expire (24 h).
+
 Revision ID: 0003
 Revises: 0002
 """

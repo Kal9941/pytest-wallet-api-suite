@@ -24,6 +24,7 @@ from wallet.api.errors import (
     problem_body,
 )
 from wallet.core.config import Settings
+from wallet.db.errors import sqlstate
 from wallet.services import idempotency
 from wallet.services.idempotency import Replay
 
@@ -77,12 +78,7 @@ RETRYABLE_SQLSTATES = {"40P01", "40001"}  # deadlock detected, serialization fai
 
 
 def is_retryable_db_error(exc: BaseException) -> bool:
-    if not isinstance(exc, DBAPIError):
-        return False
-    orig = exc.orig
-    cause = getattr(orig, "__cause__", None)
-    state = getattr(orig, "sqlstate", None) or getattr(cause, "sqlstate", None)
-    return state in RETRYABLE_SQLSTATES
+    return isinstance(exc, DBAPIError) and sqlstate(exc) in RETRYABLE_SQLSTATES
 
 
 async def run_idempotent(
