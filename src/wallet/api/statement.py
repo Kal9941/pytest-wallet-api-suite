@@ -1,0 +1,47 @@
+"""Statement route (cursor pagination, stable under inserts)."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+
+from wallet.api.deps import SessionDep, UserIdDep
+from wallet.api.errors import InvalidCursor
+from wallet.core.cursor import Cursor, InvalidCursorError, decode_cursor, encode_cursor
+from wallet.core.keys import mask_email
+from wallet.repositories import statement
+from wallet.schemas.statement import EntryOut, StatementOut
+from wallet.schemas.wallet import KeyOwnerOut
+from wallet.services.wallet import wallet_of
+
+router = APIRouter(prefix="/v1/wallet")
+
+
+@router.get("/statement")
+async def get_statement(
+    user_id: UserIdDep,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+) -> StatementOut:
+    try:
+        after = decode_cursor(cursor) if cursor is not None else None
+    except InvalidCursorError as exc:
+        raise InvalidCursor from exc
+    wallet = await wallet_of(session, user_id)
+    rows = await statement.page(session, wallet.id, limit, after)
+    items = [
+        EntryOut(
+            id=entry.id,
+            type=entry.type,
+            amount_cents=entry.amount_cents,
+            created_at=entry.created_at,
+            description=entry.description,
+            counterparty=KeyOwnerOut(name=name, masked_email=mask_email(email)) if name else None,
+        )
+        for entry, name, email in rows[:limit]
+    ]
+    next_cursor = None
+    if len(rows) > limit:
+        last = items[-1]
+        next_cursor = encode_cursor(Cursor(last.created_at, last.id))
+    return StatementOut(items=items, next_cursor=next_cursor)
