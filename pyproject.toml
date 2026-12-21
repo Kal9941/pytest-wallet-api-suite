@@ -70,6 +70,8 @@ markers = [
     "integration: repositories and services against PostgreSQL",
     "api: HTTP tests against the app with a real database",
     "wip: isolation mark, never committed",
+    "concurrency: real parallel requests against the real database",
+    "property: Hypothesis state machine over the real API",
 ]
 addopts = "-ra --strict-markers"
 
