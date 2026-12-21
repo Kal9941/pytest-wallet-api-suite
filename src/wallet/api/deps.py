@@ -22,7 +22,7 @@ async def current_user_id(
     authorization: Annotated[str | None, Header()] = None,
 ) -> UUID:
     scheme, _, token = (authorization or "").partition(" ")
-    if scheme != "Bearer" or not token.strip():
+    if scheme.lower() != "bearer" or not token.strip():  # RFC 7235: scheme is case-insensitive
         raise Unauthorized
     try:
         return decode_access_token(token.strip(), settings)

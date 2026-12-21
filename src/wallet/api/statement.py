@@ -13,6 +13,8 @@ from wallet.schemas.statement import EntryOut, StatementOut
 from wallet.schemas.wallet import KeyOwnerOut
 from wallet.services.wallet import wallet_of
 
+MAX_CURSOR_LENGTH = 200
+
 router = APIRouter(prefix="/v1/wallet")
 
 
@@ -21,8 +23,10 @@ async def get_statement(
     user_id: UserIdDep,
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    cursor: Annotated[str | None, Query(max_length=200)] = None,
+    cursor: str | None = None,
 ) -> StatementOut:
+    if cursor is not None and len(cursor) > MAX_CURSOR_LENGTH:
+        raise InvalidCursor
     try:
         after = decode_cursor(cursor) if cursor is not None else None
     except InvalidCursorError as exc:

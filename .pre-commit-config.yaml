@@ -1,11 +1,17 @@
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.6
-    hooks:
-      - id: ruff
-      - id: ruff-format
   - repo: local
     hooks:
+      # Same ruff as CI (uv.lock), never a pinned hook rev that drifts.
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff-format
+        entry: uv run ruff format
+        language: system
+        types: [python]
       - id: mypy
         name: mypy (strict)
         entry: uv run mypy src tests migrations
