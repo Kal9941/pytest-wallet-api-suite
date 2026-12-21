@@ -4,7 +4,7 @@
 
 ## 1. Status
 - **86 tests** — unit 18 · integration 7 · API 61 (157 executions; branch coverage 98.70%; same source as `PROJECT_CONTEXT.md` §1).
-- Version: **v0.1.0** (P1-01 delivered; tag after the release PR merges).
+- Version: **v0.1.0** tagged 2026-12-21 (PR #1, release notes on GitHub); Allure report live on GitHub Pages.
 - **Resume here:** P1-02 v0.2 Safe money — short design doc first, then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
