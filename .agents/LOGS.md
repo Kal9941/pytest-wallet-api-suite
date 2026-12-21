@@ -1,0 +1,17 @@
+# LOGS.md — Validation and Delivery Changelog · pytest-wallet-api-suite
+
+> **Write-only:** never read at session start; look up by `Grep` of issue, PR, identifier (`P1-01`, `test_transfer_is_idempotent`) or date. Writing rules in `AGENTS.md` §0.1 `[R-DOC]` and §6.2.
+> **Read triggers (`AGENTS.md` Map):** (1) operator cited an issue/PR → `Grep` the number before acting: already validated? partially covered? (2) `[F-CREATE]` step 1 → something removed/discarded on purpose is not recreated; (3) an item documented as validated is breaking → on what date and how it was validated, with what caveat; (4) question about what was done in an issue/session; (5) `update-context` before writing → complete the existing entry, do not duplicate it.
+
+> **What goes where:** §1 = one line per event (validation, sign-off, revalidation, closed request `[R-QUEUE]`, fix or rule change outside the backlog) · §2 = only delivered **backlog items** (≤ 3 lines; detail stays in the PR/commit) · §3 = undated or pre-ACF history. Every §1/§2 entry starts with `- YYYY-MM-DD`, newest first; lines ≤ 600 characters (the lint checks all of it).
+
+## 1. Validations and increments
+> One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · Issue/PR · result`. Closed request: `- <YYYY-MM-DD> (<session>) · <ID> (<origin>) · — · <done/refused/passed…>: <result in one sentence>`.
+- 2026-12-21 (session) · `.agents/` · — · ACF v2.4.0 adopted, DEV profile (QA blocks and request queues removed); skills: init-project-context, update-context, pre-commit; docs lint green.
+
+## 2. Executive Delivery Log (most recent first)
+> A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+
+## 3. Historical notes
+> Free form: project creation, migrations, history from before this log (no date required).
+- Repository created 2026-12-21 after a profile review: a Python/pytest portfolio repo for the gaps of a mid-level international QA profile (see `ROADMAP.md` P0-01).
