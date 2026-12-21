@@ -178,7 +178,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 
 ### 6.3 `pre-commit` (cold: read by the skill itself)
 - Environment flags required at commit time: none.
-- Branch/PR policy: a branch + PR per backlog item (CI exists since 2026-12-21), merge stays manual; tag `vX.Y.0` after the release PR merges.
+- Branch/PR policy: a branch + PR per backlog item; push, watch CI and merge automatically when every job is green (operator, 2026-12-21; red → fix, never merge); tag `vX.Y.0` after the release PR merges.
 - Message: Conventional Commits, English, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …"); single quotes inside the message.
 - Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
 
