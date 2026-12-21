@@ -46,6 +46,10 @@ def test_migrations_backfill_and_downgrade() -> None:
         )
         assert _sql(pg, "SELECT response_body::text FROM idempotency_keys") == '{"b":1,"a":2}'
 
+        _sql(pg, "INSERT INTO rate_limits (bucket, window_start, count) VALUES ('b', now(), 1)")
+        command.downgrade(cfg, "0003")
+        assert _sql(pg, "SELECT to_regclass('rate_limits') IS NULL") == "t"
+
         command.downgrade(cfg, "0002")
         assert _sql(pg, "SELECT pg_typeof(response_body) FROM idempotency_keys") == "jsonb"
         assert _sql(pg, "SELECT response_body->>'a' FROM idempotency_keys") == "2"
@@ -62,4 +66,4 @@ def test_migrations_backfill_and_downgrade() -> None:
         )
 
         command.upgrade(cfg, "head")
-        assert _sql(pg, "SELECT version_num FROM alembic_version") == "0003"
+        assert _sql(pg, "SELECT version_num FROM alembic_version") == "0004"

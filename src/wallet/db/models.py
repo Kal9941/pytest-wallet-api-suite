@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -114,3 +115,10 @@ class RefreshToken(Base):
     revoked_at: Mapped[datetime | None]
     expires_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(server_default=NOW)
+
+
+class RateLimit(Base):
+    __tablename__ = "rate_limits"
+    bucket: Mapped[str] = mapped_column(Text, primary_key=True)
+    window_start: Mapped[datetime]
+    count: Mapped[int]

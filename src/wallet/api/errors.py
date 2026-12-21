@@ -20,11 +20,12 @@ class AppError(Exception):
     code = "internal_error"
     title = "Internal error"
     detail = "An unexpected error occurred."
-    headers: ClassVar[dict[str, str]] = {}
+    default_headers: ClassVar[dict[str, str]] = {}
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, *, headers: dict[str, str] | None = None) -> None:
         if detail is not None:
             self.detail = detail
+        self.headers = {**self.default_headers, **(headers or {})}
         super().__init__(self.detail)
 
 
@@ -88,7 +89,7 @@ class IdempotencyKeyReused(AppError):
 class IdempotencyInProgress(AppError):
     status, code, title = 409, "idempotency_in_progress", "Request in progress"
     detail = "A request with this Idempotency-Key is still being processed; retry shortly."
-    headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+    default_headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
 
 
 class DailyLimitExceeded(AppError):
@@ -99,7 +100,15 @@ class DailyLimitExceeded(AppError):
 class ConcurrentUpdate(AppError):
     status, code, title = 409, "concurrent_update", "Concurrent update"
     detail = "Another operation changed this wallet at the same time; retry the request."
-    headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+    default_headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+
+
+class RateLimited(AppError):
+    status, code, title = 429, "rate_limited", "Too many requests"
+    detail = "Too many attempts; retry later."
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__(headers={"Retry-After": str(retry_after)})
 
 
 class InvalidCursor(AppError):
