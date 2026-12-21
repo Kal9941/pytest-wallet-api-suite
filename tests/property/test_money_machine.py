@@ -143,6 +143,19 @@ class MoneyMachine(RuleBasedStateMachine):
         assert r.status_code == sent.status
         assert r.json() == sent.response
         assert r.headers["Idempotent-Replayed"] == "true"
+        media = "application/problem+json" if sent.status >= 400 else "application/json"
+        assert r.headers["content-type"].startswith(media)
+
+    @precondition(lambda self: bool(self._recent()))
+    @rule(data=st.data())
+    def reuse_key_with_other_body(self, data: st.DataObject) -> None:
+        sent = data.draw(st.sampled_from(self._recent()))
+        amount = sent.body["amount_cents"]
+        # A different but still valid amount (deposits cap at 1_000_000, floor at 100).
+        other = {**sent.body, "amount_cents": amount - 1 if amount > 100 else amount + 1}
+        r = self._post(sent.token, sent.path, other, sent.key)
+        assert r.status_code == 422, r.text
+        assert r.json()["code"] == "idempotency_key_reused"
 
     @rule(hours=st.integers(1, 30))
     def advance_clock(self, hours: int) -> None:
