@@ -4,10 +4,10 @@
 ![pytest](https://img.shields.io/badge/pytest-8-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Coverage](https://img.shields.io/badge/Branch%20coverage-gate%2090%25-success?style=for-the-badge)
+[![Allure Report](https://img.shields.io/badge/Allure-live%20report-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **86 tests · 157 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.1.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock.
+> **86 tests · 157 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.1.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
 
 ---
 
