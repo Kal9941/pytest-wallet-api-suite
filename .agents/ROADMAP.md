@@ -4,7 +4,7 @@
 
 ## 1. Status
 - **137 tests** — unit 22 · integration 16 · API 98 · property 1 (217 executions; branch coverage 97.88%; same source as `PROJECT_CONTEXT.md` §1).
-- Version: **v0.2.1** (v0.2 review minors closed; tag after the release PR merges) · v0.2.0 tagged 2026-12-21 (PR #4); Allure report live on GitHub Pages.
+- Version: **v0.2.1** tagged 2026-12-21 (PR #6, v0.2 review minors) · v0.2.0 tagged 2026-12-21 (PR #4); Allure report live on GitHub Pages.
 - **Resume here:** P1-03 v0.3 Robust API — design doc first, then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
