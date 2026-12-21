@@ -1,0 +1,40 @@
+import pytest
+from httpx import AsyncClient
+
+from tests.factories import bearer, user
+
+pytestmark = pytest.mark.api
+
+EXPECTED = {"name": "Bia", "masked_email": "b***@example.com"}
+
+
+@pytest.mark.parametrize(
+    "key", ["%20BIA@Example.com%20", "bia@example.com", "%20BIA.S%20", "bia.s"]
+)
+async def test_lookup_resolves_email_and_alias_variants(client: AsyncClient, key: str) -> None:
+    await user(client, name="Bia", email="bia@example.com", alias="bia.s")
+    me = await user(client)
+    r = await client.get(f"/v1/keys/{key}", headers=bearer(me.token))
+    assert r.status_code == 200
+    assert r.json() == EXPECTED
+
+
+async def test_lookup_returns_no_id_or_balance(client: AsyncClient) -> None:
+    target = await user(client, name="Bia", email="bia@example.com")
+    me = await user(client)
+    r = await client.get("/v1/keys/bia@example.com", headers=bearer(me.token))
+    assert set(r.json()) == {"name", "masked_email"}
+    assert target.id not in r.text
+
+
+@pytest.mark.parametrize("key", ["ghost@example.com", "ghost.alias"])
+async def test_lookup_unknown_key_is_404(client: AsyncClient, key: str) -> None:
+    me = await user(client)
+    r = await client.get(f"/v1/keys/{key}", headers=bearer(me.token))
+    assert r.status_code == 404
+    assert r.json()["code"] == "key_not_found"
+
+
+async def test_lookup_requires_auth(client: AsyncClient) -> None:
+    r = await client.get("/v1/keys/bia@example.com")
+    assert r.status_code == 401

@@ -1,5 +1,6 @@
 """Test data builders that go through the public API."""
 
+from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
@@ -38,3 +39,34 @@ async def login(client: AsyncClient, email: str, password: str = PASSWORD) -> di
 
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+async def user(
+    client: AsyncClient,
+    *,
+    name: str = "Kal",
+    email: str | None = None,
+    alias: str | None = None,
+) -> SimpleNamespace:
+    """Signed-up and logged-in user: ``id``, ``email``, ``alias``, ``token``."""
+    created = await signup(client, name=name, email=email, alias=alias)
+    tokens = await login(client, created["email"])
+    return SimpleNamespace(
+        id=created["id"], email=created["email"], alias=alias, token=tokens["access_token"]
+    )
+
+
+async def deposit(client: AsyncClient, token: str, amount_cents: int) -> dict[str, Any]:
+    r = await client.post(
+        "/v1/wallet/deposits", json={"amount_cents": amount_cents}, headers=bearer(token)
+    )
+    assert r.status_code == 201, r.text
+    data: dict[str, Any] = r.json()
+    return data
+
+
+async def balance(client: AsyncClient, token: str) -> int:
+    r = await client.get("/v1/wallet", headers=bearer(token))
+    assert r.status_code == 200, r.text
+    value: int = r.json()["balance_cents"]
+    return value

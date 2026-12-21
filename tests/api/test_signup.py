@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from tests.factories import PASSWORD, signup, unique_email
+from tests.factories import PASSWORD, balance, signup, unique_email, user
 
 pytestmark = pytest.mark.api
 
@@ -91,3 +91,8 @@ async def test_duplicate_alias_is_409_case_insensitive(client: AsyncClient) -> N
     )
     assert r.status_code == 409
     assert r.json()["code"] == "alias_taken"
+
+
+async def test_signup_starts_with_zero_balance(client: AsyncClient) -> None:
+    u = await user(client)
+    assert await balance(client, u.token) == 0

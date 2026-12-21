@@ -1,0 +1,54 @@
+"""Wallet balances, ledger entries and key resolution."""
+
+from uuid import UUID
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wallet.db.models import Key, LedgerEntry, User, Wallet
+
+
+async def get_by_user(session: AsyncSession, user_id: UUID) -> Wallet | None:
+    return await session.scalar(select(Wallet).where(Wallet.user_id == user_id))
+
+
+async def add_to_balance(session: AsyncSession, wallet_id: UUID, delta_cents: int) -> int:
+    """Atomic ``balance += delta``; the DB CHECK rejects a negative result."""
+    new_balance: int | None = await session.scalar(
+        update(Wallet)
+        .where(Wallet.id == wallet_id)
+        .values(balance_cents=Wallet.balance_cents + delta_cents)
+        .returning(Wallet.balance_cents)
+    )
+    if new_balance is None:
+        raise LookupError(f"wallet {wallet_id} not found")
+    return new_balance
+
+
+async def add_entry(
+    session: AsyncSession,
+    *,
+    wallet_id: UUID,
+    entry_type: str,
+    amount_cents: int,
+    transfer_id: UUID | None = None,
+    description: str | None = None,
+) -> UUID:
+    entry = LedgerEntry(
+        wallet_id=wallet_id,
+        type=entry_type,
+        amount_cents=amount_cents,
+        transfer_id=transfer_id,
+        description=description,
+    )
+    session.add(entry)
+    await session.flush()
+    return entry.id
+
+
+async def owner_of_key(session: AsyncSession, key_type: str, value: str) -> User | None:
+    return await session.scalar(
+        select(User)
+        .join(Key, Key.user_id == User.id)
+        .where(Key.type == key_type, Key.value == value)
+    )

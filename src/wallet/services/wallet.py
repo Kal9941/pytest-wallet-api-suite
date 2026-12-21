@@ -1,0 +1,36 @@
+"""Balance, deposits and key lookup."""
+
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wallet.api.errors import KeyNotFound, Unauthorized
+from wallet.core.keys import classify_key, mask_email
+from wallet.db.models import Wallet
+from wallet.repositories import wallets
+from wallet.schemas.wallet import DepositOut, KeyOwnerOut
+
+
+async def wallet_of(session: AsyncSession, user_id: UUID) -> Wallet:
+    wallet = await wallets.get_by_user(session, user_id)
+    if wallet is None:
+        raise Unauthorized
+    return wallet
+
+
+async def deposit(session: AsyncSession, user_id: UUID, amount_cents: int) -> DepositOut:
+    wallet = await wallet_of(session, user_id)
+    new_balance = await wallets.add_to_balance(session, wallet.id, amount_cents)
+    entry_id = await wallets.add_entry(
+        session, wallet_id=wallet.id, entry_type="deposit", amount_cents=amount_cents
+    )
+    await session.commit()
+    return DepositOut(entry_id=entry_id, balance_cents=new_balance)
+
+
+async def lookup_key(session: AsyncSession, raw_key: str) -> KeyOwnerOut:
+    key_type, value = classify_key(raw_key)
+    owner = await wallets.owner_of_key(session, key_type, value)
+    if owner is None:
+        raise KeyNotFound
+    return KeyOwnerOut(name=owner.name, masked_email=mask_email(owner.email))
