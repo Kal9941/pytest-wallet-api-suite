@@ -40,7 +40,9 @@ The base is not wide because most rules only mean something with the database (l
 - **Concurrency testing (v0.2):** requests launched together with `asyncio.gather` against the real database; assertions on invariants and exact counts (e.g. exactly 10 of 20 overdrafts succeed), never on which request won, and no `sleep`. Each race test was proven able to fail by removing the row lock.
 - **Property-based testing (v0.2):** a Hypothesis `RuleBasedStateMachine` keeps a model of every balance and day total and compares it with the API after each step. CI uses a bounded, derandomized profile (`HYPOTHESIS_PROFILE=ci`: 25 examples × 30 steps); locally `dev` runs 100 random examples. Rules also resend a key with a different body (→ 422) and check the replay media type. Mutants (no daily limit, no replay, replay without `problem+json`) make it fail.
 - **Controllable time:** an injected clock (`FakeClock`) drives key leases (30 s), key expiry (24 h) and São Paulo business days, so boundary tests need no waiting.
-- **API fuzzing (v0.3)** extends R6 beyond hand-picked examples.
+- **API fuzzing (v0.3):** Schemathesis generates valid and invalid requests from the OpenAPI schema, for every operation and for workflows over the OpenAPI links (deposit → transfer → statement → receipt), and checks every answer against the schema. It runs inside pytest with the production rate limits, bounded and derandomized in the `ci` profile. Undeclaring the receipt's 404 makes it fail.
+  - **Excluded check:** `positive_data_acceptance`. It expects schema-valid input to be accepted, but a business refusal (`insufficient_funds`, `daily_limit_exceeded`) is a correct 422 on valid input. Every other default check is on.
+  - **Skipped for one kind of case:** `negative_data_rejection` when the request carries a query parameter the schema does not declare (`?=false`). The API ignores unknown query parameters, as most HTTP APIs do; every declared parameter is still checked.
 
 ## 5. Environments and data
 

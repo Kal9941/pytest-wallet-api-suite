@@ -31,6 +31,7 @@ dev = [
     "mypy>=1.13",
     "pre-commit>=4.0",
     "hypothesis>=6.120",
+    "schemathesis>=4.36,<5",
 ]
 
 [build-system]
@@ -72,6 +73,7 @@ markers = [
     "wip: isolation mark, never committed",
     "concurrency: real parallel requests against the real database",
     "property: Hypothesis state machine over the real API",
+    "fuzz: Schemathesis against the OpenAPI schema and the real API",
 ]
 addopts = "-ra --strict-markers"
 
