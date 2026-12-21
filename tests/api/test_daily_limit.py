@@ -57,3 +57,11 @@ async def test_refused_transfers_do_not_count(client: AsyncClient) -> None:
     assert r.json()["code"] == "insufficient_funds"
     await deposit(client, a.token, 1_000_000)
     assert (await transfer(client, a.token, b.email, LIMIT)).status_code == 201
+
+
+async def test_a_limit_refusal_leaves_room_for_a_smaller_transfer(client: AsyncClient) -> None:
+    a, b = await _funded(client), await user(client)
+    assert (await transfer(client, a.token, b.email, 400_000)).status_code == 201
+    r = await transfer(client, a.token, b.email, 200_000)
+    assert r.json()["code"] == "daily_limit_exceeded"
+    assert (await transfer(client, a.token, b.email, 100_000)).status_code == 201

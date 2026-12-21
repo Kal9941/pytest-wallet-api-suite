@@ -40,40 +40,48 @@ def _url(user: str, password: str, host: str, port: int) -> str:
     return f"postgresql+asyncpg://{user}:{password}@{host}:{port}/{DB}"
 
 
-@pytest.fixture(scope="session")
-def postgres() -> Iterator[PostgresContainer]:
-    container = PostgresContainer(
+def new_container() -> PostgresContainer:
+    return PostgresContainer(
         "postgres:17-alpine", username=OWNER, password=OWNER_PASSWORD, dbname=DB, driver=None
     ).with_volume_mapping(str(ROOT / "scripts" / "db"), "/scripts", "ro")
-    with container:
-        code, out = container.exec(
-            [
-                "psql",
-                "-v",
-                "ON_ERROR_STOP=1",
-                "-U",
-                OWNER,
-                "-d",
-                DB,
-                "-v",
-                f"app_password={APP_PASSWORD}",
-                "-f",
-                "/scripts/create_app_role.sql",
-            ]
-        )
-        assert code == 0, out
-        cfg = Config(str(ROOT / "alembic.ini"))
-        cfg.set_main_option("script_location", str(ROOT / "migrations"))
-        cfg.set_main_option(
-            "sqlalchemy.url",
-            _url(
-                OWNER,
-                OWNER_PASSWORD,
-                container.get_container_host_ip(),
-                int(container.get_exposed_port(5432)),
-            ),
-        )
-        command.upgrade(cfg, "head")
+
+
+def prepare(container: PostgresContainer) -> Config:
+    """Create the restricted app role in a started container; return its Alembic config."""
+    code, out = container.exec(
+        [
+            "psql",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            OWNER,
+            "-d",
+            DB,
+            "-v",
+            f"app_password={APP_PASSWORD}",
+            "-f",
+            "/scripts/create_app_role.sql",
+        ]
+    )
+    assert code == 0, out
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.set_main_option(
+        "sqlalchemy.url",
+        _url(
+            OWNER,
+            OWNER_PASSWORD,
+            container.get_container_host_ip(),
+            int(container.get_exposed_port(5432)),
+        ),
+    )
+    return cfg
+
+
+@pytest.fixture(scope="session")
+def postgres() -> Iterator[PostgresContainer]:
+    with new_container() as container:
+        command.upgrade(prepare(container), "head")
         yield container
 
 
