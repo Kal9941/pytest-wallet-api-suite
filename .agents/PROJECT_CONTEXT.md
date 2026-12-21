@@ -21,10 +21,10 @@ Wallet & transfers API (FastAPI + PostgreSQL 17) and its test-first pytest suite
 
 | Test file / group | Qty | Scope | Notes |
 |---|---|---|---|
-| `tests/unit` | 17 | pure rules, codec, JWT, Argon2id | no DB |
+| `tests/unit` | 18 | pure rules, codec, JWT, Argon2id | no DB |
 | `tests/integration` | 7 | constraints, grants, migrations, ledger invariant | Testcontainers |
-| `tests/api` | 55 | every route over HTTP | Testcontainers |
-| **Total** | **79** | 145 executions (parametrized) | branch coverage 98.66% |
+| `tests/api` | 61 | every route over HTTP | Testcontainers |
+| **Total** | **86** | 157 executions (parametrized) | branch coverage 98.70% |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -69,7 +69,8 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 - Transfer checks in order: key exists (404 `key_not_found`) → not self (422 `self_transfer`) → atomic debit; a CHECK violation = 422 `insufficient_funds`, rolled back, no rows written.
 - Every movement is a ledger entry; `wallets.balance_cents == SUM(ledger_entries.amount_cents)` (tested).
 - Keys: email key automatic; alias `^[a-z0-9._]{3,30}$`; both normalized (trim + lowercase); lookup returns name + masked email only.
-- Signup: name 1–80 (trimmed), password 8–128, email unique case-insensitive.
+- Signup: name 1–80 (trimmed), password 8–128, email unique case-insensitive and NFC-normalized (login matches composed or decomposed accents).
+- Text inputs reject NUL (U+0000) with 422 — PostgreSQL text cannot store it.
 
 ## 7. Permissions and Access
 - Every `/v1` route except signup/login/refresh/logout needs `Authorization: Bearer <access>`; missing/malformed/forged/expired/unknown-user → 401 `unauthorized`.
@@ -89,7 +90,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | `POST /v1/transfers` | 201 `{id,amount_cents,to{name,masked_email},balance_cents,status:"completed",created_at}` · 404/422 | P1-01 |
 | `GET /v1/wallet/statement` | 200 `{items[{id,type,amount_cents,created_at,description,counterparty}],next_cursor}`; `limit` 1–100 (20); 422 `invalid_cursor` | P1-01 |
 | `GET /health` | 200 `{status:ok,database:ok}` · 503 `{status:degraded,database:unreachable}` | P1-01 |
-| every error | RFC 9457 `application/problem+json` `{type,title,status,detail,code[,errors]}` | P1-01 |
+| every error | RFC 9457 `application/problem+json` `{type,title,status,detail,code[,errors]}`; unexpected → 500 `internal_error`, logged, no internals | P1-01 |
 
 ## 9. Money and idempotency
 - v0.1: one transaction per request + `balance_cents >= 0` CHECK; no idempotency keys yet (v0.2, `ROADMAP.md` P1-02).
@@ -101,21 +102,21 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | File · group | Identifiers | Qty | Area | Routes · PR |
 |---|---|---|---|---|
 | `tests/api/test_deposits.py` | api | 6 | deposits | v0.1 |
-| `tests/api/test_errors.py` | api | 3 | errors | v0.1 |
+| `tests/api/test_errors.py` | api | 5 | errors | v0.1 |
 | `tests/api/test_health.py` | api | 2 | health | v0.1 |
-| `tests/api/test_keys.py` | api | 4 | keys | v0.1 |
-| `tests/api/test_login.py` | api | 2 | login | v0.1 |
+| `tests/api/test_keys.py` | api | 5 | keys | v0.1 |
+| `tests/api/test_login.py` | api | 3 | login | v0.1 |
 | `tests/api/test_me.py` | api | 4 | me | v0.1 |
 | `tests/api/test_openapi.py` | api | 1 | openapi | v0.1 |
 | `tests/api/test_refresh.py` | api | 5 | refresh | v0.1 |
 | `tests/api/test_signup.py` | api | 7 | signup | v0.1 |
 | `tests/api/test_statement.py` | api | 11 | statement | v0.1 |
-| `tests/api/test_transfers.py` | api | 10 | transfers | v0.1 |
+| `tests/api/test_transfers.py` | api | 12 | transfers | v0.1 |
 | `tests/integration/test_ledger_invariant.py` | integration | 2 | ledger_invariant | v0.1 |
 | `tests/integration/test_schema.py` | integration | 5 | schema | v0.1 |
 | `tests/unit/test_config.py` | unit | 3 | config | v0.1 |
 | `tests/unit/test_cursor.py` | unit | 2 | cursor | v0.1 |
-| `tests/unit/test_keys.py` | unit | 5 | keys | v0.1 |
+| `tests/unit/test_keys.py` | unit | 6 | keys | v0.1 |
 | `tests/unit/test_money.py` | unit | 1 | money | v0.1 |
 | `tests/unit/test_security.py` | unit | 6 | security | v0.1 |
 
@@ -131,9 +132,11 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 ### 10.2 `tests/api/test_errors.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:9 | `test_validation_errors_are_problem_details` |
-| 2 | L:21 | `test_unknown_route_is_problem_details` |
-| 3 | L:28 | `test_wrong_method_is_problem_details` |
+| 1 | L:12 | `test_validation_errors_are_problem_details` |
+| 2 | L:24 | `test_unknown_route_is_problem_details` |
+| 3 | L:31 | `test_wrong_method_is_problem_details` |
+| 4 | L:37 | `test_unexpected_errors_are_problem_details` |
+| 5 | L:64 | `test_nul_characters_are_rejected_on_public_routes` |
 ### 10.3 `tests/api/test_health.py`
 | # | Location | Name |
 |---|---|---|
@@ -146,11 +149,13 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 2 | L:22 | `test_lookup_returns_no_id_or_balance` |
 | 3 | L:31 | `test_lookup_unknown_key_is_404` |
 | 4 | L:38 | `test_lookup_requires_auth` |
+| 5 | L:43 | `test_lookup_rejects_nul_characters` |
 ### 10.5 `tests/api/test_login.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:9 | `test_login_accepts_email_variants` |
 | 2 | L:21 | `test_login_failures_are_identical` |
+| 3 | L:34 | `test_login_matches_accented_email_in_any_unicode_form` |
 ### 10.6 `tests/api/test_me.py`
 | # | Location | Name |
 |---|---|---|
@@ -191,9 +196,9 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 6 | L:88 | `test_empty_statement` |
 | 7 | L:94 | `test_statement_rejects_limit_out_of_range` |
 | 8 | L:102 | `test_statement_accepts_limit_bounds` |
-| 9 | L:118 | `test_statement_rejects_garbage_cursor` |
-| 10 | L:125 | `test_statement_never_shows_other_users_entries` |
-| 11 | L:131 | `test_statement_requires_auth` |
+| 9 | L:124 | `test_statement_rejects_garbage_cursor` |
+| 10 | L:131 | `test_statement_never_shows_other_users_entries` |
+| 11 | L:137 | `test_statement_requires_auth` |
 ### 10.11 `tests/api/test_transfers.py`
 | # | Location | Name |
 |---|---|---|
@@ -207,6 +212,8 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 8 | L:92 | `test_transfer_of_bigint_max_is_insufficient_funds_not_a_crash` |
 | 9 | L:102 | `test_transfer_description_max_140` |
 | 10 | L:109 | `test_transfer_requires_auth` |
+| 11 | L:117 | `test_transfer_rejects_nul_characters` |
+| 12 | L:128 | `test_transfer_accepts_an_explicit_null_description` |
 ### 10.12 `tests/integration/test_ledger_invariant.py`
 | # | Location | Name |
 |---|---|---|
@@ -230,7 +237,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | # | Location | Name |
 |---|---|---|
 | 1 | L:16 | `test_cursor_round_trip_keeps_microseconds_and_tz` |
-| 2 | L:34 | `test_decode_cursor_rejects_garbage` |
+| 2 | L:36 | `test_decode_cursor_rejects_garbage` |
 ### 10.16 `tests/unit/test_keys.py`
 | # | Location | Name |
 |---|---|---|
@@ -239,6 +246,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 3 | L:37 | `test_normalize_alias_trims_and_lowercases` |
 | 4 | L:45 | `test_mask_email_keeps_first_char_and_domain` |
 | 5 | L:49 | `test_classify_key_routes_by_at_sign` |
+| 6 | L:54 | `test_normalize_email_applies_nfc` |
 ### 10.17 `tests/unit/test_money.py`
 | # | Location | Name |
 |---|---|---|

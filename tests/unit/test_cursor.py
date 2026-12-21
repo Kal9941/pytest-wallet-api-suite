@@ -29,6 +29,8 @@ def test_cursor_round_trip_keeps_microseconds_and_tz() -> None:
         _b64(b"2026-12-21T10:00:00+00:00|not-a-uuid"),
         _b64(b"2026-12-21T10:00:00|" + str(uuid4()).encode()),  # naive datetime
         _b64(b"\xff\xfe"),
+        _b64(b"9999-12-31T23:59:59-05:00|" + str(uuid4()).encode()),  # overflows UTC
+        _b64(b"0001-01-01T00:00:00+05:00|" + str(uuid4()).encode()),  # underflows UTC
     ],
 )
 def test_decode_cursor_rejects_garbage(raw: str) -> None:

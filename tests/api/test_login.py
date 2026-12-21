@@ -29,3 +29,11 @@ async def test_login_failures_are_identical(client: AsyncClient) -> None:
     assert a.status_code == b.status_code == 401
     assert a.json() == b.json()
     assert a.json()["code"] == "invalid_credentials"
+
+
+async def test_login_matches_accented_email_in_any_unicode_form(client: AsyncClient) -> None:
+    await signup(client, email="jos\u00e9@example.com")  # composed é (NFC)
+    r = await client.post(
+        "/v1/auth/login", json={"email": "JOSE\u0301@example.com", "password": PASSWORD}
+    )  # decomposed e + combining accent (NFD)
+    assert r.status_code == 200

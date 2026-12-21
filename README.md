@@ -7,7 +7,7 @@
 ![Coverage](https://img.shields.io/badge/Branch%20coverage-gate%2090%25-success?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **79 tests · 145 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.1.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock.
+> **86 tests · 157 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.1.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock.
 
 ---
 
@@ -19,10 +19,10 @@
 | **Money cannot be created or lost** | atomic `UPDATE … RETURNING`, `balance_cents >= 0` CHECK, invariant query after mixed sequences | `balance == SUM(ledger)` for every wallet and `total money == total deposits` asserted from the database |
 | **Ledger is append-only for the app** | the app connects as `wallet_app`, granted `SELECT, INSERT` only on `ledger_entries` | `UPDATE`/`DELETE` by the app fail with `permission denied` (tested) |
 | **Session security** | Argon2id passwords, 15-min JWT, rotating refresh tokens with reuse detection | reusing a rotated token revokes its whole family (other sessions untouched); forged, expired and `alg:none` tokens → 401 |
-| **Strict inputs** | Pydantic `StrictInt` amounts, boundary values on every limit | `10.5`, `100.0`, `"100"`, `true` and `2^63` rejected with 422 instead of coerced or crashing |
+| **Strict inputs** | Pydantic `StrictInt` amounts, boundary values on every limit | `10.5`, `100.0`, `"100"`, `true`, `2^63`, NUL characters and out-of-range cursors rejected with 422 instead of coerced or crashing |
 | **Stable pagination** | keyset cursor on `(created_at, id)` | 25 entries paged while 3 new ones arrive: 25 seen, 0 duplicated, 0 skipped |
-| **Errors as a contract** | RFC 9457 `application/problem+json` with a stable `code` on every error | 10 domain codes plus `validation_error`, 404 and 405 in the same shape |
-| **Quality gates** | ruff, ruff format, mypy `--strict` (src + tests + migrations), branch coverage gate 90% | 98.66% branch coverage at v0.1.0 |
+| **Errors as a contract** | RFC 9457 `application/problem+json` with a stable `code` on every error, unexpected ones included | 10 domain codes plus `validation_error`, 404, 405 and `internal_error` (no internal details leaked) in the same shape |
+| **Quality gates** | ruff, ruff format, mypy `--strict` (src + tests + migrations), branch coverage gate 90% | 98.70% branch coverage at v0.1.0 |
 
 ---
 
@@ -65,14 +65,14 @@ graph TD
 
 | Layer | File | Tests |
 | :--- | :--- | ---: |
-| Unit | `test_config.py` · `test_money.py` · `test_keys.py` · `test_cursor.py` · `test_security.py` | 17 |
+| Unit | `test_config.py` · `test_money.py` · `test_keys.py` · `test_cursor.py` · `test_security.py` | 18 |
 | Integration | `test_schema.py` · `test_ledger_invariant.py` | 7 |
-| API | `test_signup.py` (7) · `test_login.py` (2) · `test_refresh.py` (5) · `test_me.py` (4) · `test_errors.py` (3) | 21 |
-| API | `test_deposits.py` (6) · `test_keys.py` (4) · `test_transfers.py` (10) · `test_statement.py` (11) | 31 |
+| API | `test_signup.py` (7) · `test_login.py` (3) · `test_refresh.py` (5) · `test_me.py` (4) · `test_errors.py` (5) | 24 |
+| API | `test_deposits.py` (6) · `test_keys.py` (5) · `test_transfers.py` (12) · `test_statement.py` (11) | 34 |
 | API | `test_health.py` (2) · `test_openapi.py` (1) | 3 |
-| **Total** | | **79** |
+| **Total** | | **86** |
 
-79 test functions run as 145 cases (parametrized boundaries and input classes). The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
+86 test functions run as 157 cases (parametrized boundaries and input classes). The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
 
 ---
 

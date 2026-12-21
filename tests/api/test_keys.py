@@ -38,3 +38,10 @@ async def test_lookup_unknown_key_is_404(client: AsyncClient, key: str) -> None:
 async def test_lookup_requires_auth(client: AsyncClient) -> None:
     r = await client.get("/v1/keys/bia@example.com")
     assert r.status_code == 401
+
+
+async def test_lookup_rejects_nul_characters(client: AsyncClient) -> None:
+    me = await user(client)
+    r = await client.get("/v1/keys/a%00b", headers=bearer(me.token))
+    assert r.status_code == 422
+    assert r.json()["code"] == "validation_error"

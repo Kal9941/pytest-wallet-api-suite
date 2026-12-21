@@ -11,7 +11,7 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
-- 2026-12-21 · P1-01 v0.1 Foundation · commits 4981682..840007d + release PR · 79 tests / 145 executions, branch coverage 98.66%, CI 4/4 green (quality, pytest on Testcontainers, Docker smoke, Allure publish).
+- 2026-12-21 · P1-01 v0.1 Foundation · commits 4981682..840007d + release PR · 86 tests / 157 executions, branch coverage 98.70%, CI 4/4 green; final review fixes: RFC 9457 500 handler, out-of-range cursor, NUL inputs, NFC emails (quality, pytest on Testcontainers, Docker smoke, Allure publish).
   auth (Argon2id, JWT 15 min, rotating refresh + reuse detection), deposits, Pix-style keys, transfers, cursor statement, RFC 9457 errors, restricted DB role.
 - 2026-12-21 · P0-01 Design doc · 8f61092 · design approved (domain rules, v0.1 scope, 7 releases).
 

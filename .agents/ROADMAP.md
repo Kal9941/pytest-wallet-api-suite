@@ -3,7 +3,7 @@
 > **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **79 tests** — unit 17 · integration 7 · API 55 (145 executions; branch coverage 98.66%; same source as `PROJECT_CONTEXT.md` §1).
+- **86 tests** — unit 18 · integration 7 · API 61 (157 executions; branch coverage 98.70%; same source as `PROJECT_CONTEXT.md` §1).
 - Version: **v0.1.0** (P1-01 delivered; tag after the release PR merges).
 - **Resume here:** P1-02 v0.2 Safe money — short design doc first, then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.

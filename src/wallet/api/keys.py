@@ -1,6 +1,8 @@
 """Key lookup route: confirms a transfer target without leaking ids or balances."""
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Path
 
 from wallet.api.deps import SessionDep, UserIdDep
 from wallet.schemas.wallet import KeyOwnerOut
@@ -10,5 +12,9 @@ router = APIRouter(prefix="/v1/keys")
 
 
 @router.get("/{key}")
-async def lookup(key: str, _: UserIdDep, session: SessionDep) -> KeyOwnerOut:
+async def lookup(
+    key: Annotated[str, Path(max_length=320, pattern=r"^[^\x00]+$")],
+    _: UserIdDep,
+    session: SessionDep,
+) -> KeyOwnerOut:
     return await wallet.lookup_key(session, key)
