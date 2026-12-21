@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 
 PASSWORD = "correct horse"
 
@@ -70,3 +70,16 @@ async def balance(client: AsyncClient, token: str) -> int:
     assert r.status_code == 200, r.text
     value: int = r.json()["balance_cents"]
     return value
+
+
+async def transfer(
+    client: AsyncClient,
+    token: str,
+    to_key: str,
+    amount_cents: Any,
+    description: str | None = None,
+) -> Response:
+    body: dict[str, Any] = {"to_key": to_key, "amount_cents": amount_cents}
+    if description is not None:
+        body["description"] = description
+    return await client.post("/v1/transfers", json=body, headers=bearer(token))
