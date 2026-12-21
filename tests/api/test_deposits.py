@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from tests.factories import balance, bearer, deposit, user
+from tests.factories import balance, bearer, deposit, idem, user
 
 pytestmark = pytest.mark.api
 
@@ -21,7 +21,9 @@ async def test_deposit_accepts_the_bounds(client: AsyncClient, amount: int) -> N
 async def test_deposit_rejects_out_of_bounds(client: AsyncClient, amount: int) -> None:
     u = await user(client)
     r = await client.post(
-        "/v1/wallet/deposits", json={"amount_cents": amount}, headers=bearer(u.token)
+        "/v1/wallet/deposits",
+        json={"amount_cents": amount},
+        headers={**bearer(u.token), **idem()},
     )
     assert r.status_code == 422
     assert r.json()["code"] == "validation_error"
@@ -32,7 +34,9 @@ async def test_deposit_rejects_out_of_bounds(client: AsyncClient, amount: int) -
 async def test_deposit_rejects_non_integer_amounts(client: AsyncClient, amount: Any) -> None:
     u = await user(client)
     r = await client.post(
-        "/v1/wallet/deposits", json={"amount_cents": amount}, headers=bearer(u.token)
+        "/v1/wallet/deposits",
+        json={"amount_cents": amount},
+        headers={**bearer(u.token), **idem()},
     )
     assert r.status_code == 422
     assert r.json()["code"] == "validation_error"
@@ -47,7 +51,7 @@ async def test_deposits_accumulate(client: AsyncClient) -> None:
 
 
 async def test_deposit_requires_auth(client: AsyncClient) -> None:
-    r = await client.post("/v1/wallet/deposits", json={"amount_cents": 100})
+    r = await client.post("/v1/wallet/deposits", json={"amount_cents": 100}, headers=idem())
     assert r.status_code == 401
     assert r.json()["code"] == "unauthorized"
 

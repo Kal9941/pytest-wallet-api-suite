@@ -1,6 +1,7 @@
 """RFC 9457 problem details for every error response."""
 
 import logging
+from typing import Any, ClassVar
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -18,6 +19,7 @@ class AppError(Exception):
     code = "internal_error"
     title = "Internal error"
     detail = "An unexpected error occurred."
+    headers: ClassVar[dict[str, str]] = {}
 
     def __init__(self, detail: str | None = None) -> None:
         if detail is not None:
@@ -70,20 +72,51 @@ class InsufficientFunds(AppError):
     detail = "The balance does not cover this transfer."
 
 
+class IdempotencyKeyReused(AppError):
+    status, code, title = 422, "idempotency_key_reused", "Idempotency key reused"
+    detail = "This Idempotency-Key was already used with a different request."
+
+
+class IdempotencyInProgress(AppError):
+    status, code, title = 409, "idempotency_in_progress", "Request in progress"
+    detail = "A request with this Idempotency-Key is still being processed; retry shortly."
+    headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+
+
 class InvalidCursor(AppError):
     status, code, title = 422, "invalid_cursor", "Invalid cursor"
     detail = "The pagination cursor is malformed."
 
 
-def problem(status: int, code: str, title: str, detail: str, **extra: object) -> JSONResponse:
-    body = {
+def _body(status: int, code: str, title: str, detail: str) -> dict[str, Any]:
+    return {
         "type": TYPE_BASE + code,
         "title": title,
         "status": status,
         "detail": detail,
         "code": code,
     }
-    return JSONResponse({**body, **extra}, status_code=status, media_type=PROBLEM_MEDIA_TYPE)
+
+
+def problem_body(exc: AppError) -> dict[str, Any]:
+    """The exact body the AppError handler sends (also stored for idempotent replays)."""
+    return _body(exc.status, exc.code, exc.title, exc.detail)
+
+
+def problem(
+    status: int,
+    code: str,
+    title: str,
+    detail: str,
+    headers: dict[str, str] | None = None,
+    **extra: object,
+) -> JSONResponse:
+    return JSONResponse(
+        {**_body(status, code, title, detail), **extra},
+        status_code=status,
+        media_type=PROBLEM_MEDIA_TYPE,
+        headers=headers,
+    )
 
 
 _HTTP_CODES = {404: ("not_found", "Not found"), 405: ("method_not_allowed", "Method not allowed")}
@@ -92,7 +125,7 @@ _HTTP_CODES = {404: ("not_found", "Not found"), 405: ("method_not_allowed", "Met
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-        return problem(exc.status, exc.code, exc.title, exc.detail)
+        return problem(exc.status, exc.code, exc.title, exc.detail, headers=exc.headers or None)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:

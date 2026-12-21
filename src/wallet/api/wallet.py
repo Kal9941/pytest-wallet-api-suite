@@ -1,8 +1,13 @@
 """Wallet routes."""
 
-from fastapi import APIRouter, status
+from datetime import datetime
+
+from fastapi import APIRouter, Request, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.deps import SessionDep, UserIdDep
+from wallet.api.idempotency import IdempotencyKeyDep, run_idempotent
 from wallet.schemas.wallet import DepositIn, DepositOut, WalletOut
 from wallet.services import wallet
 
@@ -15,6 +20,18 @@ async def get_wallet(user_id: UserIdDep, session: SessionDep) -> WalletOut:
     return WalletOut(balance_cents=w.balance_cents)
 
 
-@router.post("/deposits", status_code=status.HTTP_201_CREATED)
-async def create_deposit(body: DepositIn, user_id: UserIdDep, session: SessionDep) -> DepositOut:
-    return await wallet.deposit(session, user_id, body.amount_cents)
+@router.post("/deposits", status_code=status.HTTP_201_CREATED, response_model=DepositOut)
+async def create_deposit(
+    request: Request, body: DepositIn, user_id: UserIdDep, key: IdempotencyKeyDep
+) -> JSONResponse:
+    async def operation(session: AsyncSession, _: datetime) -> DepositOut:
+        return await wallet.deposit(session, user_id, body.amount_cents)
+
+    return await run_idempotent(
+        request,
+        user_id=user_id,
+        key=key,
+        payload=body,
+        status_code=status.HTTP_201_CREATED,
+        operation=operation,
+    )
