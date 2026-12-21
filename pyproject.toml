@@ -1,6 +1,6 @@
 [project]
 name = "pytest-wallet-api-suite"
-version = "0.2.0"
+version = "0.2.1"
 description = "Wallet & transfers API (FastAPI + PostgreSQL) and its pytest QA suite"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"

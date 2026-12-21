@@ -11,6 +11,8 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+- 2026-12-21 · v0.2.1 review minors · branch fix/v0.2.1-minors + release PR · 137 tests / 217 executions, coverage 97.88%; true refusal when storing fails, 401 for deleted users, byte-identical replays (0003),
+  OpenAPI idempotency responses, migration up/down test, Hypothesis checks replay media type and key reuse.
 - 2026-12-21 · P1-02 v0.2 Safe money · branch feat/v0.2-safe-money + release PR · 129 tests / 208 executions, branch coverage 97.85%; Idempotency-Key (2-step reservation + lease fencing), ordered FOR UPDATE locks, São Paulo daily limit
   proofs: parallel-request suite (mutation-checked) + Hypothesis state machine (catches no-limit and no-replay mutants); v0.1 minors closed (bearer case, long cursor, logout reuse, ruff hook).
 - 2026-12-21 · P1-01 v0.1 Foundation · commits 4981682..840007d + release PR · 86 tests / 157 executions, branch coverage 98.70%, CI 4/4 green; final review fixes: RFC 9457 500 handler, out-of-range cursor, NUL inputs, NFC emails (quality, pytest on Testcontainers, Docker smoke, Allure publish).

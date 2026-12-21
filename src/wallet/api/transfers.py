@@ -7,14 +7,19 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.deps import SettingsDep, UserIdDep
-from wallet.api.idempotency import IdempotencyKeyDep, run_idempotent
+from wallet.api.idempotency import TRANSFER_RESPONSES, IdempotencyKeyDep, run_idempotent
 from wallet.schemas.transfers import TransferIn, TransferOut
 from wallet.services import transfers
 
 router = APIRouter(prefix="/v1/transfers")
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, response_model=TransferOut)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=TransferOut,
+    responses=TRANSFER_RESPONSES,
+)
 async def create_transfer(
     request: Request,
     body: TransferIn,

@@ -237,3 +237,28 @@ async def test_a_request_that_outlives_its_lease_cannot_move_money_twice(
     assert first.status_code == 409
     assert first.json()["code"] == "idempotency_in_progress"
     assert final_balance == 500
+
+
+async def test_deleted_user_with_a_valid_token_gets_401(
+    client: AsyncClient, owner_engine: AsyncEngine
+) -> None:
+    u = await user(client)
+    async with owner_engine.begin() as c:
+        await c.execute(text("DELETE FROM users WHERE id = :id"), {"id": u.id})
+    r = await client.post(
+        "/v1/wallet/deposits", json={"amount_cents": 500}, headers={**bearer(u.token), **idem()}
+    )
+    assert r.status_code == 401
+    assert r.json()["code"] == "unauthorized"
+    async with owner_engine.connect() as c:
+        left = (await c.execute(text("SELECT count(*) FROM idempotency_keys"))).scalar_one()
+    assert left == 0
+
+
+async def test_deposit_replay_is_byte_identical(client: AsyncClient) -> None:
+    u = await user(client)
+    headers = {**bearer(u.token), **idem("bytes-key-1")}
+    r1 = await client.post("/v1/wallet/deposits", json={"amount_cents": 500}, headers=headers)
+    r2 = await client.post("/v1/wallet/deposits", json={"amount_cents": 500}, headers=headers)
+    assert r2.headers[REPLAYED] == "true"
+    assert r2.content == r1.content

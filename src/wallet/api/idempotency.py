@@ -4,9 +4,10 @@ Sessions are opened one after another, never two at once, so a burst of parallel
 requests cannot hold the whole connection pool while waiting for a second connection.
 """
 
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Header, Request
@@ -29,6 +30,46 @@ from wallet.services.idempotency import Replay
 IdempotencyKeyDep = Annotated[
     str, Header(alias="Idempotency-Key", pattern=r"^[A-Za-z0-9_-]{8,64}$")
 ]
+
+logger = logging.getLogger("wallet")
+
+_PROBLEM: dict[str, Any] = {PROBLEM_MEDIA_TYPE: {}}
+_REPLAYED_HEADER = {
+    "Idempotent-Replayed": {
+        "description": "`true` when this is the stored answer of an earlier request "
+        "with the same key.",
+        "schema": {"type": "string", "enum": ["true"]},
+    }
+}
+
+# OpenAPI metadata for the idempotent money routes (RFC 9457 bodies, stable `code`s).
+IDEMPOTENT_RESPONSES: dict[int | str, dict[str, Any]] = {
+    201: {"headers": _REPLAYED_HEADER},
+    409: {
+        "description": "`idempotency_in_progress`: a request with this key is still running "
+        "(retry after `Retry-After`).",
+        "content": _PROBLEM,
+    },
+    422: {
+        "description": "`validation_error` (body or `Idempotency-Key` header), or "
+        "`idempotency_key_reused` (same key, different request).",
+        "content": _PROBLEM,
+    },
+}
+TRANSFER_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **IDEMPOTENT_RESPONSES,
+    404: {"description": "`key_not_found`: no account uses this key.", "content": _PROBLEM},
+    409: {
+        "description": "`idempotency_in_progress` (same key still running) or "
+        "`concurrent_update` (retry after `Retry-After`).",
+        "content": _PROBLEM,
+    },
+    422: {
+        "description": "`validation_error`, `idempotency_key_reused`, `self_transfer`, "
+        "`insufficient_funds` or `daily_limit_exceeded` (R$ 5.000 per São Paulo day).",
+        "content": _PROBLEM,
+    },
+}
 
 Operation = Callable[[AsyncSession, datetime], Awaitable[BaseModel]]
 
@@ -86,9 +127,14 @@ async def run_idempotent(
         raise
     except AppError as exc:
         # A refusal is an outcome: store it so a retry gets the same answer.
-        async with sessions() as s:
-            await idempotency.complete(s, reserved, exc.status, problem_body(exc))
-            await s.commit()
+        try:
+            async with sessions() as s:
+                await idempotency.complete(s, reserved, exc.status, problem_body(exc))
+                await s.commit()
+        except Exception:
+            # The refusal is still true: answer it. The key stays "processing" and is
+            # re-run after its lease, deciding again on fresh data.
+            logger.exception("could not store the refusal for an idempotency key")
         raise
     except Exception as exc:
         async with sessions() as s:
