@@ -4,6 +4,7 @@ Sessions are opened one after another, never two at once, so a burst of parallel
 requests cannot hold the whole connection pool while waiting for a second connection.
 """
 
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Annotated
@@ -29,6 +30,8 @@ from wallet.services.idempotency import Replay
 IdempotencyKeyDep = Annotated[
     str, Header(alias="Idempotency-Key", pattern=r"^[A-Za-z0-9_-]{8,64}$")
 ]
+
+logger = logging.getLogger("wallet")
 
 Operation = Callable[[AsyncSession, datetime], Awaitable[BaseModel]]
 
@@ -86,9 +89,14 @@ async def run_idempotent(
         raise
     except AppError as exc:
         # A refusal is an outcome: store it so a retry gets the same answer.
-        async with sessions() as s:
-            await idempotency.complete(s, reserved, exc.status, problem_body(exc))
-            await s.commit()
+        try:
+            async with sessions() as s:
+                await idempotency.complete(s, reserved, exc.status, problem_body(exc))
+                await s.commit()
+        except Exception:
+            # The refusal is still true: answer it. The key stays "processing" and is
+            # re-run after its lease, deciding again on fresh data.
+            logger.exception("could not store the refusal for an idempotency key")
         raise
     except Exception as exc:
         async with sessions() as s:

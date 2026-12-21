@@ -1,7 +1,13 @@
+from typing import Any
+
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.factories import balance, bearer, deposit, transfer, user
+from tests.fakes import FakeClock
+from wallet.services import idempotency
+from wallet.services.idempotency import Reservation
 
 pytestmark = pytest.mark.api
 
@@ -63,3 +69,29 @@ async def test_transfer_requires_an_idempotency_key(client: AsyncClient) -> None
     assert r.status_code == 422
     assert r.json()["code"] == "validation_error"
     assert await balance(client, a.token) == 500
+
+
+async def test_refusal_is_returned_even_if_storing_it_fails(
+    client: AsyncClient, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_complete = idempotency.complete
+
+    async def flaky_complete(
+        session: AsyncSession, reservation: Reservation, status: int, body: dict[str, Any]
+    ) -> bool:
+        if status >= 400:
+            raise RuntimeError("database hiccup while storing the refusal")
+        return await real_complete(session, reservation, status, body)
+
+    monkeypatch.setattr(idempotency, "complete", flaky_complete)
+    a, b = await user(client), await user(client)
+    r1 = await transfer(client, a.token, b.email, 100, key="flaky-key-1")
+    assert r1.status_code == 422
+    assert r1.json()["code"] == "insufficient_funds"
+    r2 = await transfer(client, a.token, b.email, 100, key="flaky-key-1")
+    assert r2.status_code == 409  # still processing until the lease expires
+    clock.advance(seconds=31)
+    await deposit(client, a.token, 500)
+    r3 = await transfer(client, a.token, b.email, 100, key="flaky-key-1")
+    assert r3.status_code == 201
+    assert REPLAYED not in r3.headers
