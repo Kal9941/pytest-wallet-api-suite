@@ -3,6 +3,10 @@
 A key is unique per user. A completed key replays its stored answer; a key still being
 processed answers 409; a key past its lease (the server died mid-request) or past its TTL
 is taken over by the next request.
+
+Every reservation or takeover gets a new ``lease_id`` (a fencing token). Completing or
+releasing requires the current one, so a request that outlived its lease cannot store an
+answer, and its money transaction is rolled back instead of committed.
 """
 
 import hashlib
@@ -10,15 +14,22 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import IdempotencyInProgress, IdempotencyKeyReused
 from wallet.core.config import Settings
 from wallet.db.models import IdempotencyKey
+
+
+@dataclass(frozen=True)
+class Reservation:
+    id: UUID
+    lease_id: UUID
 
 
 @dataclass(frozen=True)
@@ -40,8 +51,10 @@ async def reserve(
     fingerprint: str,
     now: datetime,
     settings: Settings,
-) -> UUID | Replay:
+) -> Reservation | Replay:
+    lease_id = uuid4()
     fresh = {
+        "lease_id": lease_id,
         "fingerprint": fingerprint,
         "status": "processing",
         "response_status": None,
@@ -57,8 +70,7 @@ async def reserve(
     )
     if record_id is not None:
         await session.commit()
-        new_id: UUID = record_id
-        return new_id
+        return Reservation(record_id, lease_id)
 
     row = await session.scalar(
         select(IdempotencyKey)
@@ -73,8 +85,9 @@ async def reserve(
         await session.execute(
             update(IdempotencyKey).where(IdempotencyKey.id == row.id).values(**fresh)
         )
+        record = Reservation(row.id, lease_id)
         await session.commit()
-        return row.id
+        return record
     # Read before the rollback: a rollback expires the loaded row.
     same_request = row.fingerprint == fingerprint
     status, body = row.response_status, row.response_body
@@ -87,18 +100,31 @@ async def reserve(
     return Replay(status, body)
 
 
-async def complete(
-    session: AsyncSession, record_id: UUID, status: int, body: dict[str, Any]
-) -> None:
-    """Store the answer. No commit: it commits (or rolls back) with the caller's work."""
-    await session.execute(
-        update(IdempotencyKey)
-        .where(IdempotencyKey.id == record_id)
-        .values(status="completed", response_status=status, response_body=body)
+def _held(reservation: Reservation) -> Any:
+    return (
+        (IdempotencyKey.id == reservation.id)
+        & (IdempotencyKey.lease_id == reservation.lease_id)
+        & (IdempotencyKey.status == "processing")
     )
 
 
-async def release(session: AsyncSession, record_id: UUID) -> None:
-    """Forget a reservation whose request crashed, so the client may retry."""
-    await session.execute(delete(IdempotencyKey).where(IdempotencyKey.id == record_id))
+async def complete(
+    session: AsyncSession, reservation: Reservation, status: int, body: dict[str, Any]
+) -> bool:
+    """Store the answer if this lease still holds the key. No commit: it commits (or rolls
+    back) with the caller's work. ``False`` means another request took the key over."""
+    result: CursorResult[Any] = await session.execute(  # type: ignore[assignment]
+        update(IdempotencyKey)
+        .where(_held(reservation))
+        .values(status="completed", response_status=status, response_body=body)
+    )
+    return result.rowcount == 1
+
+
+async def release(session: AsyncSession, reservation: Reservation) -> bool:
+    """Forget a reservation whose request crashed, so the client may retry (lease holder only)."""
+    result: CursorResult[Any] = await session.execute(  # type: ignore[assignment]
+        delete(IdempotencyKey).where(_held(reservation))
+    )
     await session.commit()
+    return result.rowcount == 1

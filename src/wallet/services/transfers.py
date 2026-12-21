@@ -51,7 +51,7 @@ async def transfer(
 
     try:
         new_balance = await wallets.add_to_balance(session, sender_wallet.id, -data.amount_cents)
-    except IntegrityError as exc:  # last guard; unreachable while the lock holds
+    except IntegrityError as exc:  # last guard (defense in depth) behind the locked check
         raise InsufficientFunds from exc
     await wallets.add_to_balance(session, receiver_wallet.id, data.amount_cents)
     row = await transfers.add_transfer(

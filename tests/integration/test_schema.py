@@ -66,8 +66,9 @@ async def test_idempotency_keys_are_unique_per_user(
     owner_engine: AsyncEngine, user_with_wallet: SimpleNamespace
 ) -> None:
     sql = text(
-        "INSERT INTO idempotency_keys (user_id, key, fingerprint, status, locked_until, expires_at)"
-        " VALUES (:u, 'key-00000001', 'f', 'processing', now(), now())"
+        "INSERT INTO idempotency_keys"
+        " (user_id, key, fingerprint, status, lease_id, locked_until, expires_at)"
+        " VALUES (:u, 'key-00000001', 'f', 'processing', gen_random_uuid(), now(), now())"
     )
     async with owner_engine.begin() as c:
         await c.execute(sql, {"u": user_with_wallet.user_id})

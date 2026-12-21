@@ -13,7 +13,8 @@ from wallet.api.deps import UserIdDep
 from wallet.api.idempotency import run_idempotent
 from wallet.core.config import Settings
 from wallet.main import create_app
-from wallet.schemas.wallet import DepositIn
+from wallet.schemas.wallet import DepositIn, DepositOut
+from wallet.services import wallet as wallet_service
 from wallet.services.idempotency import fingerprint
 
 pytestmark = pytest.mark.api
@@ -107,8 +108,8 @@ async def _processing_row(
         await c.execute(
             text(
                 "INSERT INTO idempotency_keys"
-                " (user_id, key, fingerprint, status, locked_until, expires_at)"
-                " VALUES (:u, :k, :fp, 'processing', CAST(:lu AS timestamptz),"
+                " (user_id, key, fingerprint, status, lease_id, locked_until, expires_at)"
+                " VALUES (:u, :k, :fp, 'processing', gen_random_uuid(), CAST(:lu AS timestamptz),"
                 " CAST(:lu AS timestamptz) + interval '1 day')"
             ),
             {"u": user_id, "k": key, "fp": DEPOSIT_500, "lu": locked_until},
@@ -192,3 +193,47 @@ async def test_a_crashed_request_can_be_retried_with_the_same_key(settings: Sett
     assert first.json()["code"] == "internal_error"
     assert second.status_code == 201
     assert REPLAYED not in second.headers
+
+
+async def test_a_request_that_outlives_its_lease_cannot_move_money_twice(
+    settings: Settings,
+) -> None:
+    clock = FakeClock(datetime(2026, 12, 21, 15, 0, tzinfo=UTC))
+    app = create_app(settings, clock=clock)
+    calls = {"n": 0}
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+
+        @app.post("/slow-deposit", status_code=201)
+        async def slow_deposit(
+            request: Request, body: DepositIn, user_id: UserIdDep
+        ) -> JSONResponse:
+            async def operation(session: AsyncSession, _: datetime) -> DepositOut:
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    # A is still running when its 30 s lease expires; retry B takes over.
+                    clock.advance(seconds=31)
+                    retry = await c.post(
+                        "/slow-deposit", json=body.model_dump(), headers=request.headers
+                    )
+                    results["retry"] = retry.status_code
+                return await wallet_service.deposit(session, user_id, body.amount_cents)
+
+            return await run_idempotent(
+                request,
+                user_id=user_id,
+                key="lease-key-1",
+                payload=body,
+                status_code=201,
+                operation=operation,
+            )
+
+        results: dict[str, int] = {}
+        u = await user(c)
+        first = await c.post("/slow-deposit", json={"amount_cents": 500}, headers=bearer(u.token))
+        final_balance = await balance(c, u.token)
+    await app.state.engine.dispose()
+    assert results["retry"] == 201
+    assert first.status_code == 409
+    assert first.json()["code"] == "idempotency_in_progress"
+    assert final_balance == 500

@@ -22,10 +22,10 @@ Wallet & transfers API (FastAPI + PostgreSQL 17) and its test-first pytest suite
 | Test file / group | Qty | Scope | Notes |
 |---|---|---|---|
 | `tests/unit` | 22 | pure rules, codec, JWT, Argon2id | no DB |
-| `tests/integration` | 13 | constraints, grants, migrations, ledger invariant | Testcontainers |
-| `tests/api` | 90 | every route over HTTP | Testcontainers |
+| `tests/integration` | 15 | constraints, grants, migrations, ledger invariant | Testcontainers |
+| `tests/api` | 91 | every route over HTTP | Testcontainers |
 | `tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
-| **Total** | **126** | 205 executions (parametrized) | branch coverage 98.02% |
+| **Total** | **129** | 208 executions (parametrized) | branch coverage 97.85% |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -94,8 +94,8 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | every error | RFC 9457 `application/problem+json` `{type,title,status,detail,code[,errors]}`; unexpected → 500 `internal_error`, logged, no internals | P1-01 |
 
 ## 9. Money and idempotency
-- `Idempotency-Key` `^[A-Za-z0-9_-]{8,64}$`, unique per user; fingerprint = SHA-256 of method + path + canonical validated body. Reserve in its own transaction (lease 30 s, TTL 24 h); the answer (success or AppError refusal) is stored with the money; unexpected errors release the key. Stale lease or expired key (`expires_at <= now`) → taken over.
-- Transfers lock both wallets in id order; daily limit 500 000 cents per sender per `America/Sao_Paulo` day, stored as `transfers.business_date` from the injected clock (`app.state.clock`).
+- `Idempotency-Key` `^[A-Za-z0-9_-]{8,64}$`, unique per user; fingerprint = SHA-256 of method + path + canonical validated body. Reserve in its own transaction (lease 30 s, TTL 24 h); the answer (success or AppError refusal) is stored with the money; unexpected errors release the key. Stale lease or expired key (`expires_at <= now`) → taken over with a new `lease_id` (fencing token); `complete`/`release` require the current lease, so a request that outlived its lease rolls its money back and answers 409.
+- Transfers lock both wallets in id order (`populate_existing`, so checks read the locked row); daily limit 500 000 cents per sender per `America/Sao_Paulo` day, stored as `transfers.business_date` from the injected clock (`app.state.clock`).
 - Proofs: `tests/api/test_concurrency.py` (parallel requests) and `tests/property/test_money_machine.py` (Hypothesis).
 
 ## 10. Canonical Inventory of tests
@@ -109,7 +109,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | `tests/api/test_deposits.py` | api | 6 | deposits | v0.1 |
 | `tests/api/test_errors.py` | api | 5 | errors | v0.1 |
 | `tests/api/test_health.py` | api | 2 | health | v0.1 |
-| `tests/api/test_idempotency_deposits.py` | api | 9 | idempotency_deposits | v0.2 |
+| `tests/api/test_idempotency_deposits.py` | api | 10 | idempotency_deposits | v0.2 |
 | `tests/api/test_idempotency_transfers.py` | api | 5 | idempotency_transfers | v0.2 |
 | `tests/api/test_keys.py` | api | 5 | keys | v0.1 |
 | `tests/api/test_login.py` | api | 3 | login | v0.1 |
@@ -119,7 +119,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | `tests/api/test_signup.py` | api | 7 | signup | v0.1 |
 | `tests/api/test_statement.py` | api | 12 | statement | v0.1 |
 | `tests/api/test_transfers.py` | api | 12 | transfers | v0.1 |
-| `tests/integration/test_idempotency_service.py` | integration | 3 | idempotency_service | v0.2 |
+| `tests/integration/test_idempotency_service.py` | integration | 5 | idempotency_service | v0.2 |
 | `tests/integration/test_ledger_invariant.py` | integration | 2 | ledger_invariant | v0.1 |
 | `tests/integration/test_schema.py` | integration | 8 | schema | v0.1 |
 | `tests/property/test_money_machine.py` | property | 1 | money_machine | v0.2 |
@@ -172,15 +172,16 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 ### 10.6 `tests/api/test_idempotency_deposits.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:25 | `test_deposit_replay_returns_the_same_answer_and_moves_money_once` |
-| 2 | L:39 | `test_deposit_same_key_other_amount_is_rejected` |
-| 3 | L:52 | `test_deposit_same_key_reordered_json_is_a_replay` |
-| 4 | L:78 | `test_deposit_requires_a_valid_idempotency_key` |
-| 5 | L:90 | `test_two_users_may_use_the_same_key` |
-| 6 | L:118 | `test_key_in_progress_answers_409` |
-| 7 | L:134 | `test_stale_processing_lease_is_taken_over` |
-| 8 | L:150 | `test_key_is_reusable_at_exactly_its_expiry` |
-| 9 | L:164 | `test_a_crashed_request_can_be_retried_with_the_same_key` |
+| 1 | L:26 | `test_deposit_replay_returns_the_same_answer_and_moves_money_once` |
+| 2 | L:40 | `test_deposit_same_key_other_amount_is_rejected` |
+| 3 | L:53 | `test_deposit_same_key_reordered_json_is_a_replay` |
+| 4 | L:79 | `test_deposit_requires_a_valid_idempotency_key` |
+| 5 | L:91 | `test_two_users_may_use_the_same_key` |
+| 6 | L:119 | `test_key_in_progress_answers_409` |
+| 7 | L:135 | `test_stale_processing_lease_is_taken_over` |
+| 8 | L:151 | `test_key_is_reusable_at_exactly_its_expiry` |
+| 9 | L:165 | `test_a_crashed_request_can_be_retried_with_the_same_key` |
+| 10 | L:198 | `test_a_request_that_outlives_its_lease_cannot_move_money_twice` |
 ### 10.7 `tests/api/test_idempotency_transfers.py`
 | # | Location | Name |
 |---|---|---|
@@ -269,9 +270,11 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 ### 10.16 `tests/integration/test_idempotency_service.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:16 | `test_release_lets_the_same_key_run_again` |
-| 2 | L:32 | `test_fingerprint_ignores_key_order` |
-| 3 | L:38 | `test_fingerprint_depends_on_the_route` |
+| 1 | L:24 | `test_release_lets_the_same_key_run_again` |
+| 2 | L:40 | `test_fingerprint_ignores_key_order` |
+| 3 | L:46 | `test_fingerprint_depends_on_the_route` |
+| 4 | L:53 | `test_locked_wallet_shows_the_balance_committed_before_the_lock` |
+| 5 | L:70 | `test_a_superseded_lease_cannot_complete_or_release` |
 ### 10.17 `tests/integration/test_ledger_invariant.py`
 | # | Location | Name |
 |---|---|---|
@@ -286,8 +289,8 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 4 | L:46 | `test_app_role_can_insert_ledger_entries` |
 | 5 | L:59 | `test_migrations_are_at_head` |
 | 6 | L:65 | `test_idempotency_keys_are_unique_per_user` |
-| 7 | L:79 | `test_app_role_can_delete_idempotency_keys` |
-| 8 | L:84 | `test_transfers_require_a_business_date` |
+| 7 | L:80 | `test_app_role_can_delete_idempotency_keys` |
+| 8 | L:85 | `test_transfers_require_a_business_date` |
 ### 10.19 `tests/property/test_money_machine.py`
 | # | Location | Name |
 |---|---|---|

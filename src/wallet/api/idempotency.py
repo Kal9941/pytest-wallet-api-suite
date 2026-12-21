@@ -15,7 +15,13 @@ from pydantic import BaseModel
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from wallet.api.errors import PROBLEM_MEDIA_TYPE, AppError, ConcurrentUpdate, problem_body
+from wallet.api.errors import (
+    PROBLEM_MEDIA_TYPE,
+    AppError,
+    ConcurrentUpdate,
+    IdempotencyInProgress,
+    problem_body,
+)
 from wallet.core.config import Settings
 from wallet.services import idempotency
 from wallet.services.idempotency import Replay
@@ -67,8 +73,17 @@ async def run_idempotent(
     try:
         async with sessions() as s:
             result = (await operation(s, now)).model_dump(mode="json")
-            await idempotency.complete(s, reserved, status_code, result)
-            await s.commit()
+            if not await idempotency.complete(s, reserved, status_code, result):
+                # Our lease expired and another request owns the key now: undo the money.
+                await s.rollback()
+                superseded = True
+            else:
+                await s.commit()
+                superseded = False
+        if superseded:
+            raise IdempotencyInProgress
+    except IdempotencyInProgress:
+        raise
     except AppError as exc:
         # A refusal is an outcome: store it so a retry gets the same answer.
         async with sessions() as s:

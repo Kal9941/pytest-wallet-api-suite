@@ -11,7 +11,7 @@ A wallet & transfers API (FastAPI + PostgreSQL 17) built in this repository: sig
 | # | Risk | Impact | Where it can happen | Main defense (v0.2) |
 |---|---|---|---|---|
 | R1 | **Money created or lost** | balances no longer match reality | transfer, deposit | atomic SQL updates, ordered `FOR UPDATE` locks, `balance_cents >= 0` CHECK; invariants `balance == SUM(ledger)` and `total money == total deposits` checked after every Hypothesis step |
-| R2 | **Money duplicated** (same request applied twice) | double debit/credit | retries, double clicks | mandatory `Idempotency-Key` (answer stored in the money transaction, refusals replayed), 409 for a key in flight; 20 parallel retries → 1 debit; Hypothesis `retry` rule |
+| R2 | **Money duplicated** (same request applied twice) | double debit/credit | retries, double clicks | mandatory `Idempotency-Key` (answer stored in the money transaction, refusals replayed), 409 for a key in flight; a fencing token (`lease_id`) stops a request that outlived its lease from committing; 20 parallel retries → 1 debit; Hypothesis `retry` rule |
 | R3 | **Auth bypass** | access to another person's money | tokens, sessions | forged/expired/`alg:none` tokens rejected; refresh rotation with reuse detection revoking the family; deleted user → 401 |
 | R4 | **Data leak** | personal data exposed | key lookup, statement, errors | lookup returns only name + masked email; statement scoped to the caller; identical 401 for unknown email and wrong password |
 | R5 | **Ledger tampering** | history rewritten | any code path | the app's DB role has no UPDATE/DELETE on `ledger_entries` (proven by test) |
@@ -23,10 +23,10 @@ A wallet & transfers API (FastAPI + PostgreSQL 17) built in this repository: sig
 | Layer | Folder | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
 | Unit | `tests/unit` | 22 | 49 | pure rules: money limits, key normalization/masking, cursor codec, JWT, Argon2id, São Paulo business day, retryable DB errors |
-| Integration | `tests/integration` | 13 | 14 | schema guarantees on real Postgres: CHECKs, role grants, migrations at head, ledger invariant, idempotency reservation |
-| API | `tests/api` | 90 | 141 | every route over HTTP against the real app and database: contracts, errors, auth, boundaries, idempotency, daily limit, parallel requests |
+| Integration | `tests/integration` | 15 | 16 | schema guarantees on real Postgres: CHECKs, role grants, migrations at head, ledger invariant, idempotency reservation |
+| API | `tests/api` | 91 | 142 | every route over HTTP against the real app and database: contracts, errors, auth, boundaries, idempotency, daily limit, parallel requests |
 | Property | `tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step |
-| **Total** | | **126** | **205** | branch coverage 98.02% (gate: 90%) |
+| **Total** | | **129** | **208** | branch coverage 97.85% (gate: 90%) |
 
 The base is not wide because most rules only mean something with the database (locks, constraints, grants); those run on a real PostgreSQL via Testcontainers, never a mock.
 

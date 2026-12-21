@@ -3,7 +3,7 @@
 > **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **126 tests** — unit 22 · integration 13 · API 90 · property 1 (205 executions; branch coverage 98.02%; same source as `PROJECT_CONTEXT.md` §1).
+- **129 tests** — unit 22 · integration 15 · API 91 · property 1 (208 executions; branch coverage 97.85%; same source as `PROJECT_CONTEXT.md` §1).
 - Version: **v0.2.0** (P1-02 delivered; tag after the release PR merges); Allure report live on GitHub Pages.
 - **Resume here:** P1-03 v0.3 Robust API — design doc first, then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.

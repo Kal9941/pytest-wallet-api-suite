@@ -26,6 +26,8 @@ def upgrade() -> None:
         sa.Column("key", sa.String(64), nullable=False),
         sa.Column("fingerprint", sa.String(64), nullable=False),
         sa.Column("status", sa.String(20), nullable=False),
+        # Fencing token: new on every reservation or takeover; only its holder may finish.
+        sa.Column("lease_id", sa.Uuid(), nullable=False),
         sa.Column("response_status", sa.Integer()),
         sa.Column("response_body", postgresql.JSONB()),
         sa.Column("locked_until", sa.DateTime(timezone=True), nullable=False),

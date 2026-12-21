@@ -17,7 +17,12 @@ async def lock(session: AsyncSession, wallet_ids: Sequence[UUID]) -> dict[UUID, 
     """Lock the wallets ``FOR UPDATE`` in id order: every transfer takes locks in the same
     order, so two crossed transfers (A→B, B→A) wait for each other instead of deadlocking."""
     rows = await session.scalars(
-        select(Wallet).where(Wallet.id.in_(wallet_ids)).order_by(Wallet.id).with_for_update()
+        select(Wallet)
+        .where(Wallet.id.in_(wallet_ids))
+        .order_by(Wallet.id)
+        .with_for_update()
+        # Overwrite wallets already in the session: the checks must see the locked row.
+        .execution_options(populate_existing=True)
     )
     return {w.id: w for w in rows}
 

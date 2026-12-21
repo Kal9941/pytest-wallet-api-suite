@@ -79,6 +79,7 @@ class IdempotencyKey(Base):
     key: Mapped[str] = mapped_column(String(64))
     fingerprint: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(20))
+    lease_id: Mapped[UUID]
     response_status: Mapped[int | None]
     response_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     locked_until: Mapped[datetime]
