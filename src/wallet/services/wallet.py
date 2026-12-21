@@ -24,7 +24,7 @@ async def deposit(session: AsyncSession, user_id: UUID, amount_cents: int) -> De
     entry_id = await wallets.add_entry(
         session, wallet_id=wallet.id, entry_type="deposit", amount_cents=amount_cents
     )
-    await session.commit()
+    # No commit: the caller commits together with the idempotency record.
     return DepositOut(entry_id=entry_id, balance_cents=new_balance)
 
 

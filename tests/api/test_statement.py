@@ -137,3 +137,12 @@ async def test_statement_never_shows_other_users_entries(client: AsyncClient) ->
 async def test_statement_requires_auth(client: AsyncClient) -> None:
     r = await client.get("/v1/wallet/statement")
     assert r.status_code == 401
+
+
+async def test_statement_rejects_overlong_cursor_as_invalid_cursor(client: AsyncClient) -> None:
+    u = await user(client)
+    r = await client.get(
+        "/v1/wallet/statement", params={"cursor": "A" * 201}, headers=bearer(u.token)
+    )
+    assert r.status_code == 422
+    assert r.json()["code"] == "invalid_cursor"

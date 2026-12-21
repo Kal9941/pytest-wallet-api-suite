@@ -1,10 +1,21 @@
 """SQLAlchemy models. The schema itself is owned by the Alembic migrations."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, ClassVar
 from uuid import UUID
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, String, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 UUID_PK = {"primary_key": True, "server_default": text("gen_random_uuid()")}
@@ -43,13 +54,36 @@ class Wallet(Base):
 
 class Transfer(Base):
     __tablename__ = "transfers"
-    __table_args__ = (CheckConstraint("amount_cents > 0", name="transfers_amount_positive"),)
+    __table_args__ = (
+        CheckConstraint("amount_cents > 0", name="transfers_amount_positive"),
+        Index("transfers_sender_day", "from_wallet_id", "business_date"),
+    )
     id: Mapped[UUID] = mapped_column(**UUID_PK)  # type: ignore[arg-type]
     from_wallet_id: Mapped[UUID] = mapped_column(ForeignKey("wallets.id"))
     to_wallet_id: Mapped[UUID] = mapped_column(ForeignKey("wallets.id"))
     amount_cents: Mapped[int] = mapped_column(BigInteger)
     description: Mapped[str | None] = mapped_column(String(140))
     status: Mapped[str] = mapped_column(String(20))
+    business_date: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(server_default=NOW)
+
+
+class IdempotencyKey(Base):
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (
+        UniqueConstraint("user_id", "key", name="idempotency_keys_user_key"),
+        CheckConstraint("status IN ('processing', 'completed')", name="idempotency_keys_status"),
+    )
+    id: Mapped[UUID] = mapped_column(**UUID_PK)  # type: ignore[arg-type]
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(64))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20))
+    lease_id: Mapped[UUID]
+    response_status: Mapped[int | None]
+    response_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    locked_until: Mapped[datetime]
+    expires_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(server_default=NOW)
 
 

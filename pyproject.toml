@@ -1,6 +1,6 @@
 [project]
 name = "pytest-wallet-api-suite"
-version = "0.1.0"
+version = "0.2.0"
 description = "Wallet & transfers API (FastAPI + PostgreSQL) and its pytest QA suite"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -16,6 +16,7 @@ dependencies = [
     "email-validator>=2.2",
     "pyjwt>=2.10",
     "pwdlib[argon2]>=0.2",
+    "tzdata>=2024.2",
 ]
 
 [dependency-groups]
@@ -29,6 +30,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "pre-commit>=4.0",
+    "hypothesis>=6.120",
 ]
 
 [build-system]
@@ -68,6 +70,8 @@ markers = [
     "integration: repositories and services against PostgreSQL",
     "api: HTTP tests against the app with a real database",
     "wip: isolation mark, never committed",
+    "concurrency: real parallel requests against the real database",
+    "property: Hypothesis state machine over the real API",
 ]
 addopts = "-ra --strict-markers"
 

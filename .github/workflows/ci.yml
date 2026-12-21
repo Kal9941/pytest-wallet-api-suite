@@ -40,6 +40,8 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen
       - name: Run the suite with the coverage gate
+        env:
+          HYPOTHESIS_PROFILE: ci
         run: >-
           uv run pytest --cov=src --cov-branch --cov-report=term --cov-fail-under=90
           --junitxml=reports/junit.xml --alluredir=allure-results

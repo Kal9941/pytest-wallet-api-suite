@@ -1,14 +1,35 @@
 """Transfer route."""
 
-from fastapi import APIRouter, status
+from datetime import datetime
 
-from wallet.api.deps import SessionDep, UserIdDep
+from fastapi import APIRouter, Request, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from wallet.api.deps import SettingsDep, UserIdDep
+from wallet.api.idempotency import IdempotencyKeyDep, run_idempotent
 from wallet.schemas.transfers import TransferIn, TransferOut
 from wallet.services import transfers
 
 router = APIRouter(prefix="/v1/transfers")
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-async def create_transfer(body: TransferIn, user_id: UserIdDep, session: SessionDep) -> TransferOut:
-    return await transfers.transfer(session, user_id, body)
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=TransferOut)
+async def create_transfer(
+    request: Request,
+    body: TransferIn,
+    user_id: UserIdDep,
+    key: IdempotencyKeyDep,
+    settings: SettingsDep,
+) -> JSONResponse:
+    async def operation(session: AsyncSession, now: datetime) -> TransferOut:
+        return await transfers.transfer(session, user_id, body, now=now, settings=settings)
+
+    return await run_idempotent(
+        request,
+        user_id=user_id,
+        key=key,
+        payload=body,
+        status_code=status.HTTP_201_CREATED,
+        operation=operation,
+    )

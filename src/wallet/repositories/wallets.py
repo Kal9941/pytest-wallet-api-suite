@@ -1,5 +1,6 @@
 """Wallet balances, ledger entries and key resolution."""
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -10,6 +11,20 @@ from wallet.db.models import Key, LedgerEntry, User, Wallet
 
 async def get_by_user(session: AsyncSession, user_id: UUID) -> Wallet | None:
     return await session.scalar(select(Wallet).where(Wallet.user_id == user_id))
+
+
+async def lock(session: AsyncSession, wallet_ids: Sequence[UUID]) -> dict[UUID, Wallet]:
+    """Lock the wallets ``FOR UPDATE`` in id order: every transfer takes locks in the same
+    order, so two crossed transfers (A→B, B→A) wait for each other instead of deadlocking."""
+    rows = await session.scalars(
+        select(Wallet)
+        .where(Wallet.id.in_(wallet_ids))
+        .order_by(Wallet.id)
+        .with_for_update()
+        # Overwrite wallets already in the session: the checks must see the locked row.
+        .execution_options(populate_existing=True)
+    )
+    return {w.id: w for w in rows}
 
 
 async def add_to_balance(session: AsyncSession, wallet_id: UUID, delta_cents: int) -> int:

@@ -49,3 +49,19 @@ async def test_me_rejects_a_valid_token_for_an_unknown_user(
     r = await client.get("/v1/me", headers=bearer(create_access_token(uuid4(), settings)))
     assert r.status_code == 401
     assert r.json()["code"] == "unauthorized"
+
+
+@pytest.mark.parametrize("scheme", ["bearer", "BEARER", "BeArEr"])
+async def test_bearer_scheme_is_case_insensitive(client: AsyncClient, scheme: str) -> None:
+    created = await signup(client)
+    tokens = await login(client, created["email"])
+    r = await client.get("/v1/me", headers={"Authorization": f"{scheme} {tokens['access_token']}"})
+    assert r.status_code == 200, r.text
+
+
+async def test_alg_none_access_token_is_rejected(client: AsyncClient) -> None:
+    created = await signup(client)
+    unsigned = jwt.encode({"sub": created["id"], "exp": 2**40}, None, algorithm="none")
+    r = await client.get("/v1/me", headers=bearer(unsigned))
+    assert r.status_code == 401
+    assert r.json()["code"] == "unauthorized"

@@ -41,6 +41,11 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def idem(key: str | None = None) -> dict[str, str]:
+    """Idempotency-Key header; a fresh key unless one is given."""
+    return {"Idempotency-Key": key or uuid4().hex}
+
+
 async def user(
     client: AsyncClient,
     *,
@@ -56,9 +61,13 @@ async def user(
     )
 
 
-async def deposit(client: AsyncClient, token: str, amount_cents: int) -> dict[str, Any]:
+async def deposit(
+    client: AsyncClient, token: str, amount_cents: int, *, key: str | None = None
+) -> dict[str, Any]:
     r = await client.post(
-        "/v1/wallet/deposits", json={"amount_cents": amount_cents}, headers=bearer(token)
+        "/v1/wallet/deposits",
+        json={"amount_cents": amount_cents},
+        headers={**bearer(token), **idem(key)},
     )
     assert r.status_code == 201, r.text
     data: dict[str, Any] = r.json()
@@ -78,8 +87,10 @@ async def transfer(
     to_key: str,
     amount_cents: Any,
     description: str | None = None,
+    *,
+    key: str | None = None,
 ) -> Response:
     body: dict[str, Any] = {"to_key": to_key, "amount_cents": amount_cents}
     if description is not None:
         body["description"] = description
-    return await client.post("/v1/transfers", json=body, headers=bearer(token))
+    return await client.post("/v1/transfers", json=body, headers={**bearer(token), **idem(key)})

@@ -111,7 +111,14 @@ async def refresh(session: AsyncSession, token: str, settings: Settings) -> Toke
 async def logout(session: AsyncSession, token: str) -> None:
     now = datetime.now(UTC)
     row = await tokens.get_for_update(session, hash_refresh_token(token))
-    if row is None or row.revoked_at is not None or row.expires_at <= now:
+    if row is None or row.expires_at <= now:
+        raise InvalidRefreshToken
+    if row.revoked_at is not None:
+        # Same reuse detection as /refresh: a rotated token showing up again means theft.
+        if await tokens.has_child(session, row.id):
+            await tokens.revoke_family(session, row.family_id, now)
+            await session.commit()
+            raise TokenReused
         raise InvalidRefreshToken
     row.revoked_at = now
     await session.commit()

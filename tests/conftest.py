@@ -3,6 +3,7 @@
 The app connects as the restricted role ``wallet_app``; migrations and cleanup run as the owner.
 """
 
+import os
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,6 +13,8 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from hypothesis import HealthCheck
+from hypothesis import settings as hypothesis_settings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
@@ -22,7 +25,15 @@ from wallet.main import create_app
 ROOT = Path(__file__).resolve().parent.parent
 OWNER, OWNER_PASSWORD, DB = "wallet", "wallet-owner-test", "wallet"
 APP_PASSWORD = "wallet-app-test"
-TABLES = "users, keys, wallets, ledger_entries, transfers, refresh_tokens"
+TABLES = "users, keys, wallets, ledger_entries, transfers, refresh_tokens, idempotency_keys"
+
+# Stateful runs hit the real database: no deadline; CI is bounded and derandomized.
+_BASE = hypothesis_settings(
+    deadline=None, suppress_health_check=[HealthCheck.too_slow], stateful_step_count=30
+)
+hypothesis_settings.register_profile("ci", _BASE, max_examples=25, derandomize=True)
+hypothesis_settings.register_profile("dev", _BASE, max_examples=100)
+hypothesis_settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "dev"))
 
 
 def _url(user: str, password: str, host: str, port: int) -> str:

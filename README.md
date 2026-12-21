@@ -7,7 +7,7 @@
 [![Allure Report](https://img.shields.io/badge/Allure-live%20report-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **86 tests · 157 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.1.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
+> **129 tests · 208 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.2.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock; money moves exactly once under retries and parallel requests · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
 
 ---
 
@@ -17,12 +17,15 @@
 | :--- | :--- | :--- |
 | **Real database in every DB test** | Testcontainers starts `postgres:17-alpine` once per session, migrates with Alembic, truncates after each test | 0 database mocks; local and CI run the same container |
 | **Money cannot be created or lost** | atomic `UPDATE … RETURNING`, `balance_cents >= 0` CHECK, invariant query after mixed sequences | `balance == SUM(ledger)` for every wallet and `total money == total deposits` asserted from the database |
+| **Exactly-once money movement** | mandatory `Idempotency-Key` on deposits and transfers: reserve the key, then store the answer in the same transaction as the money | a retry replays the same body (refusals included) with `Idempotent-Replayed: true`; the same key in flight → 409; 20 parallel retries → 1 debit; a request that outlives its 30 s lease is fenced out and rolled back |
+| **Race safety** | both wallets locked `FOR UPDATE` in id order; balance and daily limit decided under the lock | 50 crossed A↔B transfers: 0 deadlocks; 20 parallel overdrafts: exactly 10 succeed; 10 parallel R$ 1.000 transfers: exactly 5 pass the R$ 5.000 daily limit |
+| **Property-based proof** | Hypothesis `RuleBasedStateMachine` over the real API: random deposits, transfers, retries and clock jumps | after every step: no negative balance, total money == total deposits, `balance == SUM(ledger)`, day totals ≤ limit; mutants without the limit or the replay are caught |
 | **Ledger is append-only for the app** | the app connects as `wallet_app`, granted `SELECT, INSERT` only on `ledger_entries` | `UPDATE`/`DELETE` by the app fail with `permission denied` (tested) |
 | **Session security** | Argon2id passwords, 15-min JWT, rotating refresh tokens with reuse detection | reusing a rotated token revokes its whole family (other sessions untouched); forged, expired and `alg:none` tokens → 401 |
 | **Strict inputs** | Pydantic `StrictInt` amounts, boundary values on every limit | `10.5`, `100.0`, `"100"`, `true`, `2^63`, NUL characters and out-of-range cursors rejected with 422 instead of coerced or crashing |
 | **Stable pagination** | keyset cursor on `(created_at, id)` | 25 entries paged while 3 new ones arrive: 25 seen, 0 duplicated, 0 skipped |
-| **Errors as a contract** | RFC 9457 `application/problem+json` with a stable `code` on every error, unexpected ones included | 10 domain codes plus `validation_error`, 404, 405 and `internal_error` (no internal details leaked) in the same shape |
-| **Quality gates** | ruff, ruff format, mypy `--strict` (src + tests + migrations), branch coverage gate 90% | 98.70% branch coverage at v0.1.0 |
+| **Errors as a contract** | RFC 9457 `application/problem+json` with a stable `code` on every error, unexpected ones included | 14 domain codes plus `validation_error`, 404, 405 and `internal_error` (no internal details leaked) in the same shape |
+| **Quality gates** | ruff, ruff format, mypy `--strict` (src + tests + migrations), branch coverage gate 90% | 97.85% branch coverage at v0.2.0 |
 
 ---
 
@@ -31,9 +34,12 @@
 * **[tests/conftest.py](tests/conftest.py):** the Testcontainers harness — one Postgres per session, the restricted role, Alembic to head, cleanup after each DB test.
 * **[tests/factories.py](tests/factories.py):** data builders that go through the public API (`user`, `deposit`, `transfer`), so tests never depend on fixed records.
 * **[tests/integration/test_ledger_invariant.py](tests/integration/test_ledger_invariant.py):** conservation of money checked straight from the database after mixed deposits and transfers.
+* **[tests/property/test_money_machine.py](tests/property/test_money_machine.py):** the Hypothesis state machine that drives the async API from a sync runner and checks money conservation after every random step.
+* **[tests/api/test_concurrency.py](tests/api/test_concurrency.py):** real parallel requests (`asyncio.gather`) asserting invariants and counts, never which request won.
+* **[src/wallet/api/idempotency.py](src/wallet/api/idempotency.py):** the exactly-once wrapper: reserve the key, run the money operation, store the answer in the same transaction.
 * **[tests/api/test_refresh.py](tests/api/test_refresh.py):** refresh rotation, reuse detection and family revocation.
 * **[tests/api/test_statement.py](tests/api/test_statement.py):** cursor pagination that stays correct while new entries arrive.
-* **[src/wallet/services/transfers.py](src/wallet/services/transfers.py):** one transaction for key resolution, the guarded debit, the credit and the double ledger write.
+* **[src/wallet/services/transfers.py](src/wallet/services/transfers.py):** ordered row locks, then balance and São Paulo daily-limit checks under the lock, then the double ledger write.
 * **[src/wallet/api/errors.py](src/wallet/api/errors.py):** RFC 9457 problem details for every error.
 * **[migrations/versions/0001_initial_schema.py](migrations/versions/0001_initial_schema.py):** schema, CHECK constraints and the least-privilege grants.
 
@@ -65,14 +71,16 @@ graph TD
 
 | Layer | File | Tests |
 | :--- | :--- | ---: |
-| Unit | `test_config.py` · `test_money.py` · `test_keys.py` · `test_cursor.py` · `test_security.py` | 18 |
-| Integration | `test_schema.py` · `test_ledger_invariant.py` | 7 |
-| API | `test_signup.py` (7) · `test_login.py` (3) · `test_refresh.py` (5) · `test_me.py` (4) · `test_errors.py` (5) | 24 |
-| API | `test_deposits.py` (6) · `test_keys.py` (5) · `test_transfers.py` (12) · `test_statement.py` (11) | 34 |
+| Unit | `test_config.py` · `test_money.py` · `test_keys.py` · `test_cursor.py` · `test_security.py` · `test_clock.py` · `test_retryable.py` | 22 |
+| Integration | `test_schema.py` · `test_ledger_invariant.py` · `test_idempotency_service.py` | 15 |
+| API | `test_signup.py` (7) · `test_login.py` (3) · `test_refresh.py` (7) · `test_me.py` (6) · `test_errors.py` (5) | 28 |
+| API | `test_deposits.py` (6) · `test_keys.py` (5) · `test_transfers.py` (12) · `test_statement.py` (12) | 35 |
+| API | `test_idempotency_deposits.py` (10) · `test_idempotency_transfers.py` (5) · `test_daily_limit.py` (5) · `test_concurrency.py` (5) | 25 |
 | API | `test_health.py` (2) · `test_openapi.py` (1) | 3 |
-| **Total** | | **86** |
+| Property | `test_money_machine.py` (Hypothesis stateful) | 1 |
+| **Total** | | **129** |
 
-86 test functions run as 157 cases (parametrized boundaries and input classes). The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
+129 test functions run as 208 cases (parametrized boundaries and input classes); the state machine alone runs 25 random sequences of up to 30 steps in CI. The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
 
 ---
 
@@ -123,7 +131,7 @@ Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `
 | Release | Theme |
 | :--- | :--- |
 | **v0.1** ✅ | Foundation: auth, deposits, keys, transfers, statement, Testcontainers, gates, CI |
-| v0.2 | Safe money: `Idempotency-Key`, row locks, parallel transfers, Hypothesis stateful testing |
+| **v0.2** ✅ | Safe money: `Idempotency-Key`, row locks, São Paulo daily limit, parallel transfers, Hypothesis stateful testing |
 | v0.3 | Robust API: Schemathesis fuzzing, authorization (BOLA) tests, Newman smoke |
 | v0.4 | Microservices: antifraud service, Pact consumer/provider, fail-closed on outage |
 | v0.5 | UI: Jinja2 + HTMX, Playwright for Python, axe-core, visual snapshots |

@@ -9,11 +9,12 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from wallet.api import auth, health, keys, statement, transfers, wallet
 from wallet.api.errors import install_error_handlers
+from wallet.core.clock import Clock, SystemClock
 from wallet.core.config import Settings, get_settings
 from wallet.db.session import make_engine
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
     settings = settings or get_settings()
     # Created here, not in the lifespan: httpx.ASGITransport does not run lifespan events.
     engine = make_engine(settings.database_url)
@@ -25,6 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Wallet API", version=version("pytest-wallet-api-suite"), lifespan=lifespan)
     app.state.settings = settings
+    app.state.clock = clock or SystemClock()
     app.state.engine = engine
     app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
     install_error_handlers(app)
