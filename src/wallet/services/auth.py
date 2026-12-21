@@ -25,6 +25,7 @@ from wallet.core.security import (
 )
 from wallet.repositories import tokens, users
 from wallet.schemas.auth import KeyOut, SignupIn, TokenPair, UserOut
+from wallet.services import rate_limit
 
 # Verified when the email is unknown, so both login failures cost the same time.
 _DUMMY_HASH = hash_password("not-a-real-password")
@@ -83,13 +84,19 @@ async def _issue(
     )
 
 
-async def login(session: AsyncSession, email: str, password: str, settings: Settings) -> TokenPair:
+async def login(
+    session: AsyncSession, email: str, password: str, settings: Settings, now: datetime
+) -> TokenPair:
+    # Counted before the password is checked: parallel guesses cannot slip past the limit.
+    bucket = rate_limit.login_bucket(email)
+    await rate_limit.enforce(session, bucket, rate_limit.login_policy(settings), now)
     user = await users.get_by_email(session, normalize_email(email))
     if user is None:
         verify_password(password, _DUMMY_HASH)
         raise InvalidCredentials
     if not verify_password(password, user.password_hash):
         raise InvalidCredentials
+    await rate_limit.clear(session, bucket)  # commits together with the new session
     return await _issue(session, user.id, settings, family_id=uuid4())
 
 

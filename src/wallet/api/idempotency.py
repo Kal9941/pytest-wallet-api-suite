@@ -23,7 +23,14 @@ from wallet.api.errors import (
     IdempotencyInProgress,
     problem_body,
 )
-from wallet.api.openapi import Responses, bad_request, problem_response, receipt_link, unauthorized
+from wallet.api.openapi import (
+    Responses,
+    bad_request,
+    problem_response,
+    rate_limited,
+    receipt_link,
+    unauthorized,
+)
 from wallet.core.config import Settings
 from wallet.db.errors import sqlstate
 from wallet.services import idempotency
@@ -77,6 +84,7 @@ TRANSFER_RESPONSES: Responses = {
         "`validation_error`, `idempotency_key_reused`, `self_transfer`, "
         "`insufficient_funds` or `daily_limit_exceeded` (R$ 5.000 per São Paulo day)."
     ),
+    **rate_limited("30 key lookups per minute, transfers included; never stored or replayed."),
 }
 
 Operation = Callable[[AsyncSession, datetime], Awaitable[BaseModel]]

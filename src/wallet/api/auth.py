@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, Response, status
 
-from wallet.api.deps import SessionDep, SettingsDep, UserIdDep
-from wallet.api.openapi import Responses, bad_request, problem_response, unauthorized
+from wallet.api.deps import ClockDep, SessionDep, SettingsDep, UserIdDep
+from wallet.api.openapi import Responses, bad_request, problem_response, rate_limited, unauthorized
 from wallet.schemas.auth import LoginIn, RefreshIn, SignupIn, TokenPair, UserOut
 from wallet.services import auth
 
@@ -36,10 +36,13 @@ async def signup(body: SignupIn, session: SessionDep) -> UserOut:
     responses={
         **bad_request(),
         401: problem_response("`invalid_credentials`: same answer for an unknown email."),
+        **rate_limited("5 failed attempts for this email in 15 minutes."),
     },
 )
-async def login(body: LoginIn, session: SessionDep, settings: SettingsDep) -> TokenPair:
-    return await auth.login(session, body.email, body.password, settings)
+async def login(
+    body: LoginIn, session: SessionDep, settings: SettingsDep, clock: ClockDep
+) -> TokenPair:
+    return await auth.login(session, body.email, body.password, settings, clock.now())
 
 
 @router.post("/auth/refresh", responses=_refresh_token_responses())

@@ -138,3 +138,13 @@ def test_answers_link_to_the_receipt(
     assert link["operationId"] == "get_transfer"
     assert link["parameters"] == {"transfer_id": expression}
     assert schema["paths"]["/v1/transfers/{transfer_id}"]["get"]["operationId"] == "get_transfer"
+
+
+@pytest.mark.parametrize(
+    ("path", "method"),
+    [("/v1/auth/login", "post"), ("/v1/keys/{key}", "get"), ("/v1/transfers", "post")],
+)
+def test_throttled_routes_declare_429(schema: dict[str, Any], path: str, method: str) -> None:
+    response = schema["paths"][path][method]["responses"]["429"]
+    assert "rate_limited" in response["description"]
+    assert "Retry-After" in response["headers"]

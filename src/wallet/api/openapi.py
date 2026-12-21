@@ -69,6 +69,10 @@ def unauthorized() -> Responses:
     return {401: problem_response("`unauthorized`: missing, invalid or expired access token.")}
 
 
+def rate_limited(description: str) -> Responses:
+    return {429: problem_response(f"`rate_limited`: {description}", retry_after=True)}
+
+
 def bad_request() -> Responses:
     return {400: problem_response("`bad_request`: the body could not be parsed.")}
 
