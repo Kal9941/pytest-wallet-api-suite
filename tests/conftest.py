@@ -1,0 +1,128 @@
+"""Shared fixtures: one PostgreSQL 17 container per session, migrated once.
+
+The app connects as the restricted role ``wallet_app``; migrations and cleanup run as the owner.
+"""
+
+from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from testcontainers.community.postgres import PostgresContainer
+
+from wallet.core.config import Settings
+from wallet.main import create_app
+
+ROOT = Path(__file__).resolve().parent.parent
+OWNER, OWNER_PASSWORD, DB = "wallet", "wallet-owner-test", "wallet"
+APP_PASSWORD = "wallet-app-test"
+TABLES = "users, keys, wallets, ledger_entries, transfers, refresh_tokens"
+
+
+def _url(user: str, password: str, host: str, port: int) -> str:
+    return f"postgresql+asyncpg://{user}:{password}@{host}:{port}/{DB}"
+
+
+@pytest.fixture(scope="session")
+def postgres() -> Iterator[PostgresContainer]:
+    container = PostgresContainer(
+        "postgres:17-alpine", username=OWNER, password=OWNER_PASSWORD, dbname=DB, driver=None
+    ).with_volume_mapping(str(ROOT / "scripts" / "db"), "/scripts", "ro")
+    with container:
+        code, out = container.exec(
+            [
+                "psql",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-U",
+                OWNER,
+                "-d",
+                DB,
+                "-v",
+                f"app_password={APP_PASSWORD}",
+                "-f",
+                "/scripts/create_app_role.sql",
+            ]
+        )
+        assert code == 0, out
+        cfg = Config(str(ROOT / "alembic.ini"))
+        cfg.set_main_option("script_location", str(ROOT / "migrations"))
+        cfg.set_main_option(
+            "sqlalchemy.url",
+            _url(
+                OWNER,
+                OWNER_PASSWORD,
+                container.get_container_host_ip(),
+                int(container.get_exposed_port(5432)),
+            ),
+        )
+        command.upgrade(cfg, "head")
+        yield container
+
+
+@pytest.fixture(scope="session")
+def settings(postgres: PostgresContainer) -> Settings:
+    host, port = postgres.get_container_host_ip(), int(postgres.get_exposed_port(5432))
+    return Settings(
+        database_url=_url("wallet_app", APP_PASSWORD, host, port),
+        migrations_database_url=_url(OWNER, OWNER_PASSWORD, host, port),
+        jwt_secret="t" * 32,
+    )
+
+
+@pytest.fixture(scope="session")
+def app(settings: Settings) -> FastAPI:
+    return create_app(settings)
+
+
+@pytest.fixture
+async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+
+
+@pytest.fixture(scope="session")
+async def owner_engine(settings: Settings) -> AsyncIterator[AsyncEngine]:
+    engine = create_async_engine(settings.migrations_database_url)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture(scope="session")
+async def app_engine(settings: Settings) -> AsyncIterator[AsyncEngine]:
+    engine = create_async_engine(settings.database_url)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture
+async def clean_db(owner_engine: AsyncEngine) -> AsyncIterator[None]:
+    """Used autouse by DB test packages: no test sees another test's data."""
+    yield
+    async with owner_engine.begin() as c:
+        await c.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+async def user_with_wallet(owner_engine: AsyncEngine) -> SimpleNamespace:
+    async with owner_engine.begin() as c:
+        user_id = (
+            await c.execute(
+                text(
+                    "INSERT INTO users (name, email, password_hash)"
+                    " VALUES ('Kal', 'kal@example.com', 'x') RETURNING id"
+                )
+            )
+        ).scalar_one()
+        wallet_id = (
+            await c.execute(
+                text("INSERT INTO wallets (user_id) VALUES (:u) RETURNING id"), {"u": user_id}
+            )
+        ).scalar_one()
+    return SimpleNamespace(user_id=user_id, wallet_id=wallet_id)
