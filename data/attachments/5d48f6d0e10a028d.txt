@@ -1,0 +1,45 @@
+ERROR    wallet:errors.py:156 unhandled error on GET /boom
+Traceback (most recent call last):
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 2969, in app
+    await route.handle(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 1381, in handle
+    await super().handle(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/routing.py", line 303, in handle
+    await self.app(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/tests/api/test_errors.py", line 42, in boom
+    raise RuntimeError("secret internal detail")
+RuntimeError: secret internal detail
