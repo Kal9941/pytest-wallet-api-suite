@@ -4,7 +4,7 @@
 
 ## 1. Status
 - **0 tests** — no code yet (same source as `PROJECT_CONTEXT.md` §1).
-- **Resume here:** P0-01 design approved 2026-12-21 (`docs/superpowers/specs/2026-12-21-wallet-api-design.md`); next: v0.1 implementation plan, then P1-01.
+- **Resume here:** P0-01 design approved 2026-12-21 (`docs/superpowers/specs/2026-12-21-wallet-api-design.md`); v0.1 plan `docs/superpowers/plans/2026-12-21-v0.1-foundation.md` (11 tasks, native execution; operator pre-approved one commit + push per task on `main` until Task 9; PR and tag still ask). Next: Task 0 (operator installs uv + starts Docker), then Task 1.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
