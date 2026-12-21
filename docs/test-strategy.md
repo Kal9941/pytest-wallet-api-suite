@@ -1,6 +1,6 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** draft for v0.2.0 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** draft for v0.2.1 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
@@ -18,15 +18,15 @@ A wallet & transfers API (FastAPI + PostgreSQL 17) built in this repository: sig
 | R6 | **Input abuse** | 500s, coercion bugs | every body/query | strict integer amounts (`10.5`, `"100"`, `true` rejected), BIGINT boundary, NUL characters, garbage or out-of-range cursors → 422; any unexpected error → RFC 9457 500 without internals |
 | R7 | **Limit bypass by racing** | more than R$ 5.000 sent in one day | parallel transfers of one sender | daily total read under the sender's lock; parallel test (exactly 5 of 10 pass); midnight boundary 23:59:59 vs 00:00:00 São Paulo |
 
-## 3. Test pyramid in this repo (v0.2.0)
+## 3. Test pyramid in this repo (v0.2.1)
 
 | Layer | Folder | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
 | Unit | `tests/unit` | 22 | 49 | pure rules: money limits, key normalization/masking, cursor codec, JWT, Argon2id, São Paulo business day, retryable DB errors |
-| Integration | `tests/integration` | 15 | 16 | schema guarantees on real Postgres: CHECKs, role grants, migrations at head, ledger invariant, idempotency reservation |
-| API | `tests/api` | 91 | 142 | every route over HTTP against the real app and database: contracts, errors, auth, boundaries, idempotency, daily limit, parallel requests |
+| Integration | `tests/integration` | 16 | 17 | schema guarantees on real Postgres: CHECKs, role grants, migrations at head, ledger invariant, idempotency reservation and fencing, migrations up/down on a dedicated container |
+| API | `tests/api` | 98 | 150 | every route over HTTP against the real app and database: contracts, errors, auth, boundaries, idempotency, daily limit, parallel requests |
 | Property | `tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step |
-| **Total** | | **129** | **208** | branch coverage 97.85% (gate: 90%) |
+| **Total** | | **137** | **217** | branch coverage 97.88% (gate: 90%) |
 
 The base is not wide because most rules only mean something with the database (locks, constraints, grants); those run on a real PostgreSQL via Testcontainers, never a mock.
 
@@ -38,7 +38,7 @@ The base is not wide because most rules only mean something with the database (l
 - **Negative security tests** (R3/R4): token forgery matrix, refresh reuse, enumeration, masked responses.
 - **Stability under concurrent change**: the statement is paginated while new entries arrive; nothing is duplicated or skipped.
 - **Concurrency testing (v0.2):** requests launched together with `asyncio.gather` against the real database; assertions on invariants and exact counts (e.g. exactly 10 of 20 overdrafts succeed), never on which request won, and no `sleep`. Each race test was proven able to fail by removing the row lock.
-- **Property-based testing (v0.2):** a Hypothesis `RuleBasedStateMachine` keeps a model of every balance and day total and compares it with the API after each step. CI uses a bounded, derandomized profile (`HYPOTHESIS_PROFILE=ci`: 25 examples × 30 steps); locally `dev` runs 100 random examples. Mutants (no daily limit, no replay) make it fail.
+- **Property-based testing (v0.2):** a Hypothesis `RuleBasedStateMachine` keeps a model of every balance and day total and compares it with the API after each step. CI uses a bounded, derandomized profile (`HYPOTHESIS_PROFILE=ci`: 25 examples × 30 steps); locally `dev` runs 100 random examples. Rules also resend a key with a different body (→ 422) and check the replay media type. Mutants (no daily limit, no replay, replay without `problem+json`) make it fail.
 - **Controllable time:** an injected clock (`FakeClock`) drives key leases (30 s), key expiry (24 h) and São Paulo business days, so boundary tests need no waiting.
 - **API fuzzing (v0.3)** extends R6 beyond hand-picked examples.
 
@@ -54,7 +54,10 @@ The base is not wide because most rules only mean something with the database (l
 
 **Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% · no `wip` mark · CI green on `main` (quality, tests, Docker smoke, Allure publish) · README numbers equal to the canonical count · tag `vX.Y.0` with release notes.
 
-## 7. Known limits of v0.2 (by design)
+## 7. Known limits of v0.2.x (by design)
+
+- A request cancelled mid-flight (`asyncio.CancelledError`) does not release its key; the fenced 30 s lease frees it, and the next retry runs again on fresh data. Releasing during cancellation is not reliable, so it is not attempted.
+- If storing a refusal fails, the client still gets the real refusal; the key stays `processing` until its lease expires, then a retry decides again.
 
 - A deadlock that still escaped would answer 409 `concurrent_update`; forcing one is not tested (ordered locks make it unreachable in the tested paths).
 - No fuzzing (v0.3); no contract tests between services (v0.4); no UI (v0.5); no load testing (v0.6).

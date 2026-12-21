@@ -7,7 +7,7 @@
 [![Allure Report](https://img.shields.io/badge/Allure-live%20report-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **129 tests · 208 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.2.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock; money moves exactly once under retries and parallel requests · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
+> **137 tests · 217 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.2.1** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock; money moves exactly once under retries and parallel requests · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
 
 ---
 
@@ -17,7 +17,7 @@
 | :--- | :--- | :--- |
 | **Real database in every DB test** | Testcontainers starts `postgres:17-alpine` once per session, migrates with Alembic, truncates after each test | 0 database mocks; local and CI run the same container |
 | **Money cannot be created or lost** | atomic `UPDATE … RETURNING`, `balance_cents >= 0` CHECK, invariant query after mixed sequences | `balance == SUM(ledger)` for every wallet and `total money == total deposits` asserted from the database |
-| **Exactly-once money movement** | mandatory `Idempotency-Key` on deposits and transfers: reserve the key, then store the answer in the same transaction as the money | a retry replays the same body (refusals included) with `Idempotent-Replayed: true`; the same key in flight → 409; 20 parallel retries → 1 debit; a request that outlives its 30 s lease is fenced out and rolled back |
+| **Exactly-once money movement** | mandatory `Idempotency-Key` on deposits and transfers: reserve the key, then store the answer in the same transaction as the money | a retry replays the same bytes (refusals included) with `Idempotent-Replayed: true`; the same key in flight → 409; 20 parallel retries → 1 debit; a request that outlives its 30 s lease is fenced out and rolled back |
 | **Race safety** | both wallets locked `FOR UPDATE` in id order; balance and daily limit decided under the lock | 50 crossed A↔B transfers: 0 deadlocks; 20 parallel overdrafts: exactly 10 succeed; 10 parallel R$ 1.000 transfers: exactly 5 pass the R$ 5.000 daily limit |
 | **Property-based proof** | Hypothesis `RuleBasedStateMachine` over the real API: random deposits, transfers, retries and clock jumps | after every step: no negative balance, total money == total deposits, `balance == SUM(ledger)`, day totals ≤ limit; mutants without the limit or the replay are caught |
 | **Ledger is append-only for the app** | the app connects as `wallet_app`, granted `SELECT, INSERT` only on `ledger_entries` | `UPDATE`/`DELETE` by the app fail with `permission denied` (tested) |
@@ -25,7 +25,7 @@
 | **Strict inputs** | Pydantic `StrictInt` amounts, boundary values on every limit | `10.5`, `100.0`, `"100"`, `true`, `2^63`, NUL characters and out-of-range cursors rejected with 422 instead of coerced or crashing |
 | **Stable pagination** | keyset cursor on `(created_at, id)` | 25 entries paged while 3 new ones arrive: 25 seen, 0 duplicated, 0 skipped |
 | **Errors as a contract** | RFC 9457 `application/problem+json` with a stable `code` on every error, unexpected ones included | 14 domain codes plus `validation_error`, 404, 405 and `internal_error` (no internal details leaked) in the same shape |
-| **Quality gates** | ruff, ruff format, mypy `--strict` (src + tests + migrations), branch coverage gate 90% | 97.85% branch coverage at v0.2.0 |
+| **Quality gates** | ruff, ruff format, mypy `--strict` (src + tests + migrations), branch coverage gate 90% | 97.88% branch coverage at v0.2.1 |
 
 ---
 
@@ -72,15 +72,15 @@ graph TD
 | Layer | File | Tests |
 | :--- | :--- | ---: |
 | Unit | `test_config.py` · `test_money.py` · `test_keys.py` · `test_cursor.py` · `test_security.py` · `test_clock.py` · `test_retryable.py` | 22 |
-| Integration | `test_schema.py` · `test_ledger_invariant.py` · `test_idempotency_service.py` | 15 |
+| Integration | `test_schema.py` · `test_ledger_invariant.py` · `test_idempotency_service.py` · `test_migrations.py` | 16 |
 | API | `test_signup.py` (7) · `test_login.py` (3) · `test_refresh.py` (7) · `test_me.py` (6) · `test_errors.py` (5) | 28 |
 | API | `test_deposits.py` (6) · `test_keys.py` (5) · `test_transfers.py` (12) · `test_statement.py` (12) | 35 |
-| API | `test_idempotency_deposits.py` (10) · `test_idempotency_transfers.py` (5) · `test_daily_limit.py` (5) · `test_concurrency.py` (5) | 25 |
-| API | `test_health.py` (2) · `test_openapi.py` (1) | 3 |
+| API | `test_idempotency_deposits.py` (12) · `test_idempotency_transfers.py` (7) · `test_daily_limit.py` (6) · `test_concurrency.py` (5) | 30 |
+| API | `test_health.py` (2) · `test_openapi.py` (3) | 5 |
 | Property | `test_money_machine.py` (Hypothesis stateful) | 1 |
-| **Total** | | **129** |
+| **Total** | | **137** |
 
-129 test functions run as 208 cases (parametrized boundaries and input classes); the state machine alone runs 25 random sequences of up to 30 steps in CI. The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
+137 test functions run as 217 cases (parametrized boundaries and input classes); the state machine alone runs 25 random sequences of up to 30 steps in CI. The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
 
 ---
 

@@ -17,15 +17,15 @@
 ---
 
 ## 1. Overview and Canonical Count
-Wallet & transfers API (FastAPI + PostgreSQL 17) and its test-first pytest suite, in one repo. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v0.2.0 delivered (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`).
+Wallet & transfers API (FastAPI + PostgreSQL 17) and its test-first pytest suite, in one repo. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v0.2.1 delivered (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`).
 
 | Test file / group | Qty | Scope | Notes |
 |---|---|---|---|
 | `tests/unit` | 22 | pure rules, codec, JWT, Argon2id | no DB |
-| `tests/integration` | 15 | constraints, grants, migrations, ledger invariant | Testcontainers |
-| `tests/api` | 91 | every route over HTTP | Testcontainers |
+| `tests/integration` | 16 | constraints, grants, migrations, ledger invariant | Testcontainers |
+| `tests/api` | 98 | every route over HTTP | Testcontainers |
 | `tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
-| **Total** | **129** | 208 executions (parametrized) | branch coverage 97.85% |
+| **Total** | **137** | 217 executions (parametrized) | branch coverage 97.88% |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -94,7 +94,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | every error | RFC 9457 `application/problem+json` `{type,title,status,detail,code[,errors]}`; unexpected → 500 `internal_error`, logged, no internals | P1-01 |
 
 ## 9. Money and idempotency
-- `Idempotency-Key` `^[A-Za-z0-9_-]{8,64}$`, unique per user; fingerprint = SHA-256 of method + path + canonical validated body. Reserve in its own transaction (lease 30 s, TTL 24 h); the answer (success or AppError refusal) is stored with the money; unexpected errors release the key. Stale lease or expired key (`expires_at <= now`) → taken over with a new `lease_id` (fencing token); `complete`/`release` require the current lease, so a request that outlived its lease rolls its money back and answers 409.
+- `Idempotency-Key` `^[A-Za-z0-9_-]{8,64}$`, unique per user; fingerprint = SHA-256 of method + path + canonical validated body. Reserve in its own transaction (lease 30 s, TTL 24 h); the answer (success or AppError refusal) is stored with the money as JSON text (byte-identical replays, migration 0003); if storing a refusal fails, the refusal is still answered and logged; unexpected errors release the key; a token whose user was deleted → 401 at reservation. OpenAPI declares the 409/422 codes and the `Idempotent-Replayed` header. Stale lease or expired key (`expires_at <= now`) → taken over with a new `lease_id` (fencing token); `complete`/`release` require the current lease, so a request that outlived its lease rolls its money back and answers 409.
 - Transfers lock both wallets in id order (`populate_existing`, so checks read the locked row); daily limit 500 000 cents per sender per `America/Sao_Paulo` day, stored as `transfers.business_date` from the injected clock (`app.state.clock`).
 - Proofs: `tests/api/test_concurrency.py` (parallel requests) and `tests/property/test_money_machine.py` (Hypothesis).
 
@@ -105,22 +105,23 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | File · group | Identifiers | Qty | Area | Routes · PR |
 |---|---|---|---|---|
 | `tests/api/test_concurrency.py` | api | 5 | concurrency | v0.2 |
-| `tests/api/test_daily_limit.py` | api | 5 | daily_limit | v0.2 |
+| `tests/api/test_daily_limit.py` | api | 6 | daily_limit | v0.2 |
 | `tests/api/test_deposits.py` | api | 6 | deposits | v0.1 |
 | `tests/api/test_errors.py` | api | 5 | errors | v0.1 |
 | `tests/api/test_health.py` | api | 2 | health | v0.1 |
-| `tests/api/test_idempotency_deposits.py` | api | 10 | idempotency_deposits | v0.2 |
-| `tests/api/test_idempotency_transfers.py` | api | 5 | idempotency_transfers | v0.2 |
+| `tests/api/test_idempotency_deposits.py` | api | 12 | idempotency_deposits | v0.2 |
+| `tests/api/test_idempotency_transfers.py` | api | 7 | idempotency_transfers | v0.2 |
 | `tests/api/test_keys.py` | api | 5 | keys | v0.1 |
 | `tests/api/test_login.py` | api | 3 | login | v0.1 |
 | `tests/api/test_me.py` | api | 6 | me | v0.1 |
-| `tests/api/test_openapi.py` | api | 1 | openapi | v0.1 |
+| `tests/api/test_openapi.py` | api | 3 | openapi | v0.1 |
 | `tests/api/test_refresh.py` | api | 7 | refresh | v0.1 |
 | `tests/api/test_signup.py` | api | 7 | signup | v0.1 |
 | `tests/api/test_statement.py` | api | 12 | statement | v0.1 |
 | `tests/api/test_transfers.py` | api | 12 | transfers | v0.1 |
 | `tests/integration/test_idempotency_service.py` | integration | 5 | idempotency_service | v0.2 |
 | `tests/integration/test_ledger_invariant.py` | integration | 2 | ledger_invariant | v0.1 |
+| `tests/integration/test_migrations.py` | integration | 1 | migrations | v0.2.1 |
 | `tests/integration/test_schema.py` | integration | 8 | schema | v0.1 |
 | `tests/property/test_money_machine.py` | property | 1 | money_machine | v0.2 |
 | `tests/unit/test_clock.py` | unit | 2 | clock | v0.2 |
@@ -147,6 +148,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 3 | L:38 | `test_limit_resets_at_sao_paulo_midnight` |
 | 4 | L:47 | `test_limit_is_per_sender` |
 | 5 | L:53 | `test_refused_transfers_do_not_count` |
+| 6 | L:62 | `test_a_limit_refusal_leaves_room_for_a_smaller_transfer` |
 ### 10.3 `tests/api/test_deposits.py`
 | # | Location | Name |
 |---|---|---|
@@ -182,14 +184,18 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 8 | L:151 | `test_key_is_reusable_at_exactly_its_expiry` |
 | 9 | L:165 | `test_a_crashed_request_can_be_retried_with_the_same_key` |
 | 10 | L:198 | `test_a_request_that_outlives_its_lease_cannot_move_money_twice` |
+| 11 | L:242 | `test_deleted_user_with_a_valid_token_gets_401` |
+| 12 | L:258 | `test_deposit_replay_is_byte_identical` |
 ### 10.7 `tests/api/test_idempotency_transfers.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:11 | `test_transfer_replay_moves_money_once` |
-| 2 | L:24 | `test_transfer_same_key_other_body_is_rejected` |
-| 3 | L:34 | `test_same_key_on_the_other_route_is_rejected` |
-| 4 | L:43 | `test_refused_transfer_replays_the_refusal` |
-| 5 | L:57 | `test_transfer_requires_an_idempotency_key` |
+| 1 | L:17 | `test_transfer_replay_moves_money_once` |
+| 2 | L:30 | `test_transfer_same_key_other_body_is_rejected` |
+| 3 | L:40 | `test_same_key_on_the_other_route_is_rejected` |
+| 4 | L:49 | `test_refused_transfer_replays_the_refusal` |
+| 5 | L:63 | `test_transfer_requires_an_idempotency_key` |
+| 6 | L:74 | `test_refusal_is_returned_even_if_storing_it_fails` |
+| 7 | L:100 | `test_refusal_replay_is_byte_identical` |
 ### 10.8 `tests/api/test_keys.py`
 | # | Location | Name |
 |---|---|---|
@@ -217,6 +223,8 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | # | Location | Name |
 |---|---|---|
 | 1 | L:21 | `test_openapi_lists_every_v01_route` |
+| 2 | L:28 | `test_openapi_documents_idempotency_responses` |
+| 3 | L:40 | `test_openapi_documents_transfer_refusals` |
 ### 10.12 `tests/api/test_refresh.py`
 | # | Location | Name |
 |---|---|---|
@@ -280,7 +288,11 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 |---|---|---|
 | 1 | L:16 | `test_balance_equals_ledger_sum_after_deposits` |
 | 2 | L:28 | `test_balance_equals_ledger_sum_after_mixed_sequence` |
-### 10.18 `tests/integration/test_schema.py`
+### 10.18 `tests/integration/test_migrations.py`
+| # | Location | Name |
+|---|---|---|
+| 1 | L:20 | `test_migrations_backfill_and_downgrade` |
+### 10.19 `tests/integration/test_schema.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:13 | `test_wallet_balance_cannot_go_negative` |
@@ -291,27 +303,27 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 6 | L:65 | `test_idempotency_keys_are_unique_per_user` |
 | 7 | L:80 | `test_app_role_can_delete_idempotency_keys` |
 | 8 | L:85 | `test_transfers_require_a_business_date` |
-### 10.19 `tests/property/test_money_machine.py`
+### 10.20 `tests/property/test_money_machine.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:200 | `test_money_machine` |
-### 10.20 `tests/unit/test_clock.py`
+| 1 | L:213 | `test_money_machine` |
+### 10.21 `tests/unit/test_clock.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:17 | `test_business_date_uses_sao_paulo` |
 | 2 | L:21 | `test_system_clock_is_aware_utc` |
-### 10.21 `tests/unit/test_config.py`
+### 10.22 `tests/unit/test_config.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:12 | `test_settings_read_env_and_keep_token_defaults` |
 | 2 | L:23 | `test_settings_reject_a_short_jwt_secret` |
 | 3 | L:28 | `test_create_app_exposes_openapi_and_title` |
-### 10.22 `tests/unit/test_cursor.py`
+### 10.23 `tests/unit/test_cursor.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:16 | `test_cursor_round_trip_keeps_microseconds_and_tz` |
 | 2 | L:36 | `test_decode_cursor_rejects_garbage` |
-### 10.23 `tests/unit/test_keys.py`
+### 10.24 `tests/unit/test_keys.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:15 | `test_normalize_email_trims_and_lowercases` |
@@ -320,16 +332,16 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | 4 | L:45 | `test_mask_email_keeps_first_char_and_domain` |
 | 5 | L:49 | `test_classify_key_routes_by_at_sign` |
 | 6 | L:54 | `test_normalize_email_applies_nfc` |
-### 10.24 `tests/unit/test_money.py`
+### 10.25 `tests/unit/test_money.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:8 | `test_money_constants_match_the_spec` |
-### 10.25 `tests/unit/test_retryable.py`
+### 10.26 `tests/unit/test_retryable.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:14 | `test_is_retryable_db_error` |
 | 2 | L:20 | `test_other_errors_are_not_retryable` |
-### 10.26 `tests/unit/test_security.py`
+### 10.27 `tests/unit/test_security.py`
 | # | Location | Name |
 |---|---|---|
 | 1 | L:22 | `test_password_hash_is_argon2id_and_verifies` |
