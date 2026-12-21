@@ -1,0 +1,20 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run mypy src tests
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: docs-lint
+        name: ACF docs lint
+        entry: node .agents/lint-agents.js
+        language: system
+        pass_filenames: false
+        files: ^\.agents/

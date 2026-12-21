@@ -23,3 +23,6 @@ junit*.xml
 
 # Local agent settings
 .claude/settings.local.json
+
+# Agent execution scratch
+.superpowers/
