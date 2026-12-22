@@ -28,8 +28,10 @@ HEADERS = {
 }
 
 
-def error_page(request: Request, status: int, code: str) -> Response:
-    return render(request, "error.html", {"message": message(code)}, status=status)
+def error_page(
+    request: Request, status: int, code: str, *, title: str = "Something went wrong"
+) -> Response:
+    return render(request, "error.html", {"title": title, "message": message(code)}, status=status)
 
 
 class HtmlRoute(APIRoute):

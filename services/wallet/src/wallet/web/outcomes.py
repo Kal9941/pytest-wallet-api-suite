@@ -19,6 +19,7 @@ _KEY = re.compile(r"[A-Za-z0-9_-]{8,64}")
 _MESSAGES = {
     "invalid_credentials": "Email or password is incorrect.",
     "forbidden_origin": "This request did not come from this site. Open the page and try again.",
+    "transfer_not_found": "It does not exist, or it is not visible to you.",
     "validation_error": "Something in this request is not valid. Go back and try again.",
 }
 _FALLBACK = "We could not complete this request. Go back and try again."

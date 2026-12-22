@@ -24,8 +24,8 @@ def field(page: str, name: str) -> dict[str, str | None]:
     reader = _Inputs()
     reader.feed(page)
     found = dict(reader.inputs[name])
-    note = found.get("aria-describedby")
-    found["error"] = reader.errors.get(note or "")
+    notes = (found.get("aria-describedby") or "").split()
+    found["error"] = next((reader.errors[n] for n in notes if n in reader.errors), None)
     return found
 
 

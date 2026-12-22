@@ -10,6 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wallet.api.deps import AntifraudDep, ClockDep, SessionDep, SettingsDep, UserIdDep
 from wallet.api.idempotency import TRANSFER_RESPONSES, IdempotencyKeyDep, run_idempotent
 from wallet.api.openapi import problem_response, unauthorized
+from wallet.clients.antifraud import Antifraud
+from wallet.core.clock import Clock
+from wallet.core.config import Settings
 from wallet.schemas.transfers import ReceiptOut, TransferIn, TransferOut
 from wallet.services import rate_limit, transfers
 
@@ -31,6 +34,28 @@ async def create_transfer(
     clock: ClockDep,
     antifraud: AntifraudDep,
 ) -> JSONResponse:
+    return await run_transfer(
+        request,
+        user_id=user_id,
+        key=key,
+        body=body,
+        settings=settings,
+        antifraud=antifraud,
+        clock=clock,
+    )
+
+
+async def run_transfer(
+    request: Request,
+    *,
+    user_id: UUID,
+    key: str,
+    body: TransferIn,
+    settings: Settings,
+    clock: Clock,
+    antifraud: Antifraud,
+) -> JSONResponse:
+    """One transfer per key, lookup limit included. The transfer page runs exactly this too."""
     # Resolving to_key reveals who has an account, so it costs a key lookup. Counted before
     # the idempotency reservation (a 429 is never stored), in a session closed before it.
     async with request.app.state.sessionmaker() as s:
