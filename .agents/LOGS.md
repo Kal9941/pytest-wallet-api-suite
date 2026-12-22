@@ -14,6 +14,9 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+- 2026-12-21 · P1-04 v0.4 Microservices · branch feat/v0.4-microservices + release PR, tag v0.4.0 · 216 tests / 337 executions; repo split into `services/wallet` and `services/antifraud` (uv workspace)
+  fail-closed antifraud client (2 s total deadline), 422 `transfer_denied`, 503 `antifraud_unavailable` with the key released; Pact consumer + provider in CI; Newman 36 assertions on both images
+  proved by mutation: call under the lock, per-read timeout, env proxy, renamed reason, moved threshold, missing pact file; live outage on compose: 503 in 2.06 s, then the same key completed once.
 - 2026-12-21 · P1-03 v0.3 Robust API · PR #9, tag v0.3.0 · 181 tests / 268 executions, branch coverage 98.73%; receipt with BOLA matrix, PostgreSQL rate limits, Schemathesis (stateless + stateful), Newman 33 assertions on compose
   contract gaps closed: undocumented 400 on a non-UTF-8 body (Schemathesis spike), dropped `Allow` on 405 (code reading); fuzz finding kept by design: unknown query parameters are ignored (narrow skip in the strategy).
 - 2026-12-21 · P2-01 v0.2.1 review minors, second round · PR #9 · FK-only 401, transfer replay byte check, Problem schema, no shared OpenAPI dicts.

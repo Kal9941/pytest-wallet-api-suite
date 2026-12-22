@@ -2,7 +2,7 @@
 
 > **Updated:** 2026-12-21 · **ACF template:** v2.6.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · system, contracts and inventory → `PROJECT_CONTEXT.md` · status and backlog → `ROADMAP.md` · what already happened → `LOGS.md`.
-> **Purpose:** the wallet & transfers API and its own test suite live in this one repo; tests are the product being shown, so `[R-TDD]` applies to every change.
+> **Purpose:** the wallet and antifraud services and their test suites live in this one repo; tests are the product being shown, so `[R-TDD]` applies to every change.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
 
 ## Reading map (on demand)
@@ -30,7 +30,7 @@ Operational discipline checklist, valid for **every** turn.
 | When | Check |
 |---|---|
 | First action of every session | `[R-START]`: run `init-project-context` before reading an issue, investigating or editing, even when the operator opens with a direct request |
-| Session start | read only the hot part (`[R-SKILL]` §6.1); measure the real state (`git status`, `docker compose ps`, `@pytest.mark.wip` marks in `tests/`) instead of trusting the docs alone |
+| Session start | read only the hot part (`[R-SKILL]` §6.1); measure the real state (`git status`, `docker compose ps`, `@pytest.mark.wip` marks in `services/*/tests/`) instead of trusting the docs alone |
 | Any mention of `update-context` or `pre-commit` | `[R-SKILL-MANUAL]`: they run only when the operator asks; never invoke or offer them on your own |
 | Any doubt, choice or confirmation that depends on the operator | `[R-ASK]`: ask through the agent's question tool, objective options with the recommended one first; never a loose question buried in the reply |
 | Reading an issue or PR | `[R-READ]`: the body **and every comment**, plus linked PRs; decisions often live in the comments |
@@ -70,7 +70,7 @@ Operational discipline checklist, valid for **every** turn.
 |---|---|
 | Implementing a feature or a fix | `[R-TDD]`: a fix carries a test **seen failing** before it; a feature has tests for its acceptance criteria and one error path; an authorization change also tests the **denied** path. Run the tests that cover the touched code, not only the new one |
 | Writing or changing error handling | `[R-ERRPATH]`: never swallow an error or return a default, mock or placeholder in its place unless the contract says so; a changed handler has a test of its error path |
-| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% and the docs lint green **on the final diff**, reported as `[R-RESULT]`; CI runs the same commands; a red gate is reported, never hidden |
+| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% per service (mypy and pytest run in each `services/<name>`; wallet first, it writes the pact file) and the docs lint green **on the final diff**, reported as `[R-RESULT]`; CI runs the same commands; a red gate is reported, never hidden |
 | Changing a contract others consume (API, schema, event, public interface, automation id) | `[R-CONTRACT]`: record it in `PROJECT_CONTEXT.md` and notify the consumers (their queue, `[R-QUEUE]`) in the same turn; a breaking change only with the operator's approval |
 | Touching auth, data access, config or secrets | `[R-SEC]`: no secret or key in the repository (git-ignored files only); the client is untrusted, validate at the boundary |
 | Validating a flow against data | `[R-REALENV]`: the real development environment, never a mock or assumption; a mock only when the environment is confirmed unreachable |
@@ -107,7 +107,7 @@ Operational discipline checklist, valid for **every** turn.
 - Measurement and diagnostic techniques: **§1.2.1**, on demand.
 
 ### 1.3 Execution `[R-RUN]`
-- `uv run pytest <path>::<test>` for one test (Testcontainers starts Postgres; Docker must be running); full suite only on the operator's request or as the final `[R-GATES]` run before declaring done. `docker compose up -d` runs the app stack for manual and UI checks.
+- `uv run --directory services/<name> pytest <path>::<test>` for one test (Testcontainers starts Postgres; Docker must be running); full suite only on the operator's request or as the final `[R-GATES]` run before declaring done. `docker compose up -d` runs the app stack for manual and UI checks.
 - Never edit the operator's configuration files (`.env`, `docker-compose.override.yml`); pass flags on the command line.
 
 ### 1.4 Multi-session `[R-MULTI]`
@@ -140,7 +140,7 @@ Operational discipline checklist, valid for **every** turn.
 1. **Does it already exist?** Grep `PROJECT_CONTEXT.md` §10 and `LOGS.md` (something removed/discarded on purpose is not recreated).
 2. **"Suggested" contract/behavior** → measure it on the real system before writing.
 3. **Write** following §3.
-4. **Validate** (`uv run pytest <path>::<test>`) → docs `[R-SYNC]`.
+4. **Validate** (`uv run --directory services/<name> pytest <path>::<test>`) → docs `[R-SYNC]`.
 
 ### 2.2 Fix a failure `[F-FAIL]`
 0. Read the evidence (pytest output with `-ra`, API logs from `docker compose logs api`, the failing request/response). Open the cold sections the Map associates with the symptom before proposing a fix.
@@ -155,7 +155,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ## 3. Writing standards
 
 ### 3.1 Structure `[R-POM]`
-- `src/wallet/` (FastAPI: routers → services → repositories), `tests/` by layer (`unit/`, `integration/`, `api/`, `property/`, `fuzz/`; `contract/` in v0.4, `ui/` in v0.5), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
+- `services/wallet/src/wallet/` (FastAPI: routers → services → repositories, `clients/` for other services), `services/antifraud/src/antifraud/`; neither imports the other. Wallet `tests/` by layer (`unit/`, `integration/`, `api/`, `contract/`, `property/`, `fuzz/`; `ui/` in v0.5), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
 
 ---
 
@@ -166,7 +166,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ### 6.1 `init-project-context`
 1. Single session, no tab label.
 2. Besides the hot part of the 3 files, read `PROJECT_CONTEXT.md` §10.0 (index, tagged `[HOT]`).
-3. In the report: measured state (`docker compose ps`, `@pytest.mark.wip` marks in `tests/`), P0/P1 only by the titles in the `ROADMAP.md` §2 table.
+3. In the report: measured state (`docker compose ps`, `@pytest.mark.wip` marks in `services/*/tests/`), P0/P1 only by the titles in the `ROADMAP.md` §2 table.
 - §6.2–§6.3 live in the cold part: only their skill reads them.
 
 ---
@@ -184,7 +184,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - Environment flags required at commit time: none.
 - Branch/PR policy: a branch + PR per backlog item; push, watch CI and merge automatically when every job is green (operator, 2026-12-21; red → fix, never merge); tag `vX.Y.0` after the release PR merges.
 - Message: Conventional Commits, English, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …"); single quotes inside the message.
-- Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
+- Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `services/*/tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
 
 
 ### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)
@@ -197,11 +197,14 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 |---|---|
 | `docker compose logs api` · FastAPI `/docs` (OpenAPI) · `pytest -ra -x --lf` | |
 | `npx newman@6 run postman/wallet-smoke.postman_collection.json -e postman/local.postman_environment.json` | black-box smoke of the running compose stack; repeatable on the same database |
-| `uv run pytest tests/fuzz --durations=5` | Schemathesis against the OpenAPI schema; the failure prints a `curl` to reproduce |
+| `uv run --directory services/wallet pytest tests/fuzz --durations=5` | Schemathesis against the OpenAPI schema; the failure prints a `curl` to reproduce |
 
 ### 2.3 Failure signatures (Grep the log/error)
 | Symptom | Probable cause |
 |---|---|
+| antifraud suite: `no pact file` | run `services/wallet` `tests/contract` first |
+| Pact `Host mismatch` | `Verifier(..., host="127.0.0.1")` must equal the transport's host |
+| every transfer answers 503 `antifraud_unavailable` | antifraud down or `ANTIFRAUD_URL` wrong (the wallet logs the cause); in a test, `create_app` without a `FakeAntifraud` |
 | Hypothesis `FlakyStrategyDefinition` in the stateful fuzz | state shared between scenarios; create new users in `setup` |
 | Schemathesis `ignored_auth` on a route that does check the token | token injected in `before_call`, so it passes for a generated one; return it from `get_call_kwargs` |
 | Schemathesis "Undocumented status code" | the route lacks that status in `responses=` (`api/openapi.py` builders), or the answer itself is the bug |
@@ -219,6 +222,9 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 | Object by id | put ownership in the SQL `WHERE`, answer the same 404 for "not yours" and "missing" | a 403 or a second code path confirms that the id exists |
 | Rate limit | `rate_limit.enforce` in its own committed statement, before the guarded work and before `run_idempotent` | a rollback would forget the hit; a stored 429 would be replayed |
 | `IntegrityError` | branch on `db.errors.sqlstate`, re-raise the rest | a blanket `except` turned every constraint violation into 401 |
+| Call to another service | outside any transaction or lock, one `asyncio.timeout` for the whole call, `trust_env=False`; an outage is an `AppError` with `stored = False` | httpx timeouts are per read; a stored outage would be replayed for 24 h |
+| Pact provider | name the exact file and count its interactions | the verifier passes on an empty folder (spike 2026-12-21) |
+| Operational log | `WARNING` or above | the images have no logging setup, `INFO` is never printed |
 | Fuzz setup | mint tokens with `create_access_token`; one shared receiver | Argon2 was 69 of the 81 s of the run |
 <!-- /DEV -->
 
@@ -227,7 +233,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - Limits, receipt visibility and contracts: `PROJECT_CONTEXT.md` §6–§8. By-design gaps (signup reveals emails, parallel logins may answer 429): `docs/test-strategy.md` §7.
 
 ## 5. Reports, runner and diagnostics `[R-ERR]`
-- CI artifacts: `junit` (pytest), `allure-results`, `newman` (JUnit); a failed Docker job prints `docker compose logs api`. Allure with history on GitHub Pages, published from `main` only.
+- CI artifacts: `junit-<service>`, `allure-results-<service>`, `pact`, `newman` (JUnit); a failed Docker job prints `docker compose logs api antifraud`. Allure with history on GitHub Pages, published from `main` only.
 
 ---
 

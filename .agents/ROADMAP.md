@@ -3,9 +3,9 @@
 > **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **181 tests** — unit 26 · integration 21 · API 131 · property 1 · fuzz 2 (268 executions; branch coverage 98.73%; same source as `PROJECT_CONTEXT.md` §1).
-- Version: **v0.3.0** tagged 2026-12-21 (PR #9, v0.3 Robust API) · v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
-- **Resume here:** P1-04 v0.4 Microservices — design doc first (brainstorming), then its plan. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
+- **216 tests** — wallet 208 (unit 30 · integration 31 · API 143 · contract 1 · property 1 · fuzz 2) · antifraud 8 (337 executions; branch coverage: wallet 98.68%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1).
+- Version: **v0.4.0** (P1-04, branch `feat/v0.4-microservices`; tag after the merge) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
+- **Resume here:** P1-05 v0.5 UI — design doc first (brainstorming), then its plan. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -15,7 +15,6 @@
 
 | ID | Item | Summary | Detail |
 |---|---|---|---|
-| P1-04 | v0.4 Microservices | antifraud service, Pact consumer/provider in CI, fail-closed on antifraud timeout | §5 P1-04 |
 | P1-05 | v0.5 UI | Jinja2 + HTMX screens; Playwright for Python on 3 browsers, axe-core, visual snapshots | §5 P1-05 |
 | P1-06 | v0.6 Performance | Locust with a p95 gate; final test strategy; real bug reports as Issues | §5 P1-06 |
 | P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
@@ -46,9 +45,6 @@
 
 
 ### 🟡 P1 — Pending rules and features
-
-#### P1-04 · v0.4 Microservices
-- Antifraud FastAPI service consulted before each transfer; Pact consumer tests (wallet) and provider verification (antifraud) in CI; antifraud timeout/outage → transfer refused (fail closed), never approved blindly.
 
 #### P1-05 · v0.5 UI
 - Jinja2 + HTMX screens (login, balance, transfer, statement) with stable test ids; Playwright for Python on Chromium, Firefox and WebKit; axe-core checks; visual snapshots on one fixed platform.
