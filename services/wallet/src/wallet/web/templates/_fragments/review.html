@@ -1,0 +1,25 @@
+{% import "_macros.html" as ui %}
+<dialog class="review" aria-labelledby="review-title"{% if uncertain %} data-uncertain{% endif %}>
+  <form class="stack" hx-post="/transfer" hx-target="#review" hx-swap="innerHTML" hx-sync="this:drop" hx-disabled-elt="#review button">
+    <input type="hidden" name="idempotency_key" value="{{ key }}">
+    <input type="hidden" name="doubt" value="{{ "1" if uncertain }}">
+    <input type="hidden" name="to_key" value="{{ form.to_key }}">
+    <input type="hidden" name="amount" value="{{ form.amount }}">
+    <input type="hidden" name="description" value="{{ form.description }}">
+    {% if alert %}{{ ui.alert(alert, "notice") }}{% endif %}
+    <div>
+      <h2 id="review-title">Send to {{ receiver.name if receiver else form.to_key }}?</h2>
+      <div class="big-amount" data-testid="review-amount">{{ amount_cents | brl }}</div>
+    </div>
+    <dl class="facts">
+      {% if receiver %}<div><dt>Email</dt><dd>{{ receiver.masked_email }}</dd></div>{% endif %}
+      {% if form.description.strip() %}<div><dt>Description</dt><dd>{{ form.description }}</dd></div>{% endif %}
+    </dl>
+    {% if not alert %}<p class="note">A transfer cannot be undone.</p>{% endif %}
+    {{ ui.network_failure("We could not confirm this transfer", "Check again: it will not be paid twice.") }}
+    <div class="actions">
+      <button type="button" class="button button-soft" data-close data-testid="review-edit">{{ "See activity" if uncertain else "Edit" }}</button>
+      <button type="submit" class="button" data-testid="review-send">{{ ui.icon("up") }}{{ action or "Send now" }}</button>
+    </div>
+  </form>
+</dialog>

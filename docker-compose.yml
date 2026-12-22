@@ -51,6 +51,8 @@ services:
       MIGRATIONS_DATABASE_URL: postgresql+asyncpg://wallet:${OWNER_DB_PASSWORD:-wallet-owner-dev}@postgres:5432/wallet
       ANTIFRAUD_URL: http://antifraud:8000
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789}
+      # This stack is plain HTTP, and not every browser keeps a Secure cookie there.
+      SESSION_COOKIE_SECURE: "false"
     depends_on:
       migrate:
         condition: service_completed_successfully

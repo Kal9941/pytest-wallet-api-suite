@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block body %}
+<main class="entry">
+  <div class="entry-art" aria-hidden="true">
+    {{ ui.rings("rings-center") }}
+    <div class="float float-top"><span class="avatar avatar-0">BL</span><div>Bruno Lima<small>Dinner split</small></div><b>+R$ 320,00</b></div>
+    <div class="float float-bottom"><span class="avatar avatar-1">CD</span><div>Carla Dias<small>Concert tickets</small></div><b>&minus;R$ 150,00</b></div>
+  </div>
+  <div class="entry-form">
+    {{ ui.logo() }}
+    <div class="stack">{% block form %}{% endblock %}</div>
+    <p class="note">Demo project. Deposits are simulated and no real money moves.</p>
+  </div>
+</main>
+{% endblock %}

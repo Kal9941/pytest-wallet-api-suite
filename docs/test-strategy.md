@@ -1,17 +1,17 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** draft for v0.4.0 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** draft for v0.5.0 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
-Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 17): signup and login with rotating refresh tokens, Pix-style keys, deposits, transfers and a cursor-paginated statement. Money is integer cents (BRL). **antifraud-service** (FastAPI, stateless): two risk rules that the wallet consults before every transfer.
+Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 17): signup and login with rotating refresh tokens, Pix-style keys, deposits, transfers and a cursor-paginated statement. Money is integer cents (BRL). It also serves the web pages (Jinja2 + HTMX). **antifraud-service** (FastAPI, stateless): two risk rules that the wallet consults before every transfer.
 
 ## 2. Risks, ranked
 
-| # | Risk | Impact | Where it can happen | Main defense (v0.4) |
+| # | Risk | Impact | Where it can happen | Main defense (v0.5) |
 |---|---|---|---|---|
 | R1 | **Money created or lost** | balances no longer match reality | transfer, deposit | atomic SQL updates, ordered `FOR UPDATE` locks, `balance_cents >= 0` CHECK; invariants `balance == SUM(ledger)` and `total money == total deposits` checked after every Hypothesis step |
-| R2 | **Money duplicated** (same request applied twice) | double debit/credit | retries, double clicks | mandatory `Idempotency-Key` (answer stored in the money transaction, refusals replayed), 409 for a key in flight; a fencing token (`lease_id`) stops a request that outlived its lease from committing; 20 parallel retries → 1 debit; Hypothesis `retry` rule |
+| R2 | **Money duplicated** (same request applied twice) | double debit/credit | retries, double clicks, Back, lost answers | mandatory `Idempotency-Key` (answer stored in the money transaction, refusals replayed), 409 for a key in flight; a fencing token (`lease_id`) stops a request that outlived its lease from committing; 20 parallel retries → 1 debit; Hypothesis `retry` rule |
 | R3 | **Auth bypass** | access to another person's money | tokens, sessions | forged/expired/`alg:none` tokens rejected; refresh rotation with reuse detection revoking the family; deleted user → 401; a receipt opens only for its two parties (BOLA matrix) |
 | R4 | **Data leak** | personal data exposed | key lookup, statement, errors | lookup returns only name + masked email; statement scoped to the caller; identical 401 for unknown email and wrong password; someone else's receipt answers the same bytes as a missing one |
 | R5 | **Ledger tampering** | history rewritten | any code path | the app's DB role has no UPDATE/DELETE on `ledger_entries` (proven by test) |
@@ -20,18 +20,23 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | R8 | **Brute force and enumeration** | accounts guessed, customers listed | login, key lookup, transfers | limits counted atomically in PostgreSQL: 5 failed logins per email per 15 min, 30 key lookups per user per minute (transfers included); unknown emails throttled the same way; 20 parallel guesses → exactly 5 checked. **Open gap:** signup still reveals registered emails (§7) |
 | R9 | **Contract drift** | consumers break on undocumented answers | every route | every status, header and error body declared in OpenAPI; Schemathesis checks real answers against it; Newman exercises the shipped image from outside; Pact covers the contract between the services |
 | R10 | **Dependency failure** (antifraud slow, down or wrong) | a transfer approved blindly, made twice, or blocked for 24 h by a stored outage | every transfer | fail closed: only a valid `approved` within 2 s lets money move; an outage answers 503 and frees the key, so the same key completes once later; asked with no lock or transaction open; tested against a real server that refuses, stalls, drips, redirects and answers garbage |
+| R11 | **Session stolen or request forged through the browser** | someone else moves the money | pages, forms, cookie | HttpOnly + SameSite=Lax cookie that scripts cannot read and `/v1` does not accept; every POST checks `Origin`; CSP without inline code; `no-store`, so Back after logout shows nothing; server-side revocation at logout |
 
-## 3. Test pyramid in this repo (v0.4.0)
+## 3. Test pyramid in this repo (v0.5.0)
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `wallet/tests/unit`, `antifraud/tests` | 33 | 74 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings; the antifraud rules at their boundaries; no service imports the other |
+| Unit | `wallet/tests/unit`, `antifraud/tests` | 40 | 109 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other |
 | Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server |
 | API | `wallet/tests/api`, `antifraud/tests` | 148 | 214 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery |
+| Web | `wallet/tests/web` | 67 | 124 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key |
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step |
 | Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 12 wallet operations and the linked workflows |
-| **Total** | wallet 209 · antifraud 8 | **217** | **340** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) |
+| UI journeys | `wallet/tests/ui` | 18 | 69 | 23 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console |
+| Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes |
+| Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself |
+| **Total** | wallet 308 · antifraud 8 | **316** | **612** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) |
 
 Outside pytest, a Newman collection (22 requests, 36 assertions) smokes both Docker images in CI.
 
@@ -54,6 +59,9 @@ The base is not wide because most rules only mean something with the database (l
   - **Not reached by the fuzz:** the success answers of login, refresh, logout and key lookup (generated credentials and keys do not exist); the API tests cover them.
   - **Excluded check:** `positive_data_acceptance`. It expects schema-valid input to be accepted, but a business refusal (`insufficient_funds`, `daily_limit_exceeded`) is a correct 422 on valid input. Every other default check is on.
   - **Skipped for one kind of case:** `negative_data_rejection` when the request carries a query parameter the schema does not declare (`?=false`). The API ignores unknown query parameters, as most HTTP APIs do; every declared parameter is still checked.
+- **Browser tests (v0.5):** Playwright drives the real app on a local port with the same PostgreSQL harness. The harm is checked in the database: after a double click, an old form sent again, Esc during the payment, an outage, a proxy error or an answer that never arrived, there is exactly one transfer. Mutants (no `no-store`, error fragments not shown, a new key per send) make them fail.
+- **Accessibility (v0.5):** axe-core runs the WCAG 2.0 to 2.2 A and AA rules on every screen, errors and dialogs included. It finds only part of the problems, so focus, keyboard and error text have their own tests.
+- **Visual snapshots (v0.5):** only on Chromium from the pinned Playwright image, because fonts and rendering change with the system. Dates and ids are replaced with fixed text before the picture; up to 0.1% of the pixels may differ. A missing baseline fails instead of being created.
 
 ## 5. Environments and data
 
@@ -65,9 +73,13 @@ The base is not wide because most rules only mean something with the database (l
 
 **Entry:** design for the release approved; plan written; previous release tagged.
 
-**Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% in each service · no `wip` mark · CI green on `main` (quality, both suites with the Pact contract, Docker smoke, Allure publish) · README numbers equal to the canonical count · tag `vX.Y.0` with release notes.
+**Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% in each service · no `wip` mark · CI green on `main` (quality, both suites with the Pact contract, UI on 3 browsers, visual, Docker smoke, Allure publish) · README numbers equal to the canonical count · tag `vX.Y.0` with release notes.
 
-## 7. Known limits of v0.4.x (by design)
+## 7. Known limits of v0.5.x (by design)
+
+- The pages need JavaScript.
+- A copied session cookie is not detected: the pages do not rotate the token, because two tabs would then log each other out. The defenses are HttpOnly, the 7-day life and logout.
+- A change that recolors less than 0.1% of a picture (the logo alone, on a large screen) passes the visual tests on that size.
 
 - **The antifraud rules are a filter, not a guarantee.** The facts are read outside the lock, so two simultaneous first transfers both count as "first", and a small first transfer clears the way for a larger second one. Balance and daily limit are decided under the lock and always hold.
 - During an antifraud outage every new transfer answers 503, even one that would be refused for lack of funds: the assessment comes before the balance check.
@@ -80,4 +92,4 @@ The base is not wide because most rules only mean something with the database (l
 - Anyone who knows an email can keep its login at 429 by failing on purpose; no limit per IP address exists.
 - `POST /v1/auth/signup` answers 409 `email_taken` for a registered email, without authentication or limit, so emails can be enumerated there. Closing it needs a limit per IP address or an email-confirmation flow (backlog P2-02).
 - Expired `rate_limits` rows are reused by the same bucket but never purged.
-- No UI (v0.5); no load testing (v0.6).
+- No load testing (v0.6).

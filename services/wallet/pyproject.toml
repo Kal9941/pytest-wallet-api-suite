@@ -1,6 +1,6 @@
 [project]
 name = "wallet-service"
-version = "0.4.0"
+version = "0.5.0"
 description = "Wallet & transfers API (FastAPI + PostgreSQL)"
 requires-python = ">=3.13,<3.14"
 license = "MIT"
@@ -17,6 +17,8 @@ dependencies = [
     "pwdlib[argon2]>=0.2",
     "tzdata>=2024.2",
     "httpx>=0.28",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.20",
 ]
 
 [build-system]
@@ -27,7 +29,16 @@ build-backend = "hatchling.build"
 packages = ["src/wallet"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# tests/ui is not here: Playwright's sync API cannot share this session's event loop.
+testpaths = [
+    "tests/unit",
+    "tests/integration",
+    "tests/api",
+    "tests/web",
+    "tests/contract",
+    "tests/property",
+    "tests/fuzz",
+]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
@@ -40,6 +51,10 @@ markers = [
     "property: Hypothesis state machine over the real API",
     "contract: Pact, the wallet as a consumer of the antifraud service",
     "fuzz: Schemathesis against the OpenAPI schema and the real API",
+    "web: HTTP tests of the HTML routes",
+    "ui: real browsers against a live server",
+    "a11y: axe-core on every screen",
+    "visual: screenshots compared with committed baselines",
 ]
 addopts = "-ra --strict-markers"
 

@@ -100,6 +100,17 @@ async def login(
     return await _issue(session, user.id, settings, family_id=uuid4())
 
 
+async def session_user(session: AsyncSession, token: str) -> UUID:
+    """The user of a browser session: a refresh token read as an opaque session id.
+
+    Never rotated: two tabs rotating at once would look like token theft and close the session.
+    """
+    row = await tokens.get(session, hash_refresh_token(token))
+    if row is None or row.revoked_at is not None or row.expires_at <= datetime.now(UTC):
+        raise Unauthorized
+    return row.user_id
+
+
 async def refresh(session: AsyncSession, token: str, settings: Settings) -> TokenPair:
     now = datetime.now(UTC)
     row = await tokens.get_for_update(session, hash_refresh_token(token))

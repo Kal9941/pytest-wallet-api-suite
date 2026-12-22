@@ -1,0 +1,20 @@
+{% extends "_app.html" %}
+{% import "_macros.html" as ui %}
+{% set active = "home" %}
+{% block title %}Home{% endblock %}
+{% block main %}
+<div class="bento">
+  <section class="hero">
+    {{ ui.rings("rings-corner") }}
+    <div><h1>{{ user.name | first_name }}, your balance</h1>{% include "_fragments/balance.html" %}</div>
+    <a class="button button-lime" href="/transfer" data-testid="home-transfer">{{ ui.icon("up") }}Transfer</a>
+  </section>
+  {% include "_fragments/deposit.html" %}
+  {% include "_fragments/activity.html" %}
+  <section class="card stack keys" aria-labelledby="keys-title">
+    <h2 id="keys-title">Get paid</h2>
+    <p class="note">{% if user["keys"] | length > 1 %}Share either key. Both reach this wallet.{% else %}Share this key to receive money.{% endif %}</p>
+    <dl>{% for key in user["keys"] %}<div><dt>{{ key.type | capitalize }}</dt><dd>{{ key.value }}</dd></div>{% endfor %}</dl>
+  </section>
+</div>
+{% endblock %}

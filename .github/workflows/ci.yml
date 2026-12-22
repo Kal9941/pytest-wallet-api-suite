@@ -97,6 +97,77 @@ jobs:
           name: junit-antifraud
           path: services/antifraud/reports/junit.xml
 
+  ui:
+    name: UI journeys (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --all-packages
+      - run: uv run playwright install --with-deps ${{ matrix.browser }}
+      - name: Journeys
+        working-directory: services/wallet
+        run: >-
+          uv run pytest tests/ui -m "not visual and not a11y" --browser ${{ matrix.browser }}
+          --tracing retain-on-failure --screenshot only-on-failure --output test-results/journeys
+          --alluredir=allure-results
+      - name: Accessibility (axe-core)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        working-directory: services/wallet
+        run: >-
+          uv run pytest tests/ui -m a11y --browser chromium
+          --tracing retain-on-failure --screenshot only-on-failure --output test-results/a11y
+          --alluredir=allure-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-ui-${{ matrix.browser }}
+          path: services/wallet/allure-results
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results-ui-${{ matrix.browser }}
+          path: services/wallet/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  visual:
+    name: Visual snapshots (pinned image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --all-packages
+      - name: Compare every screen with its baseline
+        working-directory: services/wallet
+        run: >-
+          uv run pytest tests/ui -m visual --browser chromium --browser-image
+          --alluredir=allure-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-visual
+          path: services/wallet/allure-results
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results-visual
+          path: services/wallet/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
   docker:
     name: Docker images + Newman smoke
     runs-on: ubuntu-latest
@@ -116,6 +187,10 @@ jobs:
           npx --yes newman@6 run postman/wallet-smoke.postman_collection.json
           -e postman/local.postman_environment.json
           --reporters cli,junit --reporter-junit-export reports/newman.xml
+      - name: The web pages travel in the image
+        run: |
+          curl -fsS localhost:8000/login | grep -q 'Welcome back'
+          curl -fsS localhost:8000/static/app.css -o /dev/null
       - name: Each image holds only its own service
         run: |
           docker compose exec -T api python -c "import importlib.util as i, wallet; assert i.find_spec('antifraud') is None"
@@ -132,7 +207,7 @@ jobs:
 
   report:
     name: Publish Allure report
-    needs: [wallet, antifraud]
+    needs: [wallet, antifraud, ui, visual]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

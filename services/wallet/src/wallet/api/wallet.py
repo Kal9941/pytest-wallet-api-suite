@@ -1,6 +1,7 @@
 """Wallet routes."""
 
 from datetime import datetime
+from uuid import UUID
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
@@ -30,6 +31,14 @@ async def get_wallet(user_id: UserIdDep, session: SessionDep) -> WalletOut:
 async def create_deposit(
     request: Request, body: DepositIn, user_id: UserIdDep, key: IdempotencyKeyDep
 ) -> JSONResponse:
+    return await run_deposit(request, user_id=user_id, key=key, body=body)
+
+
+async def run_deposit(
+    request: Request, *, user_id: UUID, key: str, body: DepositIn
+) -> JSONResponse:
+    """One deposit per key. The deposit page runs exactly this too."""
+
     async def operation(session: AsyncSession, _: datetime) -> DepositOut:
         return await wallet.deposit(session, user_id, body.amount_cents)
 
