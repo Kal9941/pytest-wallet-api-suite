@@ -21,6 +21,7 @@ dev = [
     "pre-commit>=4.0",
     "hypothesis>=6.120",
     "schemathesis>=4.36,<5",
+    "pact-python==4.3.0",
 ]
 
 [tool.uv]

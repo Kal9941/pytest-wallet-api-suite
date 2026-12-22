@@ -38,6 +38,7 @@ markers = [
     "wip: isolation mark, never committed",
     "concurrency: real parallel requests against the real database",
     "property: Hypothesis state machine over the real API",
+    "contract: Pact, the wallet as a consumer of the antifraud service",
     "fuzz: Schemathesis against the OpenAPI schema and the real API",
 ]
 addopts = "-ra --strict-markers"

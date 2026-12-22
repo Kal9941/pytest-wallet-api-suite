@@ -25,6 +25,7 @@ asyncio_default_test_loop_scope = "session"
 markers = [
     "unit: pure logic",
     "api: HTTP tests against the app",
+    "contract: Pact, verifying what the wallet expects",
     "wip: isolation mark, never committed",
 ]
 addopts = "-ra --strict-markers"
