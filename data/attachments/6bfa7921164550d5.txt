@@ -1,1 +1,0 @@
-WARNING  wallet:transfers.py:74 transfer denied: user=4466637a-9601-44be-9e4c-46a868e917df reasons=new_account_high_amount
