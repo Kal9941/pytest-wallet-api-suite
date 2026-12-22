@@ -1,6 +1,6 @@
 # ROADMAP.md — Status, Prioritized Backlog and Coordination · pytest-wallet-api-suite
 
-> **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
+> **Updated:** 2026-12-22 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
 - **217 tests** — wallet 209 (unit 31 · integration 31 · API 143 · contract 1 · property 1 · fuzz 2) · antifraud 8 (340 executions; branch coverage: wallet 98.68%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1).
