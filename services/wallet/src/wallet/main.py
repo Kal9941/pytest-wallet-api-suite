@@ -14,6 +14,7 @@ from wallet.clients.antifraud import Antifraud, HttpAntifraud
 from wallet.core.clock import Clock, SystemClock
 from wallet.core.config import Settings, get_settings
 from wallet.db.session import make_engine
+from wallet.web.app import install_web
 
 
 def create_app(
@@ -51,4 +52,5 @@ def create_app(
     app.include_router(keys.router)
     app.include_router(transfers.router)
     app.include_router(statement.router)
+    install_web(app)
     return app

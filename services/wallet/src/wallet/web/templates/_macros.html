@@ -1,0 +1,24 @@
+{% macro logo() %}
+<span class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#cdf564"/><path d="M8 11l4 11 4-9 4 9 4-11" fill="none" stroke="#12261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Wallet</span>
+{% endmacro %}
+
+{% macro rings(class) %}
+<svg class="rings {{ class }}" viewBox="0 0 600 600" aria-hidden="true"><g fill="none"><circle cx="300" cy="300" r="90" stroke="#cdf564" stroke-width="58"/><circle cx="300" cy="300" r="180" stroke="#5d8a3a" stroke-width="34"/><circle cx="300" cy="300" r="262" stroke="#35573f" stroke-width="16"/></g></svg>
+{% endmacro %}
+
+{% macro icon(name) %}
+{% set paths = {"up": "M7 17 17 7M8 7h9v9", "plus": "M12 5v14M5 12h14", "check": "m5 12.5 4.5 4.5L19 7.5", "right": "M5 12h14m-6-6 6 6-6 6", "alert": "M12 7v6m0 4v.01"} %}
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ paths[name] }}"/></svg>
+{% endmacro %}
+
+{% macro alert(content, kind="error", id=None) %}
+<div class="alert alert-{{ kind }}" role="alert" tabindex="-1"{% if id %} id="{{ id }}"{% endif %}>{{ icon("alert") }}<div><strong>{{ content.title }}</strong><br>{{ content.text }}</div></div>
+{% endmacro %}
+
+{% macro field(name, label, value="", type="text", hint=None, error=None, autocomplete=None, inputmode=None) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" data-testid="{{ name }}" type="{{ type }}" value="{{ value }}"{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}{% if hint or error %} aria-describedby="{{ name }}-note"{% endif %}{% if error %} aria-invalid="true"{% endif %}>
+  {% if hint or error %}<div id="{{ name }}-note" class="{{ 'field-error' if error else 'field-hint' }}">{{ error or hint }}</div>{% endif %}
+</div>
+{% endmacro %}

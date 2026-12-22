@@ -30,6 +30,10 @@ async def add_token(
     await session.flush()
 
 
+async def get(session: AsyncSession, token_hash: str) -> RefreshToken | None:
+    return await session.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+
+
 async def get_for_update(session: AsyncSession, token_hash: str) -> RefreshToken | None:
     return await session.scalar(
         select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update()

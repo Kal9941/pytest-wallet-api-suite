@@ -1,0 +1,14 @@
+{% extends "_entry.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Log in{% endblock %}
+{% block form %}
+<h1>Welcome back</h1>
+{% if error %}{{ ui.alert(error) }}{% endif %}
+{% if notice %}{{ ui.alert(notice, "notice") }}{% endif %}
+<form class="stack" method="post" action="/login">
+  {{ ui.field("email", "Email", email or "", "email", autocomplete="username") }}
+  {{ ui.field("password", "Password", "", "password", autocomplete="current-password") }}
+  <button class="button" data-testid="login-submit">Log in</button>
+</form>
+<p>New here? <a href="/signup">Create an account</a></p>
+{% endblock %}

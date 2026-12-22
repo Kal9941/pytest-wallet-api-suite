@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Something went wrong{% endblock %}
+{% block body %}
+<main class="stage">
+  {{ ui.rings("rings-center") }}
+  <section class="card stack stage-card" role="alert">
+    {{ ui.logo() }}
+    <h1>Something went wrong</h1>
+    <p>{{ message }}</p>
+    <a class="button" href="/">Back to home</a>
+  </section>
+</main>
+{% endblock %}

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     lookup_rate_window_seconds: int = 60
     antifraud_url: str
     antifraud_timeout_seconds: float = 2
+    session_cookie_secure: bool = True  # false only where the UI is served over plain HTTP
 
     @field_validator("antifraud_url")
     @classmethod
