@@ -7,6 +7,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · Issue/PR · result`. Closed request: `- <YYYY-MM-DD> (<session>) · <ID> (<origin>) · — · <done/refused/passed…>: <result in one sentence>`.
+- 2026-12-22 (acf) · `.agents/` · operator request · ACF v2.7.0: `ask-destructive.js` no longer asks when nothing is lost (temporary folders, build output, local database reset, text); `[R-DESTRUCT]` and `[R-QUEUE]` adjusted; docs lint green.
 - 2026-12-21 (v0.4) · `test_antifraud_url_must_be_an_http_url`, Pact interactions 3 → 4 · PR #13 · independent review: 0 critical, 0 important; fixed before merge: empty or malformed `ANTIFRAUD_URL` accepted, lowered first-transfer limit not caught by the contract, pytest badge; the rest is P2-03.
 - 2026-12-21 (acf) · `.agents/` · operator request · ACF v2.6.0: new common rules (`[R-RESULT]`, `[R-TESTGUARD]`, `[R-DESTRUCT]`, `[R-REUSE]`, `[R-DEPS]`), profile rules revised, `guards/` added; docs lint green.
 - 2026-12-21 (v0.3) · `test_deleted_user_cannot_look_up_keys` · PR #9 · independent review: 0 critical; fixed before merge: a deleted user's token resolved keys, signup enumeration undocumented; the rest is P2-02.
