@@ -12,7 +12,12 @@ from wallet.web.money import format_brl
 
 def initials(name: str) -> str:
     words = name.split()
-    return "".join(word[0] for word in (words[0], *words[1:][-1:])).upper()
+    return "".join(word[0] for word in (*words[:1], *words[1:][-1:])).upper() or "?"
+
+
+def first_name(name: str) -> str:
+    """A name may hold only characters that ``split`` drops (U+001C); the page still greets."""
+    return next(iter(name.split()), "Hello")
 
 
 def tint(name: str) -> int:
@@ -22,7 +27,8 @@ def tint(name: str) -> int:
 
 _templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 _templates.env.filters.update(brl=format_brl, when=format_when, instant=format_instant)
-_templates.env.filters.update(initials=initials, tint=tint)
+_templates.env.filters.update(initials=initials, first_name=first_name)
+_templates.env.filters.update(tint=tint)
 
 
 def render(

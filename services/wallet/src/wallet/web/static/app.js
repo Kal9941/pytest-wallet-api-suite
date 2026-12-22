@@ -26,14 +26,23 @@ document.addEventListener("htmx:afterSettle", (event) => {
 
 document.addEventListener("DOMContentLoaded", () => focusProblem(document));
 
+function sending(dialog) {
+  return dialog.querySelector(".htmx-request") !== null;
+}
+
 // The review is a native dialog: the browser keeps the focus inside and handles Esc.
 function openReview(dialog) {
   dialog.showModal();
   dialog.addEventListener("cancel", (event) => {
-    // While the money is moving there is nothing to go back to.
-    if (dialog.querySelector(".htmx-request")) event.preventDefault();
+    if (sending(dialog)) event.preventDefault();
   });
   dialog.addEventListener("close", () => {
+    if (sending(dialog)) {
+      // Browsers let a repeated Esc close it anyway. While the money is moving there is
+      // nothing to go back to, and the form behind would pay again.
+      dialog.showModal();
+      return;
+    }
     if ("uncertain" in dialog.dataset) {
       // Money may have moved: show the activity, not a form that would pay again.
       window.location.assign("/");
@@ -48,22 +57,30 @@ document.addEventListener("click", (event) => {
   event.target.closest("[data-close]")?.closest("dialog").close();
 });
 
-// No answer arrived. The request may have been processed, so never say that it was not.
-function reportSilence(event) {
-  const notice = event.target.querySelector?.("[data-network-failure]");
+// No answer we can trust. The request may have been processed, so never say that it was not.
+function reportSilence(form) {
+  const notice = form.querySelector?.("[data-network-failure]");
   if (!notice) return;
   notice.hidden = false;
   notice.focus();
-  const submit = event.target.querySelector("[type=submit]");
-  const dialog = event.target.closest("dialog");
-  if (!dialog) {
-    if (submit) submit.lastChild.textContent = "Check again";
-    return;
-  }
-  submit.lastChild.textContent = "Check again";
+  if (!form.elements.idempotency_key) return; // Only the review: nothing was sent.
+  form.querySelector("[type=submit]").lastChild.textContent = "Check again";
+  const dialog = form.closest("dialog");
+  if (!dialog) return;
+  form.elements.doubt.value = "1";
   dialog.dataset.uncertain = "";
   dialog.querySelector("[data-close]").textContent = "See activity";
 }
 
-document.addEventListener("htmx:sendError", reportSilence);
-document.addEventListener("htmx:timeout", reportSilence);
+document.addEventListener("htmx:sendError", (event) => reportSilence(event.detail.elt));
+document.addEventListener("htmx:timeout", (event) => reportSilence(event.detail.elt));
+
+// The money forms only believe answers that their own routes marked. A proxy's 502, or a crash
+// before the route, must not replace the dialog: its key is what prevents a second payment.
+document.addEventListener("htmx:beforeSwap", (event) => {
+  const form = event.detail.requestConfig.elt;
+  if (!form.querySelector?.("[data-network-failure]")) return;
+  if (event.detail.xhr.getResponseHeader("Wallet-Answer")) return;
+  event.detail.shouldSwap = false;
+  reportSilence(form);
+});

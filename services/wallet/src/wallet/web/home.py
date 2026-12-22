@@ -1,5 +1,6 @@
 """Home page: balance, activity, deposit and keys."""
 
+import logging
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -16,10 +17,12 @@ from wallet.services import auth
 from wallet.services.statement import statement_page
 from wallet.services.wallet import wallet_of
 from wallet.web.money import AmountFormatError, format_brl, parse_brl
-from wallet.web.outcomes import is_key, new_key, settle
+from wallet.web.outcomes import ANSWER, is_key, new_key, settle
 from wallet.web.routing import HtmlRoute
 from wallet.web.security import WebUserDep, check_origin
 from wallet.web.templating import render
+
+logger = logging.getLogger("wallet")
 
 PAGE_SIZE = 10
 
@@ -93,7 +96,18 @@ async def deposit(
     form: dict[str, Any] = {"amount": amount, "key": idempotency_key}
 
     def answer(status: int, **context: Any) -> Response:
-        return render(request, "_fragments/deposit.html", form | context, status=status)
+        response = render(request, "_fragments/deposit.html", form | context, status=status)
+        response.headers[ANSWER] = "1"
+        return response
+
+    async def answer_with_money(status: int, **context: Any) -> Response:
+        """The money already moved: failing to refresh the page must not hide that."""
+        try:
+            money = await _money_context(session, user_id, clock)
+            return answer(status, oob=True, **context, **money)
+        except Exception:
+            logger.exception("deposit answered, but the home page could not be refreshed")
+            return answer(status, stale=True, **context)
 
     if not is_key(idempotency_key):
         return answer(422, key=new_key(), error="This form expired. Try again.")
@@ -106,15 +120,14 @@ async def deposit(
 
     await session.commit()  # the run opens its own sessions: do not hold a second connection
     outcome = await settle(run_deposit(request, user_id=user_id, key=idempotency_key, body=body))
-    if outcome.code is None or outcome.code == "idempotency_key_reused":
-        money = await _money_context(session, user_id, clock)
-        if outcome.code is None:
-            done = f"{format_brl(body.amount_cents)} added to your balance."
-            return answer(200, amount="", key=new_key(), done=done, oob=True, **money)
+    if outcome.code is None:
+        done = f"{format_brl(body.amount_cents)} added to your balance."
+        return await answer_with_money(200, amount="", key=new_key(), done=done)
+    if outcome.code == "idempotency_key_reused":
         used = {
             "title": "Check your activity first",
             "text": "This form already made a deposit with another amount.",
         }
-        return answer(outcome.status, key=new_key(), alert=used, oob=True, **money)
+        return await answer_with_money(outcome.status, key=new_key(), alert=used)
     alert, action = _PENDING.get(outcome.code, _UNKNOWN)
     return answer(outcome.status, alert=alert, action=action)

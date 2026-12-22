@@ -13,8 +13,10 @@ from tests.web.helpers import alert_titles, cookie_of, field, sign_in
 from wallet.api.errors import AppError, InsufficientFunds
 from wallet.api.idempotency import run_idempotent
 from wallet.schemas.wallet import DepositIn
+from wallet.services import auth
 from wallet.services import wallet as wallet_service
-from wallet.web.outcomes import Outcome, settle
+from wallet.web import home
+from wallet.web.outcomes import ANSWER, Outcome, settle
 
 pytestmark = pytest.mark.web
 
@@ -187,3 +189,41 @@ async def test_settle_reads_retry_after_and_hides_crashes() -> None:
     assert await settle(fail(Busy())) == Outcome(409, "busy", {}, 7)  # type: ignore[arg-type]
     crash = await settle(fail(RuntimeError("secret")))  # type: ignore[arg-type]
     assert crash == Outcome(500, "internal_error", {}, None)
+
+
+async def test_deposit_is_reported_even_if_the_page_cannot_refresh(
+    web: AsyncClient, client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ana = await user(client)
+    await sign_in(web, ana.email)
+    key = await key_of(web)
+
+    async def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("secret detail")
+
+    with monkeypatch.context() as m:
+        m.setattr(home, "statement_page", broken)
+        r = await post_deposit(web, "10", key)
+    assert r.status_code == 200
+    assert "R$ 10,00 added to your balance." in r.text
+    assert "Reload the page" in r.text
+    assert "secret detail" not in r.text
+    assert field(r.text, "idempotency_key")["value"] not in (key, "", None)
+    assert await balance(client, ana.token) == 1_000
+
+
+async def test_only_deliberate_answers_are_marked(
+    web: AsyncClient, client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await sign_in(web, (await user(client)).email)
+    key = await key_of(web)
+    for amount in ("10,5", "10", "20"):  # field error, done, key already used
+        assert ANSWER in (await post_deposit(web, amount, key)).headers
+
+    async def broken(*_: object, **__: object) -> None:
+        raise RuntimeError
+
+    monkeypatch.setattr(auth, "session_user", broken)
+    r = await post_deposit(web, "10", key)
+    assert r.status_code == 500
+    assert ANSWER not in r.headers

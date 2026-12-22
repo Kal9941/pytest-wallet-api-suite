@@ -14,7 +14,8 @@ from tests.factories import balance, deposit, user
 from tests.fakes import FakeAntifraud
 from tests.web.helpers import alert_titles, cookie_of, field, sign_in
 from wallet.api.errors import AntifraudUnavailable
-from wallet.services import transfers
+from wallet.services import auth, transfers
+from wallet.web.outcomes import ANSWER
 
 pytestmark = pytest.mark.web
 
@@ -46,8 +47,8 @@ async def review(web: AsyncClient, **fields: str) -> Response:
     return await web.post("/transfer/review", data=form(**fields), headers=HTMX)
 
 
-async def send(web: AsyncClient, key: str, **fields: str) -> Response:
-    data = form(**fields) | {"idempotency_key": key}
+async def send(web: AsyncClient, key: str, *, doubt: str = "", **fields: str) -> Response:
+    data = form(**fields) | {"idempotency_key": key, "doubt": doubt}
     return await web.post("/transfer", data=data, headers=HTMX)
 
 
@@ -319,3 +320,60 @@ async def test_session_lost_before_sending(
     r = await send(web, key)
     assert r.headers["hx-redirect"] == "/login?ended=1"
     assert await debits(owner_engine) == 0
+
+
+async def test_throttled_check_never_denies_a_payment(
+    web: AsyncClient, ana: SimpleNamespace, bia: SimpleNamespace, owner_engine: AsyncEngine
+) -> None:
+    """The answer was lost and the user checks again and again. The limit is counted before the
+    key is read, so a 429 knows nothing about the money."""
+    key = key_in(await review(web))
+    await send(web, key)
+    while (r := await send(web, key, doubt="1")).status_code != 429:
+        assert RECEIPT.fullmatch(r.headers["hx-redirect"])
+    assert alert_titles(r.text) == ["We could not confirm this transfer"]
+    assert "No money left" not in r.text
+    assert "Try again in 1 minute." in r.text
+    assert "data-uncertain" in r.text
+    assert (key_in(r), field(r.text, "doubt")["value"]) == (key, "1")
+    assert await debits(owner_engine) == 1
+
+
+async def test_doubt_is_remembered_until_a_definite_answer(
+    web: AsyncClient, ana: SimpleNamespace, bia: SimpleNamespace, antifraud: FakeAntifraud
+) -> None:
+    first = await review(web)
+    assert field(first.text, "doubt")["value"] == ""
+    antifraud.answer = RuntimeError("crash")
+    crashed = await send(web, key_in(first))
+    assert field(crashed.text, "doubt")["value"] == "1"
+    antifraud.answer = AntifraudUnavailable()  # the key ran again: nothing was sent before
+    refused = await send(web, key_in(first), doubt="1")
+    assert alert_titles(refused.text) == ["Not sent yet"]
+    assert field(refused.text, "doubt")["value"] == ""
+
+
+async def test_only_deliberate_answers_are_marked(
+    web: AsyncClient,
+    ana: SimpleNamespace,
+    bia: SimpleNamespace,
+    antifraud: FakeAntifraud,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def sent(**fields: str) -> Response:
+        return await send(web, key_in(await review(web)), **fields)
+
+    assert ANSWER in (await sent()).headers
+    assert ANSWER in (await sent(amount="1.000,01")).headers
+    assert ANSWER in (await sent(amount="10,5")).headers
+    antifraud.answer = AntifraudUnavailable()
+    assert ANSWER in (await sent()).headers
+    key = key_in(await review(web))
+
+    async def broken(*_: object, **__: object) -> None:
+        raise RuntimeError
+
+    monkeypatch.setattr(auth, "session_user", broken)
+    r = await send(web, key)
+    assert r.status_code == 500
+    assert ANSWER not in r.headers

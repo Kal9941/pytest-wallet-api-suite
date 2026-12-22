@@ -54,3 +54,20 @@ async def test_home_shows_only_own_data(web: AsyncClient, client: AsyncClient) -
     assert "R$ 0,00" in page
     for text in ("Stranger", other.email, "777,00"):
         assert text not in page
+
+
+@pytest.mark.parametrize("name", ["\x1c", "\x1d\x1e", "\x1f", "\u2003x", "Ana"])
+async def test_no_name_can_break_the_home_page(
+    web: AsyncClient, client: AsyncClient, name: str
+) -> None:
+    """Python splits on characters that the signup accepts: such a sender must not lock the
+    receiver out of the home page, nor the owner of the name."""
+    sender = await user(client, name=name)
+    victim = await user(client)
+    await deposit(client, sender.token, 100)
+    await transfer(client, sender.token, victim.email, 1)
+    for person in (victim, sender):
+        await sign_in(web, person.email)
+        r = await web.get("/")
+        assert r.status_code == 200
+        assert "R$ 0,01" in r.text

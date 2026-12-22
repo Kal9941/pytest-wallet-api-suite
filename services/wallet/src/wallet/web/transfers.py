@@ -16,7 +16,7 @@ from wallet.api.transfers import run_transfer
 from wallet.schemas.transfers import TransferIn
 from wallet.services import rate_limit, transfers, wallet
 from wallet.web.money import AmountFormatError, parse_brl
-from wallet.web.outcomes import Outcome, is_key, new_key, retry_text, settle
+from wallet.web.outcomes import ANSWER, Outcome, is_key, new_key, retry_text, settle
 from wallet.web.routing import HtmlRoute, error_page
 from wallet.web.security import WebUserDep, check_origin
 from wallet.web.templating import render
@@ -112,7 +112,7 @@ async def _back_to_form(
         "clear_review": True,
     }
     response = render(request, "_fragments/transfer_form.html", context, status=status)
-    response.headers.update({"HX-Retarget": "#transfer", "HX-Reswap": "outerHTML"})
+    response.headers.update({"HX-Retarget": "#transfer", "HX-Reswap": "outerHTML", ANSWER: "1"})
     return response
 
 
@@ -157,13 +157,22 @@ async def review(
         "receiver": receiver,
         "key": new_key(),
     }
-    return render(request, "_fragments/review.html", context)
+    response = render(request, "_fragments/review.html", context)
+    response.headers[ANSWER] = "1"
+    return response
 
 
-def _doubt(outcome: Outcome) -> dict[str, Any]:
-    """The dialog for an outcome that keeps the key. ``uncertain``: money may have moved."""
+def _doubt(outcome: Outcome, *, before: bool) -> dict[str, Any]:
+    """The dialog for an outcome that keeps the key. ``uncertain``: money may have moved.
+
+    ``before``: an earlier send of this key is still unexplained. The other "not sent" answers
+    come from running the key, so they settle that; a 429 comes before the key is read.
+    """
     safe = "No money left your account."
     match outcome.code:
+        case "rate_limited" if before:
+            title = "We could not confirm this transfer"
+            text = f"{retry_text(outcome.retry_after or 60)} It will not be paid twice."
         case "antifraud_unavailable":
             title, text = "Not sent yet", f"The security checks are unavailable. {safe}"
         case "concurrent_update":
@@ -193,6 +202,7 @@ async def send(
     clock: ClockDep,
     antifraud: AntifraudDep,
     idempotency_key: Annotated[str, Form()] = "",
+    doubt: Annotated[str, Form()] = "",
 ) -> Response:
     try:
         body = form.parse()
@@ -215,7 +225,7 @@ async def send(
         )
     )
     if outcome.code is None:
-        return Response(headers={"HX-Redirect": f"/receipts/{outcome.body['id']}"})
+        return Response(headers={"HX-Redirect": f"/receipts/{outcome.body['id']}", ANSWER: "1"})
     if outcome.code in FIELD_REFUSALS:
         name, text = FIELD_REFUSALS[outcome.code]
         return await _back_to_form(
@@ -228,9 +238,10 @@ async def send(
         "form": form,
         "amount_cents": body.amount_cents,
         "key": idempotency_key,
-        **_doubt(outcome),
+        **_doubt(outcome, before=bool(doubt)),
     }
     response = render(request, "_fragments/review.html", context, status=outcome.status)
+    response.headers[ANSWER] = "1"
     if outcome.retry_after is not None:
         response.headers["Retry-After"] = str(outcome.retry_after)
     return response

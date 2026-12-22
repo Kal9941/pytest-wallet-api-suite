@@ -6,7 +6,7 @@
 <div class="bento">
   <section class="hero">
     {{ ui.rings("rings-corner") }}
-    <div><h1>{{ user.name.split()[0] }}, your balance</h1>{% include "_fragments/balance.html" %}</div>
+    <div><h1>{{ user.name | first_name }}, your balance</h1>{% include "_fragments/balance.html" %}</div>
     <a class="button button-lime" href="/transfer" data-testid="home-transfer">{{ ui.icon("up") }}Transfer</a>
   </section>
   {% include "_fragments/deposit.html" %}

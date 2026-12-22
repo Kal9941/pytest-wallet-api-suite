@@ -15,6 +15,10 @@ from wallet.api.errors import AppError, Unauthorized
 
 logger = logging.getLogger("wallet")
 
+# On every answer to a money form that the page may trust. Anything else (a crash before the
+# route, a proxy's 502) says nothing about the money, so app.js keeps the form and its key.
+ANSWER = "Wallet-Answer"
+
 _KEY = re.compile(r"[A-Za-z0-9_-]{8,64}")
 _MESSAGES = {
     "invalid_credentials": "Email or password is incorrect.",
