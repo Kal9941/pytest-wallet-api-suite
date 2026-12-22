@@ -78,6 +78,8 @@ def transfer_error(s: Stage) -> None:
     s.review(amount="1.500,00")
     s.page.get_by_role("button", name="Send now").click()
     expect(s.page.get_by_text("Your balance does not cover this transfer.")).to_be_visible()
+    # The focus, and its outline, arrive a moment after the text.
+    expect(s.page.get_by_label("Amount")).to_be_focused()
 
 
 def review(s: Stage) -> None:

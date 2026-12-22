@@ -4,8 +4,8 @@
 
 ## 1. Status
 - **316 tests** — wallet 308 (unit 38 · integration 31 · API 143 · web 67 · contract 1 · property 1 · fuzz 2 · UI 25) · antifraud 8 (612 executions; branch coverage: wallet 98.81%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1).
-- Version: **v0.5.0** (v0.5 UI, branch `feat/v0.5-ui`) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
-- **Resume here:** P1-06 v0.6 Performance, once v0.5.0 is merged and tagged. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
+- Version: **v0.5.0** (PR #18, v0.5 UI) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
+- **Resume here:** P1-06 v0.6 Performance. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
