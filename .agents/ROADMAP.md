@@ -5,7 +5,7 @@
 ## 1. Status
 - **217 tests** — wallet 209 (unit 31 · integration 31 · API 143 · contract 1 · property 1 · fuzz 2) · antifraud 8 (340 executions; branch coverage: wallet 98.68%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1).
 - Version: **v0.4.0** (PR #13, v0.4 Microservices) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
-- **Resume here:** P1-05 v0.5 UI — design doc first (brainstorming), then its plan. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
+- **Resume here:** P1-05 v0.5 UI — design approved (`docs/superpowers/specs/2026-12-22-v0.5-ui-design.md`); next: its implementation plan. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
