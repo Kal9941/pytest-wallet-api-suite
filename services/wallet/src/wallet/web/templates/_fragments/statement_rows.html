@@ -1,0 +1,10 @@
+{% import "_macros.html" as ui %}
+{% for entry in statement["items"] %}
+{% set who = entry.counterparty.name if entry.counterparty else "Deposit" %}
+<tr data-testid="statement-row">
+  <th scope="row"><div class="who">{% if entry.counterparty %}<span class="avatar avatar-{{ who | tint }}" aria-hidden="true">{{ who | initials }}</span>{% else %}<span class="avatar" aria-hidden="true">{{ ui.icon("plus") }}</span>{% endif %}<div>{{ who }}<small>{{ entry.description or ("Transfer" if entry.counterparty else "Simulated") }}</small></div></div></th>
+  <td class="when">{{ entry.created_at | when(now) }}</td>
+  <td class="details">{% if entry.transfer_id %}<a href="/receipts/{{ entry.transfer_id }}">Receipt</a>{% endif %}</td>
+  <td class="amount{% if entry.amount_cents > 0 %} amount-in{% endif %}">{{ entry.amount_cents | brl(signed=True) }}</td>
+</tr>
+{% endfor %}

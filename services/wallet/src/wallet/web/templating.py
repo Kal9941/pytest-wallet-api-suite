@@ -9,8 +9,20 @@ from fastapi.templating import Jinja2Templates
 from wallet.web.dates import format_instant, format_when
 from wallet.web.money import format_brl
 
+
+def initials(name: str) -> str:
+    words = name.split()
+    return "".join(word[0] for word in (words[0], *words[1:][-1:])).upper()
+
+
+def tint(name: str) -> int:
+    """One of the avatar colors, always the same for the same name."""
+    return sum(map(ord, name)) % 3
+
+
 _templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 _templates.env.filters.update(brl=format_brl, when=format_when, instant=format_instant)
+_templates.env.filters.update(initials=initials, tint=tint)
 
 
 def render(

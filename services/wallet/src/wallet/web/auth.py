@@ -1,6 +1,6 @@
-"""Login and logout pages."""
+"""Signup, login and logout pages."""
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, Request, Response
 from fastapi.responses import RedirectResponse
@@ -8,13 +8,16 @@ from pydantic import ValidationError
 
 from wallet.api.deps import ClockDep, SessionDep, SettingsDep
 from wallet.api.errors import (
+    AliasTaken,
+    AppError,
+    EmailTaken,
     InvalidCredentials,
     InvalidRefreshToken,
     RateLimited,
     TokenReused,
     Unauthorized,
 )
-from wallet.schemas.auth import LoginIn
+from wallet.schemas.auth import LoginIn, SignupIn
 from wallet.services import auth
 from wallet.web.outcomes import message, retry_text
 from wallet.web.routing import HtmlRoute
@@ -24,6 +27,15 @@ from wallet.web.templating import render
 router = APIRouter(
     route_class=HtmlRoute, include_in_schema=False, dependencies=[Depends(check_origin)]
 )
+
+SIGNUP_ERRORS = {
+    "name": "Enter a name of up to 80 characters.",
+    "email": "Enter a valid email.",
+    "password": "Use 8 to 128 characters.",
+    "alias": "Use 3 to 30 characters: a to z, 0 to 9, dot or underscore.",
+    "email_taken": "An account with this email already exists.",
+    "alias_taken": "This alias is already in use.",
+}
 
 
 async def _signed_in(request: Request, session: SessionDep) -> bool:
@@ -72,6 +84,47 @@ async def login(
     signed_in = RedirectResponse("/", status_code=303)
     set_session(signed_in, pair.refresh_token, settings)
     return signed_in
+
+
+@router.get("/signup")
+async def signup_page(request: Request, signed_in: SignedInDep) -> Response:
+    if signed_in:
+        return RedirectResponse("/", status_code=303)
+    return render(request, "signup.html", {"form": {}, "errors": {}})
+
+
+@router.post("/signup")
+async def signup(
+    request: Request,
+    session: SessionDep,
+    settings: SettingsDep,
+    clock: ClockDep,
+    name: Annotated[str, Form()] = "",
+    email: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
+    alias: Annotated[str, Form()] = "",
+) -> Response:
+    def refused(status: int, *codes: str) -> Response:
+        context: dict[str, Any] = {
+            "form": {"name": name, "email": email, "alias": alias},
+            "errors": {code: SIGNUP_ERRORS[code] for code in codes},
+        }
+        return render(request, "signup.html", context, status=status)
+
+    try:
+        data = SignupIn(name=name, email=email, password=password, alias=alias.strip() or None)
+        await auth.signup(session, data)
+    except ValidationError as exc:
+        return refused(422, *(str(error["loc"][0]) for error in exc.errors()))
+    except (EmailTaken, AliasTaken) as exc:
+        return refused(exc.status, exc.code)
+    try:
+        pair = await auth.login(session, data.email, password, settings, clock.now())
+    except AppError:  # the account exists; only the shortcut into it failed
+        return RedirectResponse("/login", status_code=303)
+    response = RedirectResponse("/", status_code=303)
+    set_session(response, pair.refresh_token, settings)
+    return response
 
 
 @router.post("/logout")

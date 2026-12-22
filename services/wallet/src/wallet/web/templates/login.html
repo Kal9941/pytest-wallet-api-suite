@@ -5,7 +5,7 @@
 <h1>Welcome back</h1>
 {% if error %}{{ ui.alert(error) }}{% endif %}
 {% if notice %}{{ ui.alert(notice, "notice") }}{% endif %}
-<form class="stack" method="post" action="/login">
+<form class="stack" method="post" action="/login" novalidate>
   {{ ui.field("email", "Email", email or "", "email", autocomplete="username") }}
   {{ ui.field("password", "Password", "", "password", autocomplete="current-password") }}
   <button class="button" data-testid="login-submit">Log in</button>
