@@ -1,6 +1,7 @@
 """Every transfer is assessed; a denial is final, an outage is not, and neither moves money."""
 
 import asyncio
+import logging
 from datetime import datetime, timedelta
 
 import pytest
@@ -54,6 +55,20 @@ async def test_denied_transfer_moves_nothing(
     assert await balance(client, a.token) == 1_000
     assert await balance(client, b.token) == 0
     assert await transfer_rows(owner_engine) == 0
+
+
+async def test_denial_reason_reaches_the_operator_log(
+    client: AsyncClient, antifraud: FakeAntifraud, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The client never sees the rule, so the log is the only place to find it. The shipped
+    image has no logging setup: Python prints only WARNING and above."""
+    a, b = await user(client), await user(client)
+    antifraud.answer = DENIED_NEW_ACCOUNT
+    await transfer(client, a.token, b.email, 400)
+    (record,) = [r for r in caplog.records if "transfer denied" in r.getMessage()]
+    assert record.levelno >= logging.WARNING
+    assert "new_account_high_amount" in record.getMessage()
+    assert a.email not in record.getMessage()
 
 
 async def test_denial_is_replayed(client: AsyncClient, antifraud: FakeAntifraud) -> None:

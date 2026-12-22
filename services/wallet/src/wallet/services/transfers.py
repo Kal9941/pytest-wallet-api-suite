@@ -71,7 +71,9 @@ async def transfer(
     await session.commit()
     assessment = await antifraud.assess(facts)
     if not assessment.approved:
-        logger.info("transfer denied: user=%s reasons=%s", sender_id, ",".join(assessment.reasons))
+        logger.warning(
+            "transfer denied: user=%s reasons=%s", sender_id, ",".join(assessment.reasons)
+        )
         raise TransferDenied
 
     locked = await wallets.lock(session, [sender_wallet.id, receiver_wallet.id])

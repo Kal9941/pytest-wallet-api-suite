@@ -29,6 +29,17 @@ services:
       postgres:
         condition: service_healthy
 
+  # No published port: only the wallet API, inside this network, talks to it.
+  antifraud:
+    build:
+      context: .
+      dockerfile: services/antifraud/Dockerfile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   api:
     build:
       context: .
@@ -43,3 +54,5 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      antifraud:
+        condition: service_healthy
