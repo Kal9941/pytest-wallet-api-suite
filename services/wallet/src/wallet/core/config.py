@@ -1,8 +1,9 @@
 """Application settings, read from the environment (or a local .env file)."""
 
 from functools import lru_cache
+from typing import Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +22,16 @@ class Settings(BaseSettings):
     login_rate_window_seconds: int = 900
     lookup_rate_limit: int = 30
     lookup_rate_window_seconds: int = 60
+    antifraud_url: str
+    antifraud_timeout_seconds: float = 2
+
+    @model_validator(mode="after")
+    def _deadline_inside_the_lease(self) -> Self:
+        if not 0 < self.antifraud_timeout_seconds < self.idempotency_lease_seconds:
+            raise ValueError(
+                "antifraud_timeout_seconds must be above 0 and below idempotency_lease_seconds"
+            )
+        return self
 
 
 @lru_cache

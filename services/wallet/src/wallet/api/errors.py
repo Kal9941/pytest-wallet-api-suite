@@ -21,6 +21,8 @@ class AppError(Exception):
     title = "Internal error"
     detail = "An unexpected error occurred."
     default_headers: ClassVar[dict[str, str]] = {}
+    # False: the request had no outcome, so its Idempotency-Key is released, not answered.
+    stored: ClassVar[bool] = True
 
     def __init__(self, detail: str | None = None, *, headers: dict[str, str] | None = None) -> None:
         if detail is not None:
@@ -95,6 +97,20 @@ class IdempotencyInProgress(AppError):
 class DailyLimitExceeded(AppError):
     status, code, title = 422, "daily_limit_exceeded", "Daily limit exceeded"
     detail = "This transfer would exceed today's transfer limit (São Paulo calendar day)."
+
+
+class TransferDenied(AppError):
+    """The client is not told which rule matched: that would teach how to avoid it."""
+
+    status, code, title = 422, "transfer_denied", "Transfer denied"
+    detail = "This transfer was refused by the security checks."
+
+
+class AntifraudUnavailable(AppError):
+    status, code, title = 503, "antifraud_unavailable", "Security checks unavailable"
+    detail = "The transfer could not be checked and was not made; retry with the same key."
+    default_headers: ClassVar[dict[str, str]] = {"Retry-After": "5"}
+    stored = False
 
 
 class ConcurrentUpdate(AppError):

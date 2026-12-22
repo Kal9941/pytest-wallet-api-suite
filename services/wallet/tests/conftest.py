@@ -94,6 +94,8 @@ def settings(postgres: PostgresContainer) -> Settings:
         database_url=_url("wallet_app", APP_PASSWORD, host, port),
         migrations_database_url=_url(OWNER, OWNER_PASSWORD, host, port),
         jwt_secret="t" * 32,
+        # Never resolves: a test that forgets its fake fails closed.
+        antifraud_url="http://antifraud.invalid",
     )
 
 

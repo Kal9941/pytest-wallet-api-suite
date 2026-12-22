@@ -16,6 +16,7 @@ dependencies = [
     "pyjwt>=2.10",
     "pwdlib[argon2]>=0.2",
     "tzdata>=2024.2",
+    "httpx>=0.28",
 ]
 
 [build-system]
