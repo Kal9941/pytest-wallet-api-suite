@@ -6,8 +6,8 @@
 {% if error %}{{ ui.alert(error) }}{% endif %}
 {% if notice %}{{ ui.alert(notice, "notice") }}{% endif %}
 <form class="stack" method="post" action="/login" novalidate>
-  {{ ui.field("email", "Email", email or "", "email", autocomplete="username") }}
-  {{ ui.field("password", "Password", "", "password", autocomplete="current-password") }}
+  {{ ui.field("email", "Email", email or "", "email", autocomplete="username", testid="login-email") }}
+  {{ ui.field("password", "Password", "", "password", autocomplete="current-password", testid="login-password") }}
   <button class="button" data-testid="login-submit">Log in</button>
 </form>
 <p>New here? <a href="/signup">Create an account</a></p>

@@ -1,5 +1,6 @@
 """What a browser does, in short."""
 
+import re
 from html.parser import HTMLParser
 
 from httpx import AsyncClient, Response
@@ -48,3 +49,12 @@ class _Inputs(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         self._error = None
+
+
+def alert_titles(page: str) -> list[str]:
+    """The alerts the user sees; the hidden network-failure notice does not match."""
+    return re.findall(r'role="alert" tabindex="-1">.*?<strong>(.*?)</strong>', page, re.DOTALL)
+
+
+def cookie_of(web: AsyncClient) -> str:
+    return f"{COOKIE}={web.cookies[COOKIE]}"

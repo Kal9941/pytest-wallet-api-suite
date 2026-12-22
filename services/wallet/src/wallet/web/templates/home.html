@@ -9,7 +9,7 @@
     <div><h1>{{ user.name.split()[0] }}, your balance</h1>{% include "_fragments/balance.html" %}</div>
     <a class="button button-lime" href="/transfer" data-testid="home-transfer">{{ ui.icon("up") }}Transfer</a>
   </section>
-  <section class="card" id="deposit"></section>
+  {% include "_fragments/deposit.html" %}
   {% include "_fragments/activity.html" %}
   <section class="card stack keys" aria-labelledby="keys-title">
     <h2 id="keys-title">Get paid</h2>

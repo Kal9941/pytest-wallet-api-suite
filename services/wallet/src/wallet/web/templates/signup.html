@@ -4,10 +4,10 @@
 {% block form %}
 <h1>Open your wallet</h1>
 <form class="stack" method="post" action="/signup" novalidate>
-  {{ ui.field("name", "Name", form.name or "", error=errors.name, autocomplete="name") }}
-  {{ ui.field("email", "Email", form.email or "", "email", error=errors.email or errors.email_taken, autocomplete="username") }}
-  {{ ui.field("password", "Password", "", "password", hint="8 to 128 characters.", error=errors.password, autocomplete="new-password") }}
-  {{ ui.field("alias", "Alias (optional)", form.alias or "", hint="A short key people can use to pay you.", error=errors.alias or errors.alias_taken) }}
+  {{ ui.field("name", "Name", form.name or "", error=errors.name, autocomplete="name", testid="signup-name") }}
+  {{ ui.field("email", "Email", form.email or "", "email", error=errors.email or errors.email_taken, autocomplete="username", testid="signup-email") }}
+  {{ ui.field("password", "Password", "", "password", hint="8 to 128 characters.", error=errors.password, autocomplete="new-password", testid="signup-password") }}
+  {{ ui.field("alias", "Alias (optional)", form.alias or "", hint="A short key people can use to pay you.", error=errors.alias or errors.alias_taken, testid="signup-alias") }}
   <button class="button" data-testid="signup-submit">Create account</button>
 </form>
 <p>Already registered? <a href="/login">Log in</a></p>
