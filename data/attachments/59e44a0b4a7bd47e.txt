@@ -1,0 +1,4 @@
+WARNING  wallet:antifraud.py:73 antifraud unavailable: ValidationError: 1 validation error for _Answer
+reasons
+  Field required [type=missing, input_value={'decision': 'approved'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
