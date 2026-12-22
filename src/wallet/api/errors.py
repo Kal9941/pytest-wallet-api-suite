@@ -1,6 +1,7 @@
 """RFC 9457 problem details for every error response."""
 
 import logging
+from collections.abc import Mapping
 from typing import Any, ClassVar
 
 from fastapi import FastAPI, Request
@@ -19,11 +20,12 @@ class AppError(Exception):
     code = "internal_error"
     title = "Internal error"
     detail = "An unexpected error occurred."
-    headers: ClassVar[dict[str, str]] = {}
+    default_headers: ClassVar[dict[str, str]] = {}
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, *, headers: dict[str, str] | None = None) -> None:
         if detail is not None:
             self.detail = detail
+        self.headers = {**self.default_headers, **(headers or {})}
         super().__init__(self.detail)
 
 
@@ -62,6 +64,13 @@ class KeyNotFound(AppError):
     detail = "No account uses this key."
 
 
+class TransferNotFound(AppError):
+    """Also the answer for someone else's transfer: a 403 would confirm that the id exists."""
+
+    status, code, title = 404, "transfer_not_found", "Transfer not found"
+    detail = "No transfer with this id is visible to you."
+
+
 class SelfTransfer(AppError):
     status, code, title = 422, "self_transfer", "Self transfer"
     detail = "You cannot transfer to your own key."
@@ -80,7 +89,7 @@ class IdempotencyKeyReused(AppError):
 class IdempotencyInProgress(AppError):
     status, code, title = 409, "idempotency_in_progress", "Request in progress"
     detail = "A request with this Idempotency-Key is still being processed; retry shortly."
-    headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+    default_headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
 
 
 class DailyLimitExceeded(AppError):
@@ -91,7 +100,15 @@ class DailyLimitExceeded(AppError):
 class ConcurrentUpdate(AppError):
     status, code, title = 409, "concurrent_update", "Concurrent update"
     detail = "Another operation changed this wallet at the same time; retry the request."
-    headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+    default_headers: ClassVar[dict[str, str]] = {"Retry-After": "1"}
+
+
+class RateLimited(AppError):
+    status, code, title = 429, "rate_limited", "Too many requests"
+    detail = "Too many attempts; retry later."
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__(headers={"Retry-After": str(retry_after)})
 
 
 class InvalidCursor(AppError):
@@ -119,7 +136,7 @@ def problem(
     code: str,
     title: str,
     detail: str,
-    headers: dict[str, str] | None = None,
+    headers: Mapping[str, str] | None = None,
     **extra: object,
 ) -> JSONResponse:
     return JSONResponse(
@@ -130,7 +147,11 @@ def problem(
     )
 
 
-_HTTP_CODES = {404: ("not_found", "Not found"), 405: ("method_not_allowed", "Method not allowed")}
+_HTTP_CODES = {
+    400: ("bad_request", "Bad request"),
+    404: ("not_found", "Not found"),
+    405: ("method_not_allowed", "Method not allowed"),
+}
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -148,7 +169,8 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         code, title = _HTTP_CODES.get(exc.status_code, ("http_error", "HTTP error"))
-        return problem(exc.status_code, code, title, str(exc.detail))
+        # The headers matter: a 405 must say what is allowed (RFC 9110).
+        return problem(exc.status_code, code, title, str(exc.detail), headers=exc.headers)
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:

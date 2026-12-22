@@ -11,12 +11,18 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wallet.api.errors import DailyLimitExceeded, InsufficientFunds, KeyNotFound, SelfTransfer
+from wallet.api.errors import (
+    DailyLimitExceeded,
+    InsufficientFunds,
+    KeyNotFound,
+    SelfTransfer,
+    TransferNotFound,
+)
 from wallet.core.clock import business_date
 from wallet.core.config import Settings
 from wallet.core.keys import classify_key, mask_email
 from wallet.repositories import transfers, wallets
-from wallet.schemas.transfers import TransferIn, TransferOut
+from wallet.schemas.transfers import ReceiptOut, TransferIn, TransferOut
 from wallet.schemas.wallet import KeyOwnerOut
 from wallet.services.wallet import wallet_of
 
@@ -81,4 +87,22 @@ async def transfer(
         balance_cents=new_balance,
         status="completed",
         created_at=row.created_at,
+    )
+
+
+async def receipt(session: AsyncSession, user_id: UUID, transfer_id: UUID) -> ReceiptOut:
+    wallet = await wallet_of(session, user_id)
+    found = await transfers.get_visible(session, transfer_id, wallet.id)
+    if found is None:
+        raise TransferNotFound
+    row, sender, receiver = found
+    return ReceiptOut(
+        id=row.id,
+        amount_cents=row.amount_cents,
+        description=row.description,
+        status="completed",
+        created_at=row.created_at,
+        direction="sent" if row.from_wallet_id == wallet.id else "received",
+        from_=KeyOwnerOut(name=sender.name, masked_email=mask_email(sender.email)),
+        to=KeyOwnerOut(name=receiver.name, masked_email=mask_email(receiver.email)),
     )

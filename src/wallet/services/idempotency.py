@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import IdempotencyInProgress, IdempotencyKeyReused, Unauthorized
 from wallet.core.config import Settings
+from wallet.db.errors import FOREIGN_KEY_VIOLATION, sqlstate
 from wallet.db.models import IdempotencyKey
 
 
@@ -70,9 +71,11 @@ async def reserve(
             .on_conflict_do_nothing(constraint="idempotency_keys_user_key")
             .returning(IdempotencyKey.id)
         )
-    except IntegrityError as exc:  # the token's user no longer exists (FK violation)
+    except IntegrityError as exc:
         await session.rollback()
-        raise Unauthorized from exc
+        if sqlstate(exc) == FOREIGN_KEY_VIOLATION:  # the token's user no longer exists
+            raise Unauthorized from exc
+        raise
     if record_id is not None:
         await session.commit()
         return Reservation(record_id, lease_id)

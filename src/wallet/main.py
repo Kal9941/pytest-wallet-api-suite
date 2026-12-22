@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from wallet.api import auth, health, keys, statement, transfers, wallet
 from wallet.api.errors import install_error_handlers
+from wallet.api.openapi import default_responses, install_openapi
 from wallet.core.clock import Clock, SystemClock
 from wallet.core.config import Settings, get_settings
 from wallet.db.session import make_engine
@@ -24,12 +25,18 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         yield
         await engine.dispose()
 
-    app = FastAPI(title="Wallet API", version=version("pytest-wallet-api-suite"), lifespan=lifespan)
+    app = FastAPI(
+        title="Wallet API",
+        version=version("pytest-wallet-api-suite"),
+        lifespan=lifespan,
+        responses=default_responses(),
+    )
     app.state.settings = settings
     app.state.clock = clock or SystemClock()
     app.state.engine = engine
     app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
     install_error_handlers(app)
+    install_openapi(app)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(wallet.router)

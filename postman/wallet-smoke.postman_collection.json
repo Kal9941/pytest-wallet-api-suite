@@ -1,0 +1,523 @@
+{
+  "info": {
+    "name": "Wallet API smoke",
+    "description": "Black-box smoke of the shipped Docker image. Run: npx newman@6 run postman/wallet-smoke.postman_collection.json -e postman/local.postman_environment.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// A new run id per run: the smoke can be repeated on the same database.",
+              "pm.collectionVariables.set(\"run\", pm.variables.replaceIn(\"{{$randomUUID}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"reports ok\", () => pm.expect(pm.response.json()).to.eql({ status: \"ok\", database: \"ok\" }));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Sign up Ana",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Ana\", \"email\": \"a-{{run}}@example.com\", \"password\": \"correct horse\"}"
+        }
+      }
+    },
+    {
+      "name": "Sign up Bia",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Bia\", \"email\": \"b-{{run}}@example.com\", \"password\": \"correct horse\"}"
+        }
+      }
+    },
+    {
+      "name": "Sign up Cris",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Cris\", \"email\": \"c-{{run}}@example.com\", \"password\": \"correct horse\"}"
+        }
+      }
+    },
+    {
+      "name": "Log in Ana",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"token_a\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"a-{{run}}@example.com\", \"password\": \"correct horse\"}"
+        }
+      }
+    },
+    {
+      "name": "Log in Bia",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"token_b\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"b-{{run}}@example.com\", \"password\": \"correct horse\"}"
+        }
+      }
+    },
+    {
+      "name": "Log in Cris",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"token_c\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"c-{{run}}@example.com\", \"password\": \"correct horse\"}"
+        }
+      }
+    },
+    {
+      "name": "Deposit",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"is not a replay\", () => pm.response.to.not.have.header(\"Idempotent-Replayed\"));",
+              "pm.collectionVariables.set(\"deposit_body\", pm.response.text());"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{run}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/wallet/deposits",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount_cents\": 10000}"
+        }
+      }
+    },
+    {
+      "name": "Deposit again with the same key",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"is marked as a replay\", () => pm.expect(pm.response.headers.get(\"Idempotent-Replayed\")).to.eql(\"true\"));",
+              "pm.test(\"repeats the first answer\", () => pm.expect(pm.response.text()).to.eql(pm.collectionVariables.get(\"deposit_body\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{run}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/wallet/deposits",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount_cents\": 10000}"
+        }
+      }
+    },
+    {
+      "name": "Ana sends money to Bia",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"transfer_key\", pm.variables.replaceIn(\"{{$randomUUID}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"debits once\", () => pm.expect(pm.response.json().balance_cents).to.eql(7500));",
+              "pm.collectionVariables.set(\"transfer_id\", pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{transfer_key}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"to_key\": \"b-{{run}}@example.com\", \"amount_cents\": 2500, \"description\": \"lunch\"}"
+        }
+      }
+    },
+    {
+      "name": "Receipt as the sender",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"was sent\", () => pm.expect(pm.response.json().direction).to.eql(\"sent\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/transfers/{{transfer_id}}"
+      }
+    },
+    {
+      "name": "Bia's statement",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "const entry = pm.response.json().items[0];",
+              "pm.test(\"shows the incoming transfer\", () => {",
+              "  pm.expect(entry.type).to.eql(\"transfer_in\");",
+              "  pm.expect(entry.amount_cents).to.eql(2500);",
+              "});",
+              "pm.collectionVariables.set(\"received_id\", entry.transfer_id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_b}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/wallet/statement"
+      }
+    },
+    {
+      "name": "Receipt as the receiver",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"is the same transfer, received\", () => {",
+              "  pm.expect(pm.response.json().direction).to.eql(\"received\");",
+              "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"transfer_id\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_b}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/transfers/{{received_id}}"
+      }
+    },
+    {
+      "name": "Receipt as a third user",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"does not confirm that it exists\", () => pm.expect(pm.response.json().code).to.eql(\"transfer_not_found\"));",
+              "pm.test(\"is a problem document\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_c}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/transfers/{{transfer_id}}"
+      }
+    },
+    {
+      "name": "Ana's statement",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"lists both movements, newest first\", () => {",
+              "  pm.expect(pm.response.json().items.map((e) => e.amount_cents)).to.eql([-2500, 10000]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/wallet/statement"
+      }
+    },
+    {
+      "name": "Wrong password until throttled",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"attempt\", Number(pm.collectionVariables.get(\"attempt\")) + 1);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const attempt = Number(pm.collectionVariables.get(\"attempt\"));",
+              "if (attempt <= 5) {",
+              "  pm.test(`attempt ${attempt} answers 401`, () => pm.response.to.have.status(401));",
+              "  pm.execution.setNextRequest(pm.info.requestName);",
+              "} else {",
+              "  pm.test(\"attempt 6 answers 429\", () => pm.response.to.have.status(429));",
+              "  pm.test(\"says when to retry\", () => {",
+              "    pm.expect(Number(pm.response.headers.get(\"Retry-After\"))).to.be.within(1, 900);",
+              "  });",
+              "  pm.collectionVariables.set(\"attempt\", 0);",
+              "  pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"a-{{run}}@example.com\", \"password\": \"wrong horse\"}"
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "attempt",
+      "value": "0"
+    }
+  ]
+}

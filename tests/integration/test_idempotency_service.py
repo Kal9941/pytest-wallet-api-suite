@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from wallet.core.config import Settings
@@ -86,3 +87,20 @@ async def test_a_superseded_lease_cannot_complete_or_release(
     async with sessions() as s:
         assert await complete(s, second, 201, {"fresh": True}) is True
         await s.commit()
+
+
+async def test_only_a_missing_user_becomes_unauthorized(
+    app_engine: AsyncEngine, user_with_wallet: SimpleNamespace, settings: Settings
+) -> None:
+    """Another constraint violation (here NOT NULL, 23502) is a bug, not a deleted user."""
+    sessions = async_sessionmaker(app_engine, expire_on_commit=False)
+    async with sessions() as s:
+        with pytest.raises(IntegrityError):
+            await reserve(
+                s,
+                user_id=user_with_wallet.user_id,
+                key=None,  # type: ignore[arg-type]
+                fingerprint="f",
+                now=NOW,
+                settings=settings,
+            )

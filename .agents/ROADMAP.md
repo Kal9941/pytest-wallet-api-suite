@@ -3,9 +3,9 @@
 > **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **137 tests** — unit 22 · integration 16 · API 98 · property 1 (217 executions; branch coverage 97.88%; same source as `PROJECT_CONTEXT.md` §1).
-- Version: **v0.2.1** tagged 2026-12-21 (PR #6, v0.2 review minors) · v0.2.0 tagged 2026-12-21 (PR #4); Allure report live on GitHub Pages.
-- **Resume here:** P1-03 v0.3 Robust API — design doc first, then its plan.
+- **181 tests** — unit 26 · integration 21 · API 131 · property 1 · fuzz 2 (268 executions; branch coverage 98.73%; same source as `PROJECT_CONTEXT.md` §1).
+- Version: **v0.3.0** (2026-12-21, v0.3 Robust API; tagged when its release PR merges) · v0.2.1 and v0.2.0 tagged 2026-12-21; Allure report live on GitHub Pages.
+- **Resume here:** P1-04 v0.4 Microservices — design doc first (brainstorming), then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -15,11 +15,10 @@
 
 | ID | Item | Summary | Detail |
 |---|---|---|---|
-| P2-01 | v0.2.1 review minors | 5 deferred findings of the v0.2.1 review: narrow the reservation IntegrityError, byte test on the transfer replay, pre-0003 rows, OpenAPI Problem schema/Retry-After/401, shared OpenAPI dicts | §5 P2-01 |
-| P1-03 | v0.3 Robust API | design approved 2026-12-21; next session: plan + execute (receipt + BOLA, rate limits, Schemathesis, Newman; P2-01 first) | §5 P1-03 |
 | P1-04 | v0.4 Microservices | antifraud service, Pact consumer/provider in CI, fail-closed on antifraud timeout | §5 P1-04 |
 | P1-05 | v0.5 UI | Jinja2 + HTMX screens; Playwright for Python on 3 browsers, axe-core, visual snapshots | §5 P1-05 |
 | P1-06 | v0.6 Performance | Locust with a p95 gate; final test strategy; real bug reports as Issues | §5 P1-06 |
+| P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, replay header on refusals, unknown query parameters | §5 P2-02 |
 | P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
 
 ---
@@ -48,10 +47,6 @@
 
 ### 🟡 P1 — Pending rules and features
 
-#### P1-03 · v0.3 Robust API
-- **Status:** design approved 2026-12-21 → `docs/superpowers/specs/2026-12-21-v0.3-robust-api-design.md`. **Next session:** write the implementation plan (writing-plans), then execute; P2-01 is its first task. Decided: receipt `GET /v1/transfers/{id}` (404 for others), statement gains `transfer_id`, Postgres rate limits on login/key lookup (transfers consume the lookup bucket), Schemathesis in pytest (stateful, inside the coverage gate), Newman on compose.
-- Schemathesis against the OpenAPI schema in CI; errors as RFC 9457 problem details; authorization tests (no access to another user's wallet or statement); Postman collection run by Newman as smoke.
-
 #### P1-04 · v0.4 Microservices
 - Antifraud FastAPI service consulted before each transfer; Pact consumer tests (wallet) and provider verification (antifraud) in CI; antifraud timeout/outage → transfer refused (fail closed), never approved blindly.
 
@@ -66,10 +61,9 @@
 
 ### 🟢 P2 — Continuous improvements
 
-#### P2-01 · v0.2.1 review minors
-- `services/idempotency.py` reserve: `except IntegrityError` turns any future CHECK/unique violation into 401 — narrow to the FK sqlstate `23503` and re-raise the rest.
-- No byte-identity assertion on the transfer 201 replay (`r2.content == r1.content` in `test_transfer_replay_moves_money_once`); the deposit one passed even with JSONB.
-- Rows stored before migration 0003 replay with JSONB key order for up to 24 h after deploy (same JSON, not same bytes) — note it in the 0003 docstring/release notes.
-- OpenAPI: `application/problem+json` content has no schema, `Retry-After` is not a declared header on 409, 401 is not listed on the money routes (Schemathesis in v0.3 will accept any body there).
-- `_PROBLEM` / `_REPLAYED_HEADER` dicts are shared by reference in the generated OpenAPI schema.
+#### P2-02 · v0.3 review minors
+- `POST /v1/auth/signup` answers 409 `email_taken` without limit: emails can be enumerated. Options: limit per IP address, or an email-confirmation flow (operator decision).
+- The fuzz never gets a success answer from login, refresh, logout and key lookup, and the stateful run does not generate deposits (only the setup makes them): feed real keys/credentials to positive cases, link the deposit.
+- `Idempotent-Replayed` is sent on replayed 404/422 refusals, but OpenAPI declares it only on 201.
+- Unknown query parameters are ignored (`?limt=5` returns the default page): rejecting them with 422 is a breaking change (operator decision).
 

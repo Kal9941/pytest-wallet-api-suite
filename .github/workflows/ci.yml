@@ -58,7 +58,7 @@ jobs:
           path: reports/junit.xml
 
   docker:
-    name: Docker image + compose smoke
+    name: Docker image + Newman smoke
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,6 +71,18 @@ jobs:
           done
           docker compose logs
           exit 1
+      - name: Newman smoke (black box)
+        run: >-
+          npx --yes newman@6 run postman/wallet-smoke.postman_collection.json
+          -e postman/local.postman_environment.json
+          --reporters cli,junit --reporter-junit-export reports/newman.xml
+      - if: failure()
+        run: docker compose logs api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newman
+          path: reports/newman.xml
       - if: always()
         run: docker compose down -v
 

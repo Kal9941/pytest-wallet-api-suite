@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     daily_transfer_limit_cents: int = 500_000
     idempotency_lease_seconds: int = 30
     idempotency_ttl_hours: int = 24
+    login_rate_limit: int = 5
+    login_rate_window_seconds: int = 900
+    lookup_rate_limit: int = 30
+    lookup_rate_window_seconds: int = 60
 
 
 @lru_cache

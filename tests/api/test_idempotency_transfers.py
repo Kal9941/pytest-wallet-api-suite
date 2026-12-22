@@ -21,6 +21,7 @@ async def test_transfer_replay_moves_money_once(client: AsyncClient) -> None:
     r2 = await transfer(client, a.token, b.email, 300, key="transfer-key-1")
     assert (r1.status_code, r2.status_code) == (201, 201)
     assert r2.json() == r1.json()
+    assert r2.content == r1.content
     assert REPLAYED not in r1.headers
     assert r2.headers[REPLAYED] == "true"
     assert await balance(client, a.token) == 700

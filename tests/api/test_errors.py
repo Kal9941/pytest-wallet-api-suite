@@ -32,6 +32,16 @@ async def test_wrong_method_is_problem_details(client: AsyncClient) -> None:
     r = await client.get("/v1/auth/signup")
     assert r.status_code == 405
     assert r.headers["content-type"].startswith(PROBLEM)
+    assert r.headers["allow"] == "POST"
+
+
+async def test_malformed_body_is_problem_details(client: AsyncClient) -> None:
+    r = await client.post(
+        "/v1/auth/login", content=b'{"email": "\xff"}', headers={"content-type": "application/json"}
+    )
+    assert r.status_code == 400
+    assert r.headers["content-type"].startswith(PROBLEM)
+    assert r.json()["code"] == "bad_request"
 
 
 async def test_unexpected_errors_are_problem_details(settings: Settings) -> None:

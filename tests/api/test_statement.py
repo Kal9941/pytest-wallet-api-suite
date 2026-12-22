@@ -146,3 +146,13 @@ async def test_statement_rejects_overlong_cursor_as_invalid_cursor(client: Async
     )
     assert r.status_code == 422
     assert r.json()["code"] == "invalid_cursor"
+
+
+async def test_entries_carry_the_transfer_id(client: AsyncClient) -> None:
+    a, b = await user(client), await user(client)
+    await deposit(client, a.token, 1_000)
+    sent = (await transfer(client, a.token, b.email, 300)).json()
+    outgoing, deposited = (await _page(client, a.token))["items"]
+    (incoming,) = (await _page(client, b.token))["items"]
+    assert outgoing["transfer_id"] == incoming["transfer_id"] == sent["id"]
+    assert deposited["transfer_id"] is None

@@ -3,10 +3,11 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
-from wallet.db.models import Transfer
+from wallet.db.models import Transfer, User, Wallet
 
 
 async def day_total(session: AsyncSession, from_wallet_id: UUID, day: date) -> int:
@@ -42,3 +43,28 @@ async def add_transfer(
     await session.flush()
     await session.refresh(row)
     return row
+
+
+async def get_visible(
+    session: AsyncSession, transfer_id: UUID, wallet_id: UUID
+) -> tuple[Transfer, User, User] | None:
+    """The transfer with its sender and receiver, only if this wallet is one of the two.
+
+    Ownership is part of the query, so a stranger's id and a missing id take the same path.
+    """
+    from_wallet, to_wallet = aliased(Wallet), aliased(Wallet)
+    sender, receiver = aliased(User), aliased(User)
+    row = (
+        await session.execute(
+            select(Transfer, sender, receiver)
+            .join(from_wallet, from_wallet.id == Transfer.from_wallet_id)
+            .join(sender, sender.id == from_wallet.user_id)
+            .join(to_wallet, to_wallet.id == Transfer.to_wallet_id)
+            .join(receiver, receiver.id == to_wallet.user_id)
+            .where(
+                Transfer.id == transfer_id,
+                or_(Transfer.from_wallet_id == wallet_id, Transfer.to_wallet_id == wallet_id),
+            )
+        )
+    ).one_or_none()
+    return None if row is None else (row[0], row[1], row[2])

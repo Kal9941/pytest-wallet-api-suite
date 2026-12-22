@@ -1,15 +1,17 @@
-"""Transfer route."""
+"""Transfer routes."""
 
 from datetime import datetime
+from uuid import UUID
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wallet.api.deps import SettingsDep, UserIdDep
+from wallet.api.deps import ClockDep, SessionDep, SettingsDep, UserIdDep
 from wallet.api.idempotency import TRANSFER_RESPONSES, IdempotencyKeyDep, run_idempotent
-from wallet.schemas.transfers import TransferIn, TransferOut
-from wallet.services import transfers
+from wallet.api.openapi import problem_response, unauthorized
+from wallet.schemas.transfers import ReceiptOut, TransferIn, TransferOut
+from wallet.services import rate_limit, transfers
 
 router = APIRouter(prefix="/v1/transfers")
 
@@ -26,7 +28,18 @@ async def create_transfer(
     user_id: UserIdDep,
     key: IdempotencyKeyDep,
     settings: SettingsDep,
+    clock: ClockDep,
 ) -> JSONResponse:
+    # Resolving to_key reveals who has an account, so it costs a key lookup. Counted before
+    # the idempotency reservation (a 429 is never stored), in a session closed before it.
+    async with request.app.state.sessionmaker() as s:
+        await rate_limit.enforce(
+            s,
+            rate_limit.lookup_bucket(user_id),
+            rate_limit.lookup_policy(settings),
+            clock.now(),
+        )
+
     async def operation(session: AsyncSession, now: datetime) -> TransferOut:
         return await transfers.transfer(session, user_id, body, now=now, settings=settings)
 
@@ -38,3 +51,17 @@ async def create_transfer(
         status_code=status.HTTP_201_CREATED,
         operation=operation,
     )
+
+
+@router.get(
+    "/{transfer_id}",
+    operation_id="get_transfer",
+    responses={
+        **unauthorized(),
+        404: problem_response(
+            "`transfer_not_found`: it does not exist, or you are not one of its parties."
+        ),
+    },
+)
+async def get_transfer(transfer_id: UUID, user_id: UserIdDep, session: SessionDep) -> ReceiptOut:
+    return await transfers.receipt(session, user_id, transfer_id)

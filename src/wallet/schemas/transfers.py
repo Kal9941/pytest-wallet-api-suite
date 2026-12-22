@@ -24,3 +24,14 @@ class TransferOut(BaseModel):
     balance_cents: int
     status: Literal["completed"]
     created_at: datetime
+
+
+class ReceiptOut(BaseModel):
+    id: UUID
+    amount_cents: int
+    description: str | None
+    status: Literal["completed"]
+    created_at: datetime
+    direction: Literal["sent", "received"]
+    from_: KeyOwnerOut = Field(serialization_alias="from")
+    to: KeyOwnerOut

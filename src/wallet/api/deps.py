@@ -3,7 +3,8 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Request, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import Unauthorized
@@ -11,6 +12,9 @@ from wallet.core.clock import Clock
 from wallet.core.config import Settings
 from wallet.core.security import InvalidTokenError, decode_access_token
 from wallet.db.session import get_session
+
+# auto_error=False: a missing or non-Bearer header is answered by our own problem details.
+_bearer = HTTPBearer(auto_error=False, description="Access token from /v1/auth/login.")
 
 
 def app_settings(request: Request) -> Settings:
@@ -25,13 +29,13 @@ def app_clock(request: Request) -> Clock:
 
 async def current_user_id(
     settings: Annotated[Settings, Depends(app_settings)],
-    authorization: Annotated[str | None, Header()] = None,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(_bearer)],
 ) -> UUID:
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():  # RFC 7235: scheme is case-insensitive
+    token = credentials.credentials.strip() if credentials else ""
+    if not token:
         raise Unauthorized
     try:
-        return decode_access_token(token.strip(), settings)
+        return decode_access_token(token, settings)
     except InvalidTokenError as exc:
         raise Unauthorized from exc
 

@@ -23,7 +23,16 @@ from wallet.api.errors import (
     IdempotencyInProgress,
     problem_body,
 )
+from wallet.api.openapi import (
+    Responses,
+    bad_request,
+    problem_response,
+    rate_limited,
+    receipt_link,
+    unauthorized,
+)
 from wallet.core.config import Settings
+from wallet.db.errors import sqlstate
 from wallet.services import idempotency
 from wallet.services.idempotency import Replay
 
@@ -33,42 +42,49 @@ IdempotencyKeyDep = Annotated[
 
 logger = logging.getLogger("wallet")
 
-_PROBLEM: dict[str, Any] = {PROBLEM_MEDIA_TYPE: {}}
-_REPLAYED_HEADER = {
-    "Idempotent-Replayed": {
-        "description": "`true` when this is the stored answer of an earlier request "
-        "with the same key.",
-        "schema": {"type": "string", "enum": ["true"]},
+
+def _created() -> dict[str, Any]:
+    return {
+        "headers": {
+            "Idempotent-Replayed": {
+                "description": "`true` when this is the stored answer of an earlier request "
+                "with the same key.",
+                "schema": {"type": "string", "enum": ["true"]},
+            }
+        }
     }
-}
+
 
 # OpenAPI metadata for the idempotent money routes (RFC 9457 bodies, stable `code`s).
-IDEMPOTENT_RESPONSES: dict[int | str, dict[str, Any]] = {
-    201: {"headers": _REPLAYED_HEADER},
-    409: {
-        "description": "`idempotency_in_progress`: a request with this key is still running "
+IDEMPOTENT_RESPONSES: Responses = {
+    201: _created(),
+    **bad_request(),
+    **unauthorized(),
+    409: problem_response(
+        "`idempotency_in_progress`: a request with this key is still running "
         "(retry after `Retry-After`).",
-        "content": _PROBLEM,
-    },
-    422: {
-        "description": "`validation_error` (body or `Idempotency-Key` header), or "
-        "`idempotency_key_reused` (same key, different request).",
-        "content": _PROBLEM,
-    },
+        retry_after=True,
+    ),
+    422: problem_response(
+        "`validation_error` (body or `Idempotency-Key` header), or "
+        "`idempotency_key_reused` (same key, different request)."
+    ),
 }
-TRANSFER_RESPONSES: dict[int | str, dict[str, Any]] = {
-    **IDEMPOTENT_RESPONSES,
-    404: {"description": "`key_not_found`: no account uses this key.", "content": _PROBLEM},
-    409: {
-        "description": "`idempotency_in_progress` (same key still running) or "
+TRANSFER_RESPONSES: Responses = {
+    201: {**_created(), "links": receipt_link("$response.body#/id")},
+    **bad_request(),
+    **unauthorized(),
+    404: problem_response("`key_not_found`: no account uses this key."),
+    409: problem_response(
+        "`idempotency_in_progress` (same key still running) or "
         "`concurrent_update` (retry after `Retry-After`).",
-        "content": _PROBLEM,
-    },
-    422: {
-        "description": "`validation_error`, `idempotency_key_reused`, `self_transfer`, "
-        "`insufficient_funds` or `daily_limit_exceeded` (R$ 5.000 per São Paulo day).",
-        "content": _PROBLEM,
-    },
+        retry_after=True,
+    ),
+    422: problem_response(
+        "`validation_error`, `idempotency_key_reused`, `self_transfer`, "
+        "`insufficient_funds` or `daily_limit_exceeded` (R$ 5.000 per São Paulo day)."
+    ),
+    **rate_limited("30 key lookups per minute, transfers included; never stored or replayed."),
 }
 
 Operation = Callable[[AsyncSession, datetime], Awaitable[BaseModel]]
@@ -77,12 +93,7 @@ RETRYABLE_SQLSTATES = {"40P01", "40001"}  # deadlock detected, serialization fai
 
 
 def is_retryable_db_error(exc: BaseException) -> bool:
-    if not isinstance(exc, DBAPIError):
-        return False
-    orig = exc.orig
-    cause = getattr(orig, "__cause__", None)
-    state = getattr(orig, "sqlstate", None) or getattr(cause, "sqlstate", None)
-    return state in RETRYABLE_SQLSTATES
+    return isinstance(exc, DBAPIError) and sqlstate(exc) in RETRYABLE_SQLSTATES
 
 
 async def run_idempotent(
