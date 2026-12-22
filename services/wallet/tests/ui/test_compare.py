@@ -9,7 +9,7 @@ from PIL import Image
 
 from tests.ui.visual import compare
 
-pytestmark = pytest.mark.ui
+pytestmark = [pytest.mark.ui, pytest.mark.visual]
 
 
 @pytest.fixture(autouse=True)

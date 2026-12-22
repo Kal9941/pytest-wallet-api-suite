@@ -70,7 +70,7 @@ Operational discipline checklist, valid for **every** turn.
 |---|---|
 | Implementing a feature or a fix | `[R-TDD]`: a fix carries a test **seen failing** before it; a feature has tests for its acceptance criteria and one error path; an authorization change also tests the **denied** path. Run the tests that cover the touched code, not only the new one |
 | Writing or changing error handling | `[R-ERRPATH]`: never swallow an error or return a default, mock or placeholder in its place unless the contract says so; a changed handler has a test of its error path |
-| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% per service (mypy and pytest run in each `services/<name>`; wallet first, it writes the pact file) and the docs lint green **on the final diff**, reported as `[R-RESULT]`; CI runs the same commands; a red gate is reported, never hidden |
+| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% per service (mypy and pytest run in each `services/<name>`; wallet first, it writes the pact file), the browser suites when a page, its CSS or a route it uses changed (§1.3) and the docs lint green **on the final diff**, reported as `[R-RESULT]`; CI runs the same commands; a red gate is reported, never hidden |
 | Changing a contract others consume (API, schema, event, public interface, automation id) | `[R-CONTRACT]`: record it in `PROJECT_CONTEXT.md` and notify the consumers (their queue, `[R-QUEUE]`) in the same turn; a breaking change only with the operator's approval |
 | Touching auth, data access, config or secrets | `[R-SEC]`: no secret or key in the repository (git-ignored files only); the client is untrusted, validate at the boundary |
 | Validating a flow against data | `[R-REALENV]`: the real development environment, never a mock or assumption; a mock only when the environment is confirmed unreachable |
@@ -108,6 +108,7 @@ Operational discipline checklist, valid for **every** turn.
 
 ### 1.3 Execution `[R-RUN]`
 - `uv run --directory services/<name> pytest <path>::<test>` for one test (Testcontainers starts Postgres; Docker must be running); full suite only on the operator's request or as the final `[R-GATES]` run before declaring done. `docker compose up -d` runs the app stack for manual and UI checks.
+- Browser suites run in their own process, never with the rest: `uv run --directory services/wallet pytest tests/ui -m "not visual" --browser chromium` (repeat with `firefox` and `webkit`) and `… -m visual --browser chromium --browser-image`. `--update-baselines` writes the pictures: look at each one, and show changed baselines to the operator before the commit.
 - Never edit the operator's configuration files (`.env`, `docker-compose.override.yml`); pass flags on the command line.
 
 ### 1.4 Multi-session `[R-MULTI]`
@@ -155,7 +156,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ## 3. Writing standards
 
 ### 3.1 Structure `[R-POM]`
-- `services/wallet/src/wallet/` (FastAPI: routers → services → repositories, `clients/` for other services), `services/antifraud/src/antifraud/`; neither imports the other. Wallet `tests/` by layer (`unit/`, `integration/`, `api/`, `contract/`, `property/`, `fuzz/`; `ui/` in v0.5), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
+- `services/wallet/src/wallet/` (FastAPI: routers → services → repositories, `clients/` for other services), `services/antifraud/src/antifraud/`; neither imports the other. Wallet `tests/` by layer (`unit/`, `integration/`, `api/`, `contract/`, `property/`, `fuzz/`, `web/` for the HTML routes, `ui/` for browsers), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
 
 ---
 
