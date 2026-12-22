@@ -4,8 +4,8 @@
 
 ## 1. Status
 - **181 tests** — unit 26 · integration 21 · API 131 · property 1 · fuzz 2 (268 executions; branch coverage 98.73%; same source as `PROJECT_CONTEXT.md` §1).
-- Version: **v0.3.0** (2026-12-21, v0.3 Robust API; tagged when its release PR merges) · v0.2.1 and v0.2.0 tagged 2026-12-21; Allure report live on GitHub Pages.
-- **Resume here:** P1-04 v0.4 Microservices — design doc first (brainstorming), then its plan.
+- Version: **v0.3.0** tagged 2026-12-21 (PR #9, v0.3 Robust API) · v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
+- **Resume here:** P1-04 v0.4 Microservices — design doc first (brainstorming), then its plan. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -18,8 +18,8 @@
 | P1-04 | v0.4 Microservices | antifraud service, Pact consumer/provider in CI, fail-closed on antifraud timeout | §5 P1-04 |
 | P1-05 | v0.5 UI | Jinja2 + HTMX screens; Playwright for Python on 3 browsers, axe-core, visual snapshots | §5 P1-05 |
 | P1-06 | v0.6 Performance | Locust with a p95 gate; final test strategy; real bug reports as Issues | §5 P1-06 |
-| P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, replay header on refusals, unknown query parameters | §5 P2-02 |
 | P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
+| P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, replay header on refusals, unknown query parameters | §5 P2-02 |
 
 ---
 

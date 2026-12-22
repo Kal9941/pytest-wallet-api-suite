@@ -153,7 +153,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ## 3. Writing standards
 
 ### 3.1 Structure `[R-POM]`
-- `src/wallet/` (FastAPI: routers → services → repositories), `tests/` by layer (`unit/`, `integration/`, `api/`; `contract/` in v0.4, `ui/` in v0.5), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
+- `src/wallet/` (FastAPI: routers → services → repositories), `tests/` by layer (`unit/`, `integration/`, `api/`, `property/`, `fuzz/`; `contract/` in v0.4, `ui/` in v0.5), shared fixtures in `conftest.py`, data builders in `tests/factories.py`; money always as integer cents.
 
 ---
 
@@ -186,32 +186,46 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 
 
 ### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)
-- (no lessons recorded yet — 1 line per lesson: symptom → cause → rule, date, issue/PR)
+- A fuzz run green on the first try proves nothing: count answers per operation and status, undeclare one status and watch it fail, then run `HYPOTHESIS_PROFILE=dev` once (random inputs found what the derandomized `ci` profile did not). 2026-12-21, PR #9.
+- Slow suite → run `tests/unit tests/integration`, two halves of `tests/api`, `tests/property`, `tests/fuzz` as parallel processes (each starts its own container), one `COVERAGE_FILE` per part, then `coverage combine` + `coverage report --fail-under=90`. 2026-12-21, PR #9.
+- The checkout may change branch under you (another session, 2026-12-21): before a tag or release compare `HEAD` with the merge commit, and tag by SHA.
 
 ### 1.7 Inspection tools `[R-TOOLS]`
 | Tool | Use |
 |---|---|
 | `docker compose logs api` · FastAPI `/docs` (OpenAPI) · `pytest -ra -x --lf` | |
+| `npx newman@6 run postman/wallet-smoke.postman_collection.json -e postman/local.postman_environment.json` | black-box smoke of the running compose stack; repeatable on the same database |
+| `uv run pytest tests/fuzz --durations=5` | Schemathesis against the OpenAPI schema; the failure prints a `curl` to reproduce |
 
 ### 2.3 Failure signatures (Grep the log/error)
 | Symptom | Probable cause |
 |---|---|
-| (no signatures recorded yet) | |
+| Hypothesis `FlakyStrategyDefinition` in the stateful fuzz | state shared between scenarios; create new users in `setup` |
+| Schemathesis `ignored_auth` on a route that does check the token | token injected in `before_call`, so it passes for a generated one; return it from `get_call_kwargs` |
+| Schemathesis "Undocumented status code" | the route lacks that status in `responses=` (`api/openapi.py` builders), or the answer itself is the bug |
+| 400 `bad_request` instead of 422 on a JSON body | the body is not valid UTF-8 or cannot be decoded; malformed but decodable JSON is 422 |
+| `ruff format --check` red with no Python file changed | ruff also formats Python blocks inside Markdown (plans, docs): run `uv run ruff format` |
 
 
 <!-- DEV -->
 ### 3.7 Architecture and implementation lessons `[R-ARCH]`
 | Layer / topic | Rule | Why |
 |---|---|---|
-| (no lessons recorded yet) | | |
+| OpenAPI errors | build them with `problem_response()`; never `responses={…: {"model": …}}` | `model` documents `application/json`, the app sends `application/problem+json` |
+| OpenAPI schema | dicts reused in `responses=` are shared by reference; `install_openapi` ends with a JSON round trip | an edit to one route's response changed the others |
+| Authenticated route | call `wallet_of`/`profile` (or another check that the user exists) before answering | a valid token outlives its deleted user by up to 15 min (key lookup leaked names, PR #9) |
+| Object by id | put ownership in the SQL `WHERE`, answer the same 404 for "not yours" and "missing" | a 403 or a second code path confirms that the id exists |
+| Rate limit | `rate_limit.enforce` in its own committed statement, before the guarded work and before `run_idempotent` | a rollback would forget the hit; a stored 429 would be replayed |
+| `IntegrityError` | branch on `db.errors.sqlstate`, re-raise the rest | a blanket `except` turned every constraint violation into 401 |
+| Fuzz setup | mint tokens with `create_access_token`; one shared receiver | Argon2 was 69 of the 81 s of the run |
 <!-- /DEV -->
 
 ## 4. System heuristics `[R-UI]`
 ### 4.1 Wallet API
-- (no heuristics recorded yet)
+- Limits, receipt visibility and contracts: `PROJECT_CONTEXT.md` §6–§8. By-design gaps (signup reveals emails, parallel logins may answer 429): `docs/test-strategy.md` §7.
 
 ## 5. Reports, runner and diagnostics `[R-ERR]`
-- Planned: JUnit XML + pytest HTML report uploaded by CI; API logs attached on failure.
+- CI artifacts: `junit` (pytest), `allure-results`, `newman` (JUnit); a failed Docker job prints `docker compose logs api`. Allure with history on GitHub Pages, published from `main` only.
 
 ---
 
