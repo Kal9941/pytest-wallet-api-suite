@@ -175,6 +175,8 @@ input, button { font: inherit; color: inherit; }
 @media (max-width: 600px) {
   /* The review rises from the bottom edge, near the thumb. */
   .review { width: 100%; max-width: none; margin: auto 0 0; border-radius: 32px 32px 0 0; }
+  .topbar nav { order: 1; width: 100%; }
+  .topbar nav a { flex: 1; justify-content: center; }
 }
 @media (max-width: 800px) {
   .bento { grid-template-columns: minmax(0, 1fr); }

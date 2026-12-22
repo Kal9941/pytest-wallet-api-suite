@@ -22,6 +22,11 @@ dev = [
     "hypothesis>=6.120",
     "schemathesis>=4.36,<5",
     "pact-python==4.3.0",
+    "playwright==1.66.1",
+    "pytest-playwright==0.10.0",
+    "axe-playwright-python==0.1.10",
+    "pixelmatch==0.4.0",
+    "pillow>=11",
 ]
 
 [tool.uv]
@@ -47,5 +52,5 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["testcontainers.*", "asyncpg.*", "allure.*"]
+module = ["testcontainers.*", "asyncpg.*", "allure.*", "axe_playwright_python.*", "pixelmatch.*"]
 ignore_missing_imports = true
