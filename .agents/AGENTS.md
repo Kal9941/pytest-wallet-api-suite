@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · pytest-wallet-api-suite
 
-> **Updated:** 2026-12-22 · **ACF template:** v2.7.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-22 · **ACF template:** v2.8.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · system, contracts and inventory → `PROJECT_CONTEXT.md` · status and backlog → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **Purpose:** the wallet and antifraud services and their test suites live in this one repo; tests are the product being shown, so `[R-TDD]` applies to every change.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
@@ -182,7 +182,10 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 
 ### 6.3 `pre-commit` (cold: read by the skill itself)
 - Environment flags required at commit time: none.
-- Branch/PR policy: a branch + PR per backlog item; push, watch CI and merge automatically when every job is green (operator, 2026-12-21; red → fix, never merge); tag `vX.Y.0` after the release PR merges.
+- **Branches:** the main branch is `main` and changes only through a pull request. A large feature (several items or sessions) gets one feature branch that collects the work; everything else is a short branch and its PR at once. Names: `<type>/<short-name>`.
+- **Merge policy:** `auto-on-green` (operator, 2026-12-22): the agent merges when CI is green; a PR with no CI check waits for the operator.
+- **Merge:** squash, with the PR title as the commit title, and the branch is deleted. Never merge a red PR, one in conflict or one with a pending review or question.
+- Release: tag `vX.Y.0` after the release PR merges.
 - Message: Conventional Commits, English, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …"); single quotes inside the message.
 - Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `services/*/tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
 
@@ -250,6 +253,6 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - **Tone:** facts over adjectives. Never "production-grade", "enterprise-grade", "state-of-the-art", "world-class", "comprehensive", "zero <x>", "self-healing", "ROI".
 - **Test Distribution:** one row per spec/feature with its count; the **Total** row equals `PROJECT_CONTEXT.md` §1. The test-by-test inventory stays in `PROJECT_CONTEXT.md`, not in the README.
 - **AI Agent Governance:** one paragraph + the 4-file table (`AGENTS.md`, `PROJECT_CONTEXT.md`, `ROADMAP.md`, `LOGS.md`) + the skills and the docs lint command.
-- **Author:** the same block, character for character, in every repository of the owner: `**Klismam Monteiro** — QA Automation Engineer` + LinkedIn, GitHub and Email bullets (copy from `playwright-e2e-portfolio/README.md` § Author). Then one license line that matches the `LICENSE` file (or states that no license is granted).
+- **Author:** the same block, character for character, in every repository of the owner: `**Klismam Monteiro** — QA Automation Engineer` + LinkedIn, GitHub and Email bullets (copy from `playwright-e2e-suite/README.md` § Author). Then one license line that matches the `LICENSE` file (or states that no license is granted).
 - **Privacy:** no company, client or product name of a real system, no real URL, host, credential or personal data, no screenshot with real data.
 - **Sync (`[R-SYNC]`):** a count change updates the summary line, the Executive Summary and the Test Distribution total in the same turn; the turn summary names any other repository that repeats the number (portfolio index, profile README), never edited from here. Tool version bump → badge. CI change → CI/CD section and badge.
