@@ -11,7 +11,7 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
-- 2026-12-21 · P1-03 v0.3 Robust API · branch feat/v0.3-robust-api + release PR · 180 tests / 267 executions, branch coverage 98.73%; receipt with BOLA matrix, PostgreSQL rate limits, Schemathesis (stateless + stateful), Newman 33 assertions on compose
+- 2026-12-21 · P1-03 v0.3 Robust API · branch feat/v0.3-robust-api + release PR · 181 tests / 268 executions, branch coverage 98.73%; receipt with BOLA matrix, PostgreSQL rate limits, Schemathesis (stateless + stateful), Newman 33 assertions on compose
   contract gaps closed: undocumented 400 on a non-UTF-8 body (Schemathesis spike), dropped `Allow` on 405 (code reading); fuzz finding kept by design: unknown query parameters are ignored (narrow skip in the strategy).
 - 2026-12-21 · P2-01 v0.2.1 review minors, second round · same branch, commits fix: map only a missing user / feat(api): declare every error · FK-only 401, transfer replay byte check, Problem schema, no shared OpenAPI dicts.
 - 2026-12-21 · v0.2.1 review minors · branch fix/v0.2.1-minors + release PR · 137 tests / 217 executions, coverage 97.88%; true refusal when storing fails, 401 for deleted users, byte-identical replays (0003),

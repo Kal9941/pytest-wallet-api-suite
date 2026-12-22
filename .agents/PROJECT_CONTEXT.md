@@ -23,10 +23,10 @@ Wallet & transfers API (FastAPI + PostgreSQL 17) and its test-first pytest suite
 |---|---|---|---|
 | `tests/unit` | 26 | pure rules, codec, JWT, Argon2id, rate-limit windows | no DB |
 | `tests/integration` | 21 | constraints, grants, migrations, ledger invariant, atomic rate-limit counter | Testcontainers |
-| `tests/api` | 130 | every route over HTTP, BOLA, limits, OpenAPI contract | Testcontainers |
+| `tests/api` | 131 | every route over HTTP, BOLA, limits, OpenAPI contract | Testcontainers |
 | `tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
 | `tests/fuzz` | 2 | Schemathesis: every operation, and workflows over the OpenAPI links | Testcontainers, own app instance |
-| **Total** | **180** | 267 executions (parametrized; each fuzz test counts once) | branch coverage 98.73% |
+| **Total** | **181** | 268 executions (parametrized; each fuzz test counts once) | branch coverage 98.73% |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -117,7 +117,7 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 | `tests/api/test_health.py` | api | 2 | health | v0.1 |
 | `tests/api/test_idempotency_deposits.py` | api | 12 | idempotency_deposits | v0.2 |
 | `tests/api/test_idempotency_transfers.py` | api | 7 | idempotency_transfers | v0.2 |
-| `tests/api/test_keys.py` | api | 5 | keys | v0.1 |
+| `tests/api/test_keys.py` | api | 6 | keys | v0.1 |
 | `tests/api/test_login.py` | api | 3 | login | v0.1 |
 | `tests/api/test_me.py` | api | 6 | me | v0.1 |
 | `tests/api/test_openapi.py` | api | 12 | openapi | v0.1 |
@@ -221,11 +221,12 @@ docs/              # test-strategy.md · superpowers/ (specs, plans)
 ### 10.9 `tests/api/test_keys.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:14 | `test_lookup_resolves_email_and_alias_variants` |
-| 2 | L:22 | `test_lookup_returns_no_id_or_balance` |
-| 3 | L:31 | `test_lookup_unknown_key_is_404` |
-| 4 | L:38 | `test_lookup_requires_auth` |
-| 5 | L:43 | `test_lookup_rejects_nul_characters` |
+| 1 | L:16 | `test_lookup_resolves_email_and_alias_variants` |
+| 2 | L:24 | `test_lookup_returns_no_id_or_balance` |
+| 3 | L:33 | `test_lookup_unknown_key_is_404` |
+| 4 | L:40 | `test_lookup_requires_auth` |
+| 5 | L:45 | `test_lookup_rejects_nul_characters` |
+| 6 | L:52 | `test_deleted_user_cannot_look_up_keys` |
 ### 10.10 `tests/api/test_login.py`
 | # | Location | Name |
 |---|---|---|

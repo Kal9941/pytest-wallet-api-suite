@@ -3,7 +3,7 @@
 > **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **180 tests** — unit 26 · integration 21 · API 130 · property 1 · fuzz 2 (267 executions; branch coverage 98.73%; same source as `PROJECT_CONTEXT.md` §1).
+- **181 tests** — unit 26 · integration 21 · API 131 · property 1 · fuzz 2 (268 executions; branch coverage 98.73%; same source as `PROJECT_CONTEXT.md` §1).
 - Version: **v0.3.0** (2026-12-21, v0.3 Robust API; tagged when its release PR merges) · v0.2.1 and v0.2.0 tagged 2026-12-21; Allure report live on GitHub Pages.
 - **Resume here:** P1-04 v0.4 Microservices — design doc first (brainstorming), then its plan.
 - Active exceptions (disabled, pending validation, intentionally red): none.
@@ -18,6 +18,7 @@
 | P1-04 | v0.4 Microservices | antifraud service, Pact consumer/provider in CI, fail-closed on antifraud timeout | §5 P1-04 |
 | P1-05 | v0.5 UI | Jinja2 + HTMX screens; Playwright for Python on 3 browsers, axe-core, visual snapshots | §5 P1-05 |
 | P1-06 | v0.6 Performance | Locust with a p95 gate; final test strategy; real bug reports as Issues | §5 P1-06 |
+| P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, replay header on refusals, unknown query parameters | §5 P2-02 |
 | P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
 
 ---
@@ -59,4 +60,10 @@
 - Wallets per currency, FX rates, explicit rounding policy proven with Hypothesis (no money created or lost on conversion); release `v1.0.0`.
 
 ### 🟢 P2 — Continuous improvements
+
+#### P2-02 · v0.3 review minors
+- `POST /v1/auth/signup` answers 409 `email_taken` without limit: emails can be enumerated. Options: limit per IP address, or an email-confirmation flow (operator decision).
+- The fuzz never gets a success answer from login, refresh, logout and key lookup, and the stateful run does not generate deposits (only the setup makes them): feed real keys/credentials to positive cases, link the deposit.
+- `Idempotent-Replayed` is sent on replayed 404/422 refusals, but OpenAPI declares it only on 201.
+- Unknown query parameters are ignored (`?limt=5` returns the default page): rejecting them with 422 is a breaking change (operator decision).
 

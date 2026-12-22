@@ -27,6 +27,7 @@ async def lookup(
     settings: SettingsDep,
     clock: ClockDep,
 ) -> KeyOwnerOut:
+    await wallet.wallet_of(session, user_id)  # a deleted user's token must not resolve keys
     await rate_limit.enforce(
         session,
         rate_limit.lookup_bucket(user_id),

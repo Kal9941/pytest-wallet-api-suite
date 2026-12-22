@@ -1,5 +1,7 @@
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.factories import bearer, user
 
@@ -45,3 +47,15 @@ async def test_lookup_rejects_nul_characters(client: AsyncClient) -> None:
     r = await client.get("/v1/keys/a%00b", headers=bearer(me.token))
     assert r.status_code == 422
     assert r.json()["code"] == "validation_error"
+
+
+async def test_deleted_user_cannot_look_up_keys(
+    client: AsyncClient, owner_engine: AsyncEngine
+) -> None:
+    await user(client, name="Bia", email="bia@example.com")
+    gone = await user(client)
+    async with owner_engine.begin() as c:
+        await c.execute(text("DELETE FROM users WHERE id = :id"), {"id": gone.id})
+    r = await client.get("/v1/keys/bia@example.com", headers=bearer(gone.token))
+    assert r.status_code == 401
+    assert r.json()["code"] == "unauthorized"

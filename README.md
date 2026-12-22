@@ -7,7 +7,7 @@
 [![Allure Report](https://img.shields.io/badge/Allure-live%20report-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **180 tests · 267 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.3.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock; money moves exactly once under retries and parallel requests; the API is fuzzed against its own OpenAPI schema · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
+> **181 tests · 268 executions** · a wallet & transfers REST API (FastAPI + PostgreSQL 17) built in this repo · release **v0.3.0** of a basic → advanced plan: every database test runs on a real PostgreSQL through Testcontainers, never a mock; money moves exactly once under retries and parallel requests; the API is fuzzed against its own OpenAPI schema · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
 
 ---
 
@@ -81,15 +81,15 @@ graph TD
 | Unit | `test_config.py` · `test_money.py` · `test_keys.py` · `test_cursor.py` · `test_security.py` · `test_clock.py` · `test_retryable.py` · `test_rate_limit.py` | 26 |
 | Integration | `test_schema.py` · `test_ledger_invariant.py` · `test_idempotency_service.py` · `test_migrations.py` · `test_rate_limit_service.py` | 21 |
 | API | `test_signup.py` (7) · `test_login.py` (3) · `test_refresh.py` (7) · `test_me.py` (6) · `test_errors.py` (6) | 29 |
-| API | `test_deposits.py` (6) · `test_keys.py` (5) · `test_transfers.py` (12) · `test_statement.py` (13) · `test_receipt.py` (3) | 39 |
+| API | `test_deposits.py` (6) · `test_keys.py` (6) · `test_transfers.py` (12) · `test_statement.py` (13) · `test_receipt.py` (3) | 40 |
 | API | `test_idempotency_deposits.py` (12) · `test_idempotency_transfers.py` (7) · `test_daily_limit.py` (6) · `test_concurrency.py` (5) | 30 |
 | API | `test_authorization.py` (6) · `test_rate_limits.py` (12) | 18 |
 | API | `test_health.py` (2) · `test_openapi.py` (12) | 14 |
 | Property | `test_money_machine.py` (Hypothesis stateful) | 1 |
 | Fuzz | `test_schema.py` · `test_stateful.py` (Schemathesis) | 2 |
-| **Total** | | **180** |
+| **Total** | | **181** |
 
-180 test functions run as 267 cases (parametrized boundaries and input classes; each fuzz test counts once and sends hundreds of generated requests); the state machine alone runs 25 random sequences of up to 30 steps in CI. The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
+181 test functions run as 268 cases (parametrized boundaries and input classes; each fuzz test counts once and sends hundreds of generated requests); the state machine alone runs 25 random sequences of up to 30 steps in CI. The ranked risks behind them are in [docs/test-strategy.md](docs/test-strategy.md).
 
 ---
 
