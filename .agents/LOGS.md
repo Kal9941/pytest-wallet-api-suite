@@ -7,6 +7,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · Issue/PR · result`. Closed request: `- <YYYY-MM-DD> (<session>) · <ID> (<origin>) · — · <done/refused/passed…>: <result in one sentence>`.
+- 2026-12-21 (acf) · `.agents/` · operator request · ACF v2.6.0: new common rules (`[R-RESULT]`, `[R-TESTGUARD]`, `[R-DESTRUCT]`, `[R-REUSE]`, `[R-DEPS]`), profile rules revised, `guards/` added; docs lint green.
 - 2026-12-21 (v0.3) · `test_deleted_user_cannot_look_up_keys` · PR #9 · independent review: 0 critical; fixed before merge: a deleted user's token resolved keys, signup enumeration undocumented; the rest is P2-02.
 - 2026-12-21 (acf) · `.agents/` · operator request · ACF v2.5.0: linter and skills from the templates, new `[R-FRESH]`; docs lint green.
 - 2026-12-21 (session) · `.agents/` · — · ACF v2.4.0 adopted, DEV profile (QA blocks and request queues removed); skills: init-project-context, update-context, pre-commit; docs lint green.

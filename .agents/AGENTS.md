@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · pytest-wallet-api-suite
 
-> **Updated:** 2026-12-21 · **ACF template:** v2.5.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-21 · **ACF template:** v2.6.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · system, contracts and inventory → `PROJECT_CONTEXT.md` · status and backlog → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **Purpose:** the wallet & transfers API and its own test suite live in this one repo; tests are the product being shown, so `[R-TDD]` applies to every change.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
@@ -37,7 +37,12 @@ Operational discipline checklist, valid for **every** turn.
 | Start of an answer about an issue/task | `[R-ISSUE]`: state the identifier the operator gave in chat; no identifier → ask before acting |
 | Before coding | `[R-EVID]`: evidence first (log, error, real code), never guess; `[R-CRIT]`: assess the operator's suggestion before implementing |
 | Before changing architecture | `[R-PLAN]`: plan approved by the operator before implementing |
-| Running or committing tests | `[R-ONLY]`: never commit an isolation or temporary skip mark; `[R-COUNT]`: canonical count = static blocks only |
+| Running or committing tests | `[R-ONLY]`: never commit an isolation or temporary skip mark; `[R-COUNT]`: canonical count = one per `def test_*` (§1.8) |
+| Reporting a test or gate run | `[R-RESULT]`: command + passed / failed / skipped / flaky / not run. Zero tests executed, or fewer than expected, is not a pass |
+| Changing, skipping or deleting an existing test | `[R-TESTGUARD]`: only when the requirement changed or the test itself is proven wrong (`[R-CAUSE]`); name the test and the reason in the summary. Never delete, loosen, skip or special-case one to go green; if test and spec conflict, stop and ask |
+| Before a destructive or irreversible operation (drop, `reset --hard`, force-push, bulk delete, resource destroy) | `[R-DESTRUCT]`: the operator's OK for that exact target, in **any** environment; look at what will be lost first. An OK for one target does not cover the next |
+| Before writing a function, component, page object, step or helper | `[R-REUSE]`: search for an existing one and extend it; a replacement removes what it replaces in the same change |
+| Adding a dependency | `[R-DEPS]`: only if the current stack cannot do it; confirm the exact name in the official registry, pin it, commit the lockfile, name it in the summary |
 | Fixing a failure | `[R-DIAG]`: 2 attempts on the same cause or 3 fixes on the same target → stop and ask; `[R-CAUSE]`: real bug × test/environment error |
 | Reading or updating a request queue (only if the project exchanges requests with other repositories) | `[R-QUEUE]`: `Grep` the open statuses only (`Status:\*\* (open\|in triage)`), never read the whole queue; when you handle the result of a request **you** opened, add `- **Ack:** YYYY-MM-DD` to its block; a closed **and** acknowledged request leaves `ROADMAP.md` and becomes 1 line in `LOGS.md` §1; the docs lint blocks on an acknowledged request left in the queue, on a result of yours left without Ack and on a stale queue summary |
 | The project needs anything from another repository (contract, data, fix, test) | `[R-REQOUT]`: open a request in that repository's queue at once (`[R-QUEUE]`); never work around it locally |
@@ -50,7 +55,7 @@ Operational discipline checklist, valid for **every** turn.
 | Before every commit | `[R-PRIVATE]`: no secret, local config, personal data or dump tracked or staged (run the project's privacy check if it has one, §6.3) |
 
 ### 0.1 Maintaining this knowledge base `[R-DOC]`
-- **Upgrading ACF:** read the framework's `CHANGELOG.md` above this file's version, copy `lint-agents.js` and `skills/`, then change the version in this header, all in the same commit.
+- **Upgrading ACF:** read the framework's `CHANGELOG.md` above this file's version, copy `lint-agents.js`, `skills/` and `guards/`, then change the version in this header, all in the same commit.
 - **Single source of truth = `.agents/`.** Other agent rule files (`CLAUDE.md`, `.cursorrules`…) are not project policy; on conflict, `.agents/` wins.
 - **Hot × cold:** each file has the `<!-- end-hot -->` marker. Above it, only what changes the next turn's action for any task; below it, lookup via Map/Grep, numbering preserved. A new lesson goes **into the cold section of its topic** (the Map points to it), never into the hot part. Backlog item = 1 row in the `ROADMAP.md` §2 table + body in §5. History goes to `LOGS.md`.
 - New lesson = 1 line in the owning section (symptom → cause → rule), dated `YYYY-MM-DD`, with issue/PR. A superseded rule is rewritten in place; never stack "Update (date)" entries.
@@ -63,17 +68,14 @@ Operational discipline checklist, valid for **every** turn.
 ### 0.3 DEV profile — always check `[R-CHECK-DEV]`
 | When | Check |
 |---|---|
-| Implementing a feature or a fix | `[R-TDD]`: failing test first, then the smallest code that passes, then refactor; a fix carries the test that reproduces the bug |
-| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% and the docs lint green; a red gate is reported, never hidden |
+| Implementing a feature or a fix | `[R-TDD]`: a fix carries a test **seen failing** before it; a feature has tests for its acceptance criteria and one error path; an authorization change also tests the **denied** path. Run the tests that cover the touched code, not only the new one |
+| Writing or changing error handling | `[R-ERRPATH]`: never swallow an error or return a default, mock or placeholder in its place unless the contract says so; a changed handler has a test of its error path |
+| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% and the docs lint green **on the final diff**, reported as `[R-RESULT]`; CI runs the same commands; a red gate is reported, never hidden |
 | Changing a contract others consume (API, schema, event, public interface, automation id) | `[R-CONTRACT]`: record it in `PROJECT_CONTEXT.md` and notify the consumers (their queue, `[R-QUEUE]`) in the same turn; a breaking change only with the operator's approval |
 | Touching auth, data access, config or secrets | `[R-SEC]`: no secret or key in the repository (git-ignored files only); the client is untrusted, validate at the boundary |
-| Creating or renaming a UI element an automation suite uses | `[R-TESTID]`: stable automation id, listed in the inventory in the same commit |
-| Creating a module, route or component | `[R-ARCH]` (§3.7): read the layer's lessons first; `[R-PLAN]` for an architecture change |
 | Validating a flow against data | `[R-REALENV]`: the real development environment, never a mock or assumption; a mock only when the environment is confirmed unreachable |
-| Applying to a remote environment | `[R-ENV]`: the shared development environment only after local gates are green; production only on the operator's explicit request |
+| Applying to a remote environment | `[R-ENV]`: the shared development environment only after local gates are green; production only on the operator's explicit request. An applied migration is never edited: the fix is a new one |
 | Any change to what ships (code, resource, text, build file) | `[R-VERSION]`: bump the version in the same change, by the project's scheme |
-| Creating or changing a UI element | `[R-UISTD]`: reuse the design-system components and tokens; never a one-off style |
-| Before deploying or installing where QA runs (shared device, environment) | `[R-QACHECK]`: check that the test suite is not running there; if it is, wait or ask |
 | A delivered change needs live validation | `[R-HANDOFF]`: in the same turn, publish an identified build and open a test request in the QA repository's queue (`[R-REQOUT]`), stating what the build did **not** validate |
 <!-- /DEV -->
 
@@ -105,7 +107,7 @@ Operational discipline checklist, valid for **every** turn.
 - Measurement and diagnostic techniques: **§1.2.1**, on demand.
 
 ### 1.3 Execution `[R-RUN]`
-- `uv run pytest <path>::<test>` for one test (Testcontainers starts Postgres; Docker must be running); full suite only on the operator's request. `docker compose up -d` runs the app stack for manual and UI checks.
+- `uv run pytest <path>::<test>` for one test (Testcontainers starts Postgres; Docker must be running); full suite only on the operator's request or as the final `[R-GATES]` run before declaring done. `docker compose up -d` runs the app stack for manual and UI checks.
 - Never edit the operator's configuration files (`.env`, `docker-compose.override.yml`); pass flags on the command line.
 
 ### 1.4 Multi-session `[R-MULTI]`
@@ -125,7 +127,7 @@ Operational discipline checklist, valid for **every** turn.
 - Never add or remove marks that belong to another session or to the operator.
 
 ### 1.8 Canonical count `[R-COUNT]`
-- Canonical count = static `def test_*` blocks in the code (e.g. `it()`, `test()`, `Scenario`). Never `describe`/`context`, and never runtime counts (loops, `Examples` rows, browser/device matrix).
+- Canonical count = static `def test_*` functions. Project choice: the template (v2.6.0) also counts parametrized cases; here they are reported as executions, next to the count.
 - Executions (per browser, device or mode) may be reported, always labeled as executions, next to the canonical count.
 - The same number appears in `PROJECT_CONTEXT.md` §1, `ROADMAP.md` §1 and the README; recount by Grep whenever a test is created, changed or removed (`[R-SYNC]`).
 
