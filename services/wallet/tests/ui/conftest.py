@@ -5,8 +5,10 @@ loop that the rest of the suite keeps open for the whole session.
 """
 
 from collections.abc import Callable, Iterator
+from importlib.metadata import version
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from uuid import uuid4
 
 import allure
@@ -15,16 +17,54 @@ import pytest
 from playwright.sync_api import Page
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
 from tests.conftest import TABLES
 from tests.factories import PASSWORD
 from tests.fakes import FakeAntifraud
 from tests.ui.server import LiveServer
+from tests.ui.visual import UPDATE
 from wallet.core.config import Settings
 from wallet.main import create_app
 
 Person = SimpleNamespace
 MakePerson = Callable[..., Person]
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--browser-image",
+        action="store_true",
+        help="use the browser of the pinned Playwright image, for comparable pictures",
+    )
+    parser.addoption(
+        UPDATE, action="store_true", help="write the visual baselines instead of comparing"
+    )
+
+
+@pytest.fixture(scope="session")
+def connect_options(pytestconfig: pytest.Config) -> Iterator[dict[str, Any] | None]:
+    """With ``--browser-image``, the browser runs in a container and reaches the live server
+    through the test's own connection, so it works the same on Windows and Linux."""
+    if not pytestconfig.getoption("--browser-image"):
+        yield None
+        return
+    playwright = version("playwright")  # the client and the server must be the same version
+    serve = (
+        f"pip install -q --break-system-packages playwright=={playwright}"
+        " && playwright run-server --port 3000 --host 0.0.0.0"
+    )
+    image = f"mcr.microsoft.com/playwright/python:v{playwright}-noble"
+    container = (
+        DockerContainer(image)
+        .with_command(["sh", "-c", serve])
+        .with_exposed_ports(3000)
+        .waiting_for(LogMessageWaitStrategy("Listening on").with_startup_timeout(120))
+    )
+    with container:
+        address = f"{container.get_container_host_ip()}:{container.get_exposed_port(3000)}"
+        yield {"endpoint": f"ws://{address}/", "expose_network": "<loopback>"}
 
 
 @pytest.fixture(scope="session")

@@ -85,6 +85,9 @@ input, button { font: inherit; color: inherit; }
 .avatar-0 { background: #ffd2b8; }
 .avatar-1 { background: #cfdcff; }
 
+.lime { fill: var(--color-lime); }
+.lime-line { stroke: var(--color-lime); }
+.deep-line { stroke: var(--color-deep); }
 .rings { position: absolute; pointer-events: none; }
 .rings-center { width: 900px; height: 900px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
