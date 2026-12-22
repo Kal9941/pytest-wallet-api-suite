@@ -203,6 +203,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 | Symptom | Probable cause |
 |---|---|
 | antifraud suite: `no pact file` | run `services/wallet` `tests/contract` first |
+| Allure total below the pytest total | parametrized `bytes` (or objects with the same `repr`) look equal, and Allure folds the cases as retries; use text parameters. 2026-12-21, v0.4 (330 of 340) |
 | Pact `Host mismatch` | `Verifier(..., host="127.0.0.1")` must equal the transport's host |
 | every transfer answers 503 `antifraud_unavailable` | antifraud down or `ANTIFRAUD_URL` wrong (the wallet logs the cause); in a test, `create_app` without a `FakeAntifraud` |
 | Hypothesis `FlakyStrategyDefinition` in the stateful fuzz | state shared between scenarios; create new users in `setup` |
