@@ -10,8 +10,8 @@ services:
       POSTGRES_DB: wallet
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-wallet-app-dev}
     volumes:
-      - ./scripts/db:/scripts:ro
-      - ./scripts/db/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+      - ./services/wallet/scripts/db:/scripts:ro
+      - ./services/wallet/scripts/db/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U wallet -d wallet"]
       interval: 2s
@@ -19,7 +19,9 @@ services:
       retries: 30
 
   migrate:
-    build: .
+    build:
+      context: .
+      dockerfile: services/wallet/Dockerfile
     command: ["alembic", "upgrade", "head"]
     environment:
       MIGRATIONS_DATABASE_URL: postgresql+asyncpg://wallet:${OWNER_DB_PASSWORD:-wallet-owner-dev}@postgres:5432/wallet
@@ -27,14 +29,30 @@ services:
       postgres:
         condition: service_healthy
 
+  # No published port: only the wallet API, inside this network, talks to it.
+  antifraud:
+    build:
+      context: .
+      dockerfile: services/antifraud/Dockerfile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: services/wallet/Dockerfile
     ports:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql+asyncpg://wallet_app:${APP_DB_PASSWORD:-wallet-app-dev}@postgres:5432/wallet
       MIGRATIONS_DATABASE_URL: postgresql+asyncpg://wallet:${OWNER_DB_PASSWORD:-wallet-owner-dev}@postgres:5432/wallet
+      ANTIFRAUD_URL: http://antifraud:8000
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789}
     depends_on:
       migrate:
         condition: service_completed_successfully
+      antifraud:
+        condition: service_healthy

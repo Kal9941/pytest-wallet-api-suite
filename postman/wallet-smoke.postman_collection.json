@@ -355,6 +355,47 @@
       }
     },
     {
+      "name": "Cris sends too much from a new account",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 422 transfer_denied\", () => {",
+              "  pm.response.to.have.status(422);",
+              "  pm.expect(pm.response.json().code).to.eql(\"transfer_denied\");",
+              "});",
+              "pm.test(\"is a problem document\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+              "pm.test(\"does not say which rule matched\", () => pm.expect(pm.response.text()).to.not.include(\"new_account\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_c}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$randomUUID}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"to_key\": \"b-{{run}}@example.com\", \"amount_cents\": 100001}"
+        }
+      }
+    },
+    {
       "name": "Bia's statement",
       "event": [
         {

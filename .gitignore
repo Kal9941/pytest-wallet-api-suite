@@ -18,6 +18,7 @@ htmlcov/
 
 # Test output
 reports/
+/pacts/
 test-results/
 junit*.xml
 

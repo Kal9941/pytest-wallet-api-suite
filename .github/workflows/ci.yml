@@ -23,14 +23,15 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: true
-      - run: uv sync --frozen
+      - run: uv sync --frozen --all-packages
       - run: uv run ruff check
       - run: uv run ruff format --check
-      - run: uv run mypy src tests migrations
+      - run: uv run --directory services/wallet mypy --config-file ../../pyproject.toml src tests migrations
+      - run: uv run --directory services/antifraud mypy --config-file ../../pyproject.toml src tests
       - run: node .agents/lint-agents.js
 
-  test:
-    name: pytest (Testcontainers PostgreSQL 17)
+  wallet:
+    name: Wallet suite + Pact consumer
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,27 +39,66 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: true
-      - run: uv sync --frozen
+      - run: uv sync --frozen --all-packages
       - name: Run the suite with the coverage gate
+        working-directory: services/wallet
         env:
           HYPOTHESIS_PROFILE: ci
+        run: >-
+          uv run pytest --cov=src --cov-branch --cov-report=term --cov-fail-under=90
+          --junitxml=reports/junit.xml --alluredir=allure-results
+      # What the wallet expects from antifraud; the next job replays it against the real service.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pact
+          path: pacts/wallet-antifraud.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-wallet
+          path: services/wallet/allure-results
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-wallet
+          path: services/wallet/reports/junit.xml
+
+  antifraud:
+    name: Antifraud suite + Pact provider
+    needs: wallet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --all-packages
+      - uses: actions/download-artifact@v4
+        with:
+          name: pact
+          path: pacts
+      - name: Run the suite with the coverage gate
+        working-directory: services/antifraud
         run: >-
           uv run pytest --cov=src --cov-branch --cov-report=term --cov-fail-under=90
           --junitxml=reports/junit.xml --alluredir=allure-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: allure-results
-          path: allure-results
+          name: allure-results-antifraud
+          path: services/antifraud/allure-results
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: junit
-          path: reports/junit.xml
+          name: junit-antifraud
+          path: services/antifraud/reports/junit.xml
 
   docker:
-    name: Docker image + Newman smoke
+    name: Docker images + Newman smoke
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,8 +116,12 @@ jobs:
           npx --yes newman@6 run postman/wallet-smoke.postman_collection.json
           -e postman/local.postman_environment.json
           --reporters cli,junit --reporter-junit-export reports/newman.xml
+      - name: Each image holds only its own service
+        run: |
+          docker compose exec -T api python -c "import importlib.util as i, wallet; assert i.find_spec('antifraud') is None"
+          docker compose exec -T antifraud python -c "import importlib.util as i, antifraud; assert i.find_spec('wallet') is None"
       - if: failure()
-        run: docker compose logs api
+        run: docker compose logs api antifraud
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -88,7 +132,7 @@ jobs:
 
   report:
     name: Publish Allure report
-    needs: test
+    needs: [wallet, antifraud]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -96,7 +140,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: allure-results
+          pattern: allure-results-*
+          merge-multiple: true
           path: allure-results
       - uses: actions/checkout@v4
         continue-on-error: true
