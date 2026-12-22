@@ -29,14 +29,14 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | Unit | `wallet/tests/unit`, `antifraud/tests` | 40 | 109 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other |
 | Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server |
 | API | `wallet/tests/api`, `antifraud/tests` | 148 | 214 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery |
-| Web | `wallet/tests/web` | 61 | 114 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key |
+| Web | `wallet/tests/web` | 67 | 124 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key |
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step |
 | Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 12 wallet operations and the linked workflows |
-| UI journeys | `wallet/tests/ui` | 15 | 48 | 16 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console |
+| UI journeys | `wallet/tests/ui` | 18 | 69 | 23 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console |
 | Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes |
 | Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself |
-| **Total** | wallet 299 · antifraud 8 | **307** | **581** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) |
+| **Total** | wallet 308 · antifraud 8 | **316** | **612** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) |
 
 Outside pytest, a Newman collection (22 requests, 36 assertions) smokes both Docker images in CI.
 
@@ -59,7 +59,7 @@ The base is not wide because most rules only mean something with the database (l
   - **Not reached by the fuzz:** the success answers of login, refresh, logout and key lookup (generated credentials and keys do not exist); the API tests cover them.
   - **Excluded check:** `positive_data_acceptance`. It expects schema-valid input to be accepted, but a business refusal (`insufficient_funds`, `daily_limit_exceeded`) is a correct 422 on valid input. Every other default check is on.
   - **Skipped for one kind of case:** `negative_data_rejection` when the request carries a query parameter the schema does not declare (`?=false`). The API ignores unknown query parameters, as most HTTP APIs do; every declared parameter is still checked.
-- **Browser tests (v0.5):** Playwright drives the real app on a local port with the same PostgreSQL harness. The harm is checked in the database: after a double click, a resend from history, an outage or an answer that never arrived, there is exactly one transfer. Mutants (no `no-store`, error fragments not shown, a new key per send) make them fail.
+- **Browser tests (v0.5):** Playwright drives the real app on a local port with the same PostgreSQL harness. The harm is checked in the database: after a double click, an old form sent again, Esc during the payment, an outage, a proxy error or an answer that never arrived, there is exactly one transfer. Mutants (no `no-store`, error fragments not shown, a new key per send) make them fail.
 - **Accessibility (v0.5):** axe-core runs the WCAG 2.0 to 2.2 A and AA rules on every screen, errors and dialogs included. It finds only part of the problems, so focus, keyboard and error text have their own tests.
 - **Visual snapshots (v0.5):** only on Chromium from the pinned Playwright image, because fonts and rendering change with the system. Dates and ids are replaced with fixed text before the picture; up to 0.1% of the pixels may differ. A missing baseline fails instead of being created.
 

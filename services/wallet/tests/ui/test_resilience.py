@@ -190,6 +190,8 @@ def test_back_after_logout_shows_nothing(page: Page, person: MakePerson) -> None
 
 def test_refusal_is_visible_and_focused(ready: Page) -> None:
     ready.get_by_role("button", name="Edit").click()
+    # Closing gives the focus back to Review a moment later; typing before that would be lost.
+    expect(ready.get_by_role("button", name="Review")).to_be_focused()
     ready.get_by_label("Amount").fill("100,01")
     ready.get_by_role("button", name="Review").click()
     ready.get_by_role("button", name="Send now").click()

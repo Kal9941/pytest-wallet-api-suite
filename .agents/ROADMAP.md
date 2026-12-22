@@ -3,7 +3,7 @@
 > **Updated:** 2026-12-22 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **307 tests** — wallet 299 (unit 38 · integration 31 · API 143 · web 61 · contract 1 · property 1 · fuzz 2 · UI 22) · antifraud 8 (581 executions; branch coverage: wallet 98.68%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1).
+- **316 tests** — wallet 308 (unit 38 · integration 31 · API 143 · web 67 · contract 1 · property 1 · fuzz 2 · UI 25) · antifraud 8 (612 executions; branch coverage: wallet 98.81%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1).
 - Version: **v0.5.0** (v0.5 UI, branch `feat/v0.5-ui`) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
 - **Resume here:** P1-06 v0.6 Performance, once v0.5.0 is merged and tagged. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
 - Active exceptions (disabled, pending validation, intentionally red): none.
@@ -17,6 +17,7 @@
 |---|---|---|---|
 | P1-06 | v0.6 Performance | Locust with a p95 gate; final test strategy; real bug reports as Issues | §5 P1-06 |
 | P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
+| P2-04 | v0.5 review minors | offline "Load older", keyboard focus after updates, 500 on a malformed form | §5 P2-04 |
 | P2-03 | v0.4 review minors | keep-alive race, antifraud 422 in OpenAPI, running outside Docker | §5 P2-03 |
 | P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, replay header on refusals, unknown query parameters | §5 P2-02 |
 
@@ -53,6 +54,11 @@
 - Wallets per currency, FX rates, explicit rounding policy proven with Hypothesis (no money created or lost on conversion); release `v1.0.0`.
 
 ### 🟢 P2 — Continuous improvements
+
+#### P2-04 · v0.5 review minors
+- "Load older" shows nothing when the network fails: reuse the statement error row.
+- After "Load older" and after a deposit the keyboard focus falls to the page: move it to the first new row and to the status message.
+- A malformed multipart body on a page route answers 500 instead of 400: `HtmlRoute` also catches the framework's `HTTPException`.
 
 #### P2-03 · v0.4 review minors
 - httpx and uvicorn both drop idle connections at 5 s: a reuse at that instant may answer an avoidable 503 (safe, not reproduced). Shorten the client's `keepalive_expiry`.

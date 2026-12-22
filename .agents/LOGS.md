@@ -18,9 +18,9 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
-- 2026-12-22 · P1-05 v0.5 UI · branch feat/v0.5-ui, version 0.5.0 · 307 tests / 581 executions; Jinja2 + HTMX pages inside wallet-service, over the same money code as `/v1`
+- 2026-12-22 · P1-05 v0.5 UI · branch feat/v0.5-ui, version 0.5.0 · 316 tests / 612 executions; Jinja2 + HTMX pages inside wallet-service, over the same money code as `/v1`
   journeys on Chromium, Firefox and WebKit, axe-core WCAG 2.2 AA on 12 screens × 2 sizes, 14 visual baselines on a pinned browser image (approved by the operator)
-  proved by mutation: origin check, `no-store`, error swap, idempotency key per send, label, lime color, diff limit; found on the way: Log out wrapping alone on phones.
+  proved by mutation: origin check, `no-store`, error swap, idempotency key per send, label, lime color, diff limit; independent review: 1 critical, 5 important, all fixed before the PR (home broken by a name of control characters; a 502, a crash or a repeated Esc could lead to a second payment); the rest is P2-04.
 - 2026-12-21 · P1-04 v0.4 Microservices · PR #13, tag v0.4.0 · 217 tests / 340 executions; repo split into `services/wallet` and `services/antifraud` (uv workspace)
   fail-closed antifraud client (2 s total deadline), 422 `transfer_denied`, 503 `antifraud_unavailable` with the key released; Pact consumer + provider in CI; Newman 36 assertions on both images
   proved by mutation: call under the lock, per-read timeout, env proxy, renamed reason, moved threshold, missing pact file; live outage on compose: 503 in 2.06 s, then the same key completed once.
