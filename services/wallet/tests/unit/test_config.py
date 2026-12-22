@@ -57,3 +57,10 @@ def test_antifraud_deadline_must_fit_inside_the_lease(seconds: float) -> None:
 
 def test_antifraud_deadline_just_below_the_lease_is_accepted() -> None:
     assert Settings(**VALID, antifraud_timeout_seconds=29.9).antifraud_timeout_seconds == 29.9
+
+
+@pytest.mark.parametrize("url", ["", "antifraud:8000", "ftp://antifraud"])
+def test_antifraud_url_must_be_an_http_url(url: str) -> None:
+    """Otherwise the app would start, look healthy and refuse every transfer."""
+    with pytest.raises(ValueError, match="antifraud_url"):
+        Settings(**{**VALID, "antifraud_url": url})

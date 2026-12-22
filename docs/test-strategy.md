@@ -25,13 +25,13 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `wallet/tests/unit`, `antifraud/tests` | 32 | 71 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings; the antifraud rules at their boundaries; no service imports the other |
+| Unit | `wallet/tests/unit`, `antifraud/tests` | 33 | 74 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings; the antifraud rules at their boundaries; no service imports the other |
 | Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server |
 | API | `wallet/tests/api`, `antifraud/tests` | 148 | 214 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery |
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step |
 | Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 12 wallet operations and the linked workflows |
-| **Total** | wallet 208 · antifraud 8 | **216** | **337** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) |
+| **Total** | wallet 209 · antifraud 8 | **217** | **340** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) |
 
 Outside pytest, a Newman collection (22 requests, 36 assertions) smokes both Docker images in CI.
 
@@ -47,7 +47,7 @@ The base is not wide because most rules only mean something with the database (l
 - **Concurrency testing (v0.2):** requests launched together with `asyncio.gather` against the real database; assertions on invariants and exact counts (e.g. exactly 10 of 20 overdrafts succeed), never on which request won, and no `sleep`. Each race test was proven able to fail by removing the row lock.
 - **Property-based testing (v0.2):** a Hypothesis `RuleBasedStateMachine` keeps a model of every balance and day total and compares it with the API after each step. CI uses a bounded, derandomized profile (`HYPOTHESIS_PROFILE=ci`: 25 examples × 30 steps); locally `dev` runs 100 random examples. Rules also resend a key with a different body (→ 422) and check the replay media type. Mutants (no daily limit, no replay, replay without `problem+json`) make it fail.
 - **Controllable time:** an injected clock (`FakeClock`) drives key leases (30 s), key expiry (24 h) and São Paulo business days, so boundary tests need no waiting.
-- **Contract testing (v0.4):** the wallet's consumer test drives the real HTTP client against a Pact mock and writes the contract (one approval, one denial per rule); the antifraud suite replays it against the real service. The fake used by the other wallet tests answers with the same objects. A renamed reason code, a moved threshold or a missing file makes the provider test fail; it also counts the interactions, because the verifier accepts an empty contract.
+- **Contract testing (v0.4):** the wallet's consumer test drives the real HTTP client against a Pact mock and writes the contract (for each rule, the highest amount approved and the first one denied); the antifraud suite replays it against the real service. The fake used by the other wallet tests answers with the same objects. A renamed reason code, a moved threshold or a missing file makes the provider test fail; it also counts the interactions, because the verifier accepts an empty contract.
   - **No Pact Broker:** both sides change in the same commit, so there is no "which version is deployed?" to answer. A broker with `can-i-deploy` pays off once the services live in separate repositories or deploy separately.
 - **Failure injection (v0.4):** a real local server refuses connections, stays silent, drips one byte at a time, redirects, and answers wrong statuses or bodies. Mutants (per-read timeout only, proxy taken from the environment, call made under the lock) make the tests fail.
 - **API fuzzing (v0.3):** Schemathesis generates valid and invalid requests from the OpenAPI schema, for every operation and for workflows over the OpenAPI links (transfer or statement → receipt, for a payer funded in the setup), and checks every answer against the schema. It runs inside pytest with the production rate limits, bounded and derandomized in the `ci` profile. Undeclaring the receipt's 404 makes it fail.

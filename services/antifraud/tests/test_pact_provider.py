@@ -40,6 +40,6 @@ def service_url() -> Iterator[str]:
 def test_antifraud_honors_the_wallet_contract(service_url: str) -> None:
     assert PACT_FILE.is_file(), "no pact file: run the wallet's tests/contract first"
     # The verifier is happy with an empty contract, so count what it is about to check.
-    assert len(json.loads(PACT_FILE.read_text(encoding="utf-8"))["interactions"]) == 3
+    assert len(json.loads(PACT_FILE.read_text(encoding="utf-8"))["interactions"]) == 4
     verifier = Verifier("antifraud", host="127.0.0.1").add_transport(url=service_url)
     verifier.add_source(PACT_FILE).verify()

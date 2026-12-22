@@ -1,13 +1,13 @@
 # 💸 pytest Wallet API Suite — Two FastAPI Services with a Test-First Python Suite
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/pytest-wallet-api-suite/ci.yml?branch=main&label=CI&logo=github&style=for-the-badge)](https://github.com/Kal9941/pytest-wallet-api-suite/actions/workflows/ci.yml)
-![pytest](https://img.shields.io/badge/pytest-8-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-9-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![Allure Report](https://img.shields.io/badge/Allure-live%20report-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **216 tests · 337 executions** · a wallet & transfers API and the antifraud service it depends on (FastAPI, PostgreSQL 17), both built and tested in this repo · release **v0.4.0** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, and a transfer that cannot be checked is refused, never approved blindly · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
+> **217 tests · 340 executions** · a wallet & transfers API and the antifraud service it depends on (FastAPI, PostgreSQL 17), both built and tested in this repo · release **v0.4.0** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, and a transfer that cannot be checked is refused, never approved blindly · [live Allure report](https://kal9941.github.io/pytest-wallet-api-suite/).
 
 ---
 
@@ -15,7 +15,7 @@
 
 | Capability | Implementation | Result |
 | :--- | :--- | :--- |
-| **Contract between services** | the wallet's consumer test writes a Pact file; the antifraud job replays it against the real service | 3 interactions verified in every run; renaming a reason code, moving a threshold or losing the file fails the job |
+| **Contract between services** | the wallet's consumer test writes a Pact file; the antifraud job replays it against the real service | 4 interactions verified in every run; renaming a reason code, moving a threshold or losing the file fails the job |
 | **Fail closed on a dependency outage** | 2 s deadline over the whole call, no automatic retry; an outage frees the `Idempotency-Key` instead of storing an answer | with antifraud stopped: 503 in about 2 s and no money moved; back up, the same key completes the transfer once |
 | **Money cannot be created or lost** | row locks in id order, append-only ledger, `balance_cents >= 0` CHECK; Hypothesis state machine over the real API | after every random step: `balance == SUM(ledger)` and `total money == total deposits`, asserted from the database |
 | **Exactly-once under retries and races** | mandatory `Idempotency-Key`; the answer is stored in the same transaction as the money | 20 parallel retries → 1 debit; 50 crossed transfers → 0 deadlocks; 20 parallel overdrafts → exactly 10 succeed |
@@ -121,7 +121,7 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 
 | Service | Layer | Files | Tests |
 | :--- | :--- | :--- | ---: |
-| Wallet | Unit | config, money, keys, cursor, security, clock, retryable errors, rate-limit windows, service isolation | 30 |
+| Wallet | Unit | config, money, keys, cursor, security, clock, retryable errors, rate-limit windows, service isolation | 31 |
 | Wallet | Integration | schema and grants, ledger invariant, idempotency, migrations, rate-limit counter (21) · antifraud client (10) | 31 |
 | Wallet | API: accounts | signup (7), login (3), refresh (7), me (6), authorization (6), rate limits (12) | 41 |
 | Wallet | API: money | deposits (6), keys (6), transfers (12), statement (13), receipt (3), daily limit (6), antifraud (11) | 57 |
@@ -133,9 +133,9 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 | Antifraud | Unit | rules at their boundaries, service isolation | 2 |
 | Antifraud | API | decisions, strict input, health | 5 |
 | Antifraud | Contract | Pact provider verification | 1 |
-| **Total** | | wallet 208 · antifraud 8 | **216** |
+| **Total** | | wallet 209 · antifraud 8 | **217** |
 
-The 216 test functions run as 337 cases: parametrized boundaries and input classes. The state machine and each fuzz test count once, although they generate hundreds of requests.
+The 217 test functions run as 340 cases: parametrized boundaries and input classes. The state machine and each fuzz test count once, although they generate hundreds of requests.
 
 ### What each layer proves
 

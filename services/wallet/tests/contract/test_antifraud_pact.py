@@ -18,12 +18,13 @@ PACTS = Path(__file__).resolve().parents[4] / "pacts"
 PACT_FILE = PACTS / "wallet-antifraud.json"
 
 INTERACTIONS: list[tuple[str, TransferFacts, dict[str, Any]]] = [
-    ("a small transfer", TransferFacts(100_000, 0, True), APPROVED),
+    ("the highest transfer from a new account", TransferFacts(100_000, 0, True), APPROVED),
     (
         "a high amount from a new account",
         TransferFacts(100_001, 86_399, False),
         DENIED_NEW_ACCOUNT,
     ),
+    ("the highest first transfer allowed", TransferFacts(300_000, 86_400, True), APPROVED),
     (
         "a high first transfer to a recipient",
         TransferFacts(300_001, 86_400, True),

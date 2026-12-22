@@ -21,14 +21,14 @@ Two services in one repo (uv workspace): `wallet-service` (wallet & transfers AP
 
 | Test file / group | Qty | Scope | Notes |
 |---|---|---|---|
-| `services/wallet/tests/unit` | 30 | pure rules, codec, JWT, Argon2id, settings, service isolation | no DB |
+| `services/wallet/tests/unit` | 31 | pure rules, codec, JWT, Argon2id, settings, service isolation | no DB |
 | `services/wallet/tests/integration` | 31 | constraints, grants, migrations, ledger, rate-limit counter; antifraud client failures | Testcontainers; real local HTTP server |
 | `services/wallet/tests/api` | 143 | every route over HTTP, BOLA, limits, OpenAPI, antifraud denial/outage | Testcontainers, `FakeAntifraud` |
 | `services/wallet/tests/contract` | 1 | Pact consumer | writes `pacts/wallet-antifraud.json` |
 | `services/wallet/tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
 | `services/wallet/tests/fuzz` | 2 | Schemathesis: every operation, and OpenAPI links | Testcontainers, own app instance |
 | `services/antifraud/tests` | 8 | rules 1, isolation 1, API 5, Pact provider 1 | needs the pact file |
-| **Total** | **216** | 337 executions (wallet 208/312, antifraud 8/25) | branch coverage: wallet 98.68%, antifraud 100% |
+| **Total** | **217** | 340 executions (wallet 209/315, antifraud 8/25) | branch coverage: wallet 98.68%, antifraud 100% |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -56,7 +56,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ---
 
 ## 4. Environment Variables and Configuration
-- `DATABASE_URL` (app, role `wallet_app`), `MIGRATIONS_DATABASE_URL` (owner), `JWT_SECRET` (≥ 32 chars), `ANTIFRAUD_URL` (required), optional `ANTIFRAUD_TIMEOUT_SECONDS` (2; above 0, below the lease), optional `ACCESS_TOKEN_TTL_SECONDS` (900), `REFRESH_TOKEN_TTL_SECONDS` (604800), `DAILY_TRANSFER_LIMIT_CENTS` (500000), `IDEMPOTENCY_LEASE_SECONDS` (30), `IDEMPOTENCY_TTL_HOURS` (24), `LOGIN_RATE_LIMIT` (5), `LOGIN_RATE_WINDOW_SECONDS` (900), `LOOKUP_RATE_LIMIT` (30), `LOOKUP_RATE_WINDOW_SECONDS` (60); tests: `HYPOTHESIS_PROFILE` (`dev`/`ci`) — git-ignored `.env`, template `.env.example`. Compose: `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD` with dev-only defaults.
+- `DATABASE_URL` (app, role `wallet_app`), `MIGRATIONS_DATABASE_URL` (owner), `JWT_SECRET` (≥ 32 chars), `ANTIFRAUD_URL` (required, http/https), optional `ANTIFRAUD_TIMEOUT_SECONDS` (2; above 0, below the lease), optional `ACCESS_TOKEN_TTL_SECONDS` (900), `REFRESH_TOKEN_TTL_SECONDS` (604800), `DAILY_TRANSFER_LIMIT_CENTS` (500000), `IDEMPOTENCY_LEASE_SECONDS` (30), `IDEMPOTENCY_TTL_HOURS` (24), `LOGIN_RATE_LIMIT` (5), `LOGIN_RATE_WINDOW_SECONDS` (900), `LOOKUP_RATE_LIMIT` (30), `LOOKUP_RATE_WINDOW_SECONDS` (60); tests: `HYPOTHESIS_PROFILE` (`dev`/`ci`) — git-ignored `.env`, template `.env.example`. Compose: `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD` with dev-only defaults.
 
 ---
 
@@ -147,7 +147,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | `services/wallet/tests/integration/test_schema.py` | integration | 8 | schema | v0.1 |
 | `services/wallet/tests/property/test_money_machine.py` | property | 1 | money_machine | v0.2 |
 | `services/wallet/tests/unit/test_clock.py` | unit | 2 | clock | v0.2 |
-| `services/wallet/tests/unit/test_config.py` | unit | 6 | config | v0.1 |
+| `services/wallet/tests/unit/test_config.py` | unit | 7 | config | v0.1 |
 | `services/wallet/tests/unit/test_cursor.py` | unit | 2 | cursor | v0.1 |
 | `services/wallet/tests/unit/test_isolation.py` | unit | 1 | isolation | v0.4 |
 | `services/wallet/tests/unit/test_keys.py` | unit | 6 | keys | v0.1 |
@@ -363,7 +363,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ### 10.20 `services/wallet/tests/contract/test_antifraud_pact.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:35 | `test_wallet_contract_with_antifraud` |
+| 1 | L:36 | `test_wallet_contract_with_antifraud` |
 ### 10.21 `services/wallet/tests/fuzz/test_schema.py`
 | # | Location | Name |
 |---|---|---|
@@ -439,6 +439,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | 4 | L:44 | `test_antifraud_url_is_required` |
 | 5 | L:52 | `test_antifraud_deadline_must_fit_inside_the_lease` |
 | 6 | L:58 | `test_antifraud_deadline_just_below_the_lease_is_accepted` |
+| 7 | L:63 | `test_antifraud_url_must_be_an_http_url` |
 ### 10.32 `services/wallet/tests/unit/test_cursor.py`
 | # | Location | Name |
 |---|---|---|

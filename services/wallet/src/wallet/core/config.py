@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, HttpUrl, SecretStr, TypeAdapter, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     lookup_rate_window_seconds: int = 60
     antifraud_url: str
     antifraud_timeout_seconds: float = 2
+
+    @field_validator("antifraud_url")
+    @classmethod
+    def _http_url(cls, value: str) -> str:
+        TypeAdapter(HttpUrl).validate_python(value)
+        return value
 
     @model_validator(mode="after")
     def _deadline_inside_the_lease(self) -> Self:
