@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi import FastAPI
 
-from tests.fakes import FakeClock
+from tests.fakes import FakeAntifraud, FakeClock
 
 START = datetime(2026, 12, 21, 15, 0, tzinfo=UTC)
 
@@ -22,3 +22,13 @@ def clock(app: FastAPI) -> Iterator[FakeClock]:
     app.state.clock = fake
     yield fake
     app.state.clock = previous
+
+
+@pytest.fixture(autouse=True)
+def antifraud(app: FastAPI) -> Iterator[FakeAntifraud]:
+    """A fresh fake per test: approves by default and records what it was asked."""
+    fake = FakeAntifraud()
+    previous = app.state.antifraud
+    app.state.antifraud = fake
+    yield fake
+    app.state.antifraud = previous

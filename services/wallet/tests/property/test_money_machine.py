@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from tests.conftest import TABLES
 from tests.factories import PASSWORD, bearer
-from tests.fakes import FakeClock
+from tests.fakes import FakeAntifraud, FakeClock
 from wallet.core.clock import business_date
 from wallet.core.config import Settings
 from wallet.main import create_app
@@ -57,7 +57,7 @@ class MoneyMachine(RuleBasedStateMachine):
         super().__init__()
         self.runner = asyncio.Runner()
         self.clock = FakeClock(START)
-        self.app = create_app(self.settings, clock=self.clock)
+        self.app = create_app(self.settings, clock=self.clock, antifraud=FakeAntifraud())
         self.client = AsyncClient(transport=ASGITransport(app=self.app), base_url="http://test")
         self.owner = create_async_engine(self.settings.migrations_database_url)
         self.run(self._truncate())

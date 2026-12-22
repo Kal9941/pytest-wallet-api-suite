@@ -148,3 +148,10 @@ def test_throttled_routes_declare_429(schema: dict[str, Any], path: str, method:
     response = schema["paths"][path][method]["responses"]["429"]
     assert "rate_limited" in response["description"]
     assert "Retry-After" in response["headers"]
+
+
+def test_transfers_declare_the_antifraud_answers(schema: dict[str, Any]) -> None:
+    responses = schema["paths"]["/v1/transfers"]["post"]["responses"]
+    assert "transfer_denied" in responses["422"]["description"]
+    assert "antifraud_unavailable" in responses["503"]["description"]
+    assert "Retry-After" in responses["503"]["headers"]

@@ -19,6 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
 
+from tests.fakes import FakeAntifraud
 from wallet.core.config import Settings
 from wallet.main import create_app
 
@@ -101,7 +102,7 @@ def settings(postgres: PostgresContainer) -> Settings:
 
 @pytest.fixture(scope="session")
 def app(settings: Settings) -> FastAPI:
-    return create_app(settings)
+    return create_app(settings, antifraud=FakeAntifraud())
 
 
 @pytest.fixture

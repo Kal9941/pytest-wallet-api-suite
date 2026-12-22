@@ -82,7 +82,13 @@ TRANSFER_RESPONSES: Responses = {
     ),
     422: problem_response(
         "`validation_error`, `idempotency_key_reused`, `self_transfer`, "
-        "`insufficient_funds` or `daily_limit_exceeded` (R$ 5.000 per São Paulo day)."
+        "`transfer_denied` (security checks), `insufficient_funds` or "
+        "`daily_limit_exceeded` (R$ 5.000 per São Paulo day)."
+    ),
+    503: problem_response(
+        "`antifraud_unavailable`: the security checks could not answer and no money moved; "
+        "retry with the same key after `Retry-After`. Never stored or replayed.",
+        retry_after=True,
     ),
     **rate_limited("30 key lookups per minute, transfers included; never stored or replayed."),
 }
@@ -137,6 +143,13 @@ async def run_idempotent(
     except IdempotencyInProgress:
         raise
     except AppError as exc:
+        if not exc.stored:  # not an outcome: free the key, so that a retry runs again
+            try:
+                async with sessions() as s:
+                    await idempotency.release(s, reserved)
+            except Exception:
+                logger.exception("could not release an idempotency key; its lease will end")
+            raise
         # A refusal is an outcome: store it so a retry gets the same answer.
         try:
             async with sessions() as s:

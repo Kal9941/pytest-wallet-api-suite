@@ -7,7 +7,7 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wallet.api.deps import ClockDep, SessionDep, SettingsDep, UserIdDep
+from wallet.api.deps import AntifraudDep, ClockDep, SessionDep, SettingsDep, UserIdDep
 from wallet.api.idempotency import TRANSFER_RESPONSES, IdempotencyKeyDep, run_idempotent
 from wallet.api.openapi import problem_response, unauthorized
 from wallet.schemas.transfers import ReceiptOut, TransferIn, TransferOut
@@ -29,6 +29,7 @@ async def create_transfer(
     key: IdempotencyKeyDep,
     settings: SettingsDep,
     clock: ClockDep,
+    antifraud: AntifraudDep,
 ) -> JSONResponse:
     # Resolving to_key reveals who has an account, so it costs a key lookup. Counted before
     # the idempotency reservation (a 429 is never stored), in a session closed before it.
@@ -41,7 +42,9 @@ async def create_transfer(
         )
 
     async def operation(session: AsyncSession, now: datetime) -> TransferOut:
-        return await transfers.transfer(session, user_id, body, now=now, settings=settings)
+        return await transfers.transfer(
+            session, user_id, body, now=now, settings=settings, antifraud=antifraud
+        )
 
     return await run_idempotent(
         request,

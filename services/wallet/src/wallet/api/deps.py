@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import Unauthorized
+from wallet.clients.antifraud import Antifraud
 from wallet.core.clock import Clock
 from wallet.core.config import Settings
 from wallet.core.security import InvalidTokenError, decode_access_token
@@ -27,6 +28,11 @@ def app_clock(request: Request) -> Clock:
     return clock
 
 
+def app_antifraud(request: Request) -> Antifraud:
+    antifraud: Antifraud = request.app.state.antifraud
+    return antifraud
+
+
 async def current_user_id(
     settings: Annotated[Settings, Depends(app_settings)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(_bearer)],
@@ -44,3 +50,4 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(app_settings)]
 UserIdDep = Annotated[UUID, Depends(current_user_id)]
 ClockDep = Annotated[Clock, Depends(app_clock)]
+AntifraudDep = Annotated[Antifraud, Depends(app_antifraud)]

@@ -3,7 +3,7 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -20,6 +20,20 @@ async def day_total(session: AsyncSession, from_wallet_id: UUID, day: date) -> i
         )
     )
     return int(total or 0)
+
+
+async def has_completed(session: AsyncSession, from_wallet_id: UUID, to_wallet_id: UUID) -> bool:
+    """Whether this wallet has already paid that one."""
+    found = await session.scalar(
+        select(
+            exists().where(
+                Transfer.from_wallet_id == from_wallet_id,
+                Transfer.to_wallet_id == to_wallet_id,
+                Transfer.status == "completed",
+            )
+        )
+    )
+    return bool(found)
 
 
 async def add_transfer(

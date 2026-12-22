@@ -16,7 +16,7 @@ from schemathesis.checks import negative_data_rejection, positive_data_acceptanc
 from schemathesis.python.asgi import ASGIClient
 
 from tests.factories import PASSWORD, bearer, idem, unique_email
-from tests.fakes import FakeClock
+from tests.fakes import FakeAntifraud, FakeClock
 from wallet.core.config import Settings
 from wallet.core.security import create_access_token
 from wallet.main import create_app
@@ -38,7 +38,7 @@ def _clean(clean_db: None) -> None:
 
 @pytest.fixture(scope="session")
 def fuzz_app(settings: Settings) -> FastAPI:
-    return create_app(settings, clock=FakeClock(datetime.now(UTC)))
+    return create_app(settings, clock=FakeClock(datetime.now(UTC)), antifraud=FakeAntifraud())
 
 
 @pytest.fixture(scope="session")
