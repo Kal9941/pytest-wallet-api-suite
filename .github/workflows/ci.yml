@@ -23,10 +23,10 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: true
-      - run: uv sync --frozen
+      - run: uv sync --frozen --all-packages
       - run: uv run ruff check
       - run: uv run ruff format --check
-      - run: uv run mypy src tests migrations
+      - run: uv run --directory services/wallet mypy --config-file ../../pyproject.toml src tests migrations
       - run: node .agents/lint-agents.js
 
   test:
@@ -38,8 +38,9 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: true
-      - run: uv sync --frozen
+      - run: uv sync --frozen --all-packages
       - name: Run the suite with the coverage gate
+        working-directory: services/wallet
         env:
           HYPOTHESIS_PROFILE: ci
         run: >-
@@ -49,13 +50,13 @@ jobs:
         if: always()
         with:
           name: allure-results
-          path: allure-results
+          path: services/wallet/allure-results
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: junit
-          path: reports/junit.xml
+          path: services/wallet/reports/junit.xml
 
   docker:
     name: Docker image + Newman smoke

@@ -14,7 +14,7 @@ repos:
         types: [python]
       - id: mypy
         name: mypy (strict)
-        entry: uv run mypy src tests migrations
+        entry: uv run --directory services/wallet mypy --config-file ../../pyproject.toml src tests migrations
         language: system
         pass_filenames: false
         types: [python]

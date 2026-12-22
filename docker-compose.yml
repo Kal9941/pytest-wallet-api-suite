@@ -10,8 +10,8 @@ services:
       POSTGRES_DB: wallet
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-wallet-app-dev}
     volumes:
-      - ./scripts/db:/scripts:ro
-      - ./scripts/db/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+      - ./services/wallet/scripts/db:/scripts:ro
+      - ./services/wallet/scripts/db/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U wallet -d wallet"]
       interval: 2s
@@ -19,7 +19,9 @@ services:
       retries: 30
 
   migrate:
-    build: .
+    build:
+      context: .
+      dockerfile: services/wallet/Dockerfile
     command: ["alembic", "upgrade", "head"]
     environment:
       MIGRATIONS_DATABASE_URL: postgresql+asyncpg://wallet:${OWNER_DB_PASSWORD:-wallet-owner-dev}@postgres:5432/wallet
@@ -28,7 +30,9 @@ services:
         condition: service_healthy
 
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: services/wallet/Dockerfile
     ports:
       - "8000:8000"
     environment:

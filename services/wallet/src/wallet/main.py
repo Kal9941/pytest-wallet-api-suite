@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
 
     app = FastAPI(
         title="Wallet API",
-        version=version("pytest-wallet-api-suite"),
+        version=version("wallet-service"),
         lifespan=lifespan,
         responses=default_responses(),
     )
