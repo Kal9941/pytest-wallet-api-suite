@@ -375,16 +375,16 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ### 10.23 `services/wallet/tests/integration/test_antifraud_client.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:106 | `test_reads_a_decision` |
-| 2 | L:111 | `test_sends_only_the_facts` |
-| 3 | L:124 | `test_any_status_but_200_is_unavailable` |
-| 4 | L:131 | `test_redirect_is_not_followed` |
-| 5 | L:154 | `test_answer_outside_the_contract_is_unavailable` |
-| 6 | L:160 | `test_connection_refused_is_unavailable` |
-| 7 | L:179 | `test_slow_answer_is_unavailable` |
-| 8 | L:190 | `test_ignores_proxy_settings` |
-| 9 | L:198 | `test_trailing_slash_in_the_url` |
-| 10 | L:204 | `test_unavailable_is_a_retryable_answer_that_is_never_stored` |
+| 1 | L:108 | `test_reads_a_decision` |
+| 2 | L:113 | `test_sends_only_the_facts` |
+| 3 | L:126 | `test_any_status_but_200_is_unavailable` |
+| 4 | L:133 | `test_redirect_is_not_followed` |
+| 5 | L:156 | `test_answer_outside_the_contract_is_unavailable` |
+| 6 | L:163 | `test_connection_refused_is_unavailable` |
+| 7 | L:185 | `test_slow_answer_is_unavailable` |
+| 8 | L:194 | `test_ignores_proxy_settings` |
+| 9 | L:202 | `test_trailing_slash_in_the_url` |
+| 10 | L:208 | `test_unavailable_is_a_retryable_answer_that_is_never_stored` |
 ### 10.24 `services/wallet/tests/integration/test_idempotency_service.py`
 | # | Location | Name |
 |---|---|---|

@@ -16,6 +16,8 @@ from wallet.clients.antifraud import Assessment, HttpAntifraud, TransferFacts
 pytestmark = pytest.mark.integration
 
 FACTS = TransferFacts(amount_cents=500, account_age_seconds=90, first_transfer_to_recipient=True)
+# Parameters are text on purpose: Allure shows every bytes value as "<class 'bytes'>" and then
+# folds the cases into one.
 APPROVED = b'{"decision": "approved", "reasons": []}'
 DEADLINE = 0.3
 
@@ -93,18 +95,18 @@ def closed_port() -> int:
 @pytest.mark.parametrize(
     ("body", "expected"),
     [
-        (APPROVED, Assessment(True, ())),
+        (APPROVED.decode(), Assessment(True, ())),
         (
-            b'{"decision": "denied", "reasons": ["new_account_high_amount"]}',
+            '{"decision": "denied", "reasons": ["new_account_high_amount"]}',
             Assessment(False, ("new_account_high_amount",)),
         ),
-        (b'{"decision": "denied", "reasons": ["a_new_rule"]}', Assessment(False, ("a_new_rule",))),
-        (b'{"decision": "approved", "reasons": [], "score": 7}', Assessment(True, ())),
+        ('{"decision": "denied", "reasons": ["a_new_rule"]}', Assessment(False, ("a_new_rule",))),
+        ('{"decision": "approved", "reasons": [], "score": 7}', Assessment(True, ())),
     ],
     ids=["approved", "denied", "unknown-reason", "extra-field"],
 )
-async def test_reads_a_decision(serve: Serve, body: bytes, expected: Assessment) -> None:
-    server = await serve(body=body)
+async def test_reads_a_decision(serve: Serve, body: str, expected: Assessment) -> None:
+    server = await serve(body=body.encode())
     assert await ask(server.url) == expected
 
 
@@ -139,20 +141,21 @@ async def test_redirect_is_not_followed(serve: Serve) -> None:
 @pytest.mark.parametrize(
     "body",
     [
-        b"",
-        b"<html>ok</html>",
-        b"\xff\xfe",
-        b'["approved"]',
-        b'{"decision": "APPROVED", "reasons": []}',
-        b'{"decision": "maybe", "reasons": []}',
-        b'{"reasons": []}',
-        b'{"decision": "approved"}',
-        b'{"decision": "approved", "reasons": "none"}',
-        b'{"decision": "approved", "reasons": ["new_account_high_amount"]}',
+        "",
+        "<html>ok</html>",
+        "\xff\xfe",
+        '["approved"]',
+        '{"decision": "APPROVED", "reasons": []}',
+        '{"decision": "maybe", "reasons": []}',
+        '{"reasons": []}',
+        '{"decision": "approved"}',
+        '{"decision": "approved", "reasons": "none"}',
+        '{"decision": "approved", "reasons": ["new_account_high_amount"]}',
     ],
 )
-async def test_answer_outside_the_contract_is_unavailable(serve: Serve, body: bytes) -> None:
-    server = await serve(body=body)
+async def test_answer_outside_the_contract_is_unavailable(serve: Serve, body: str) -> None:
+    # latin-1 keeps \xff\xfe as two bytes that are not valid UTF-8; the rest is ASCII.
+    server = await serve(body=body.encode("latin-1"))
     with pytest.raises(AntifraudUnavailable):
         await ask(server.url)
 
@@ -175,11 +178,12 @@ async def _drip(writer: asyncio.StreamWriter) -> None:
         await asyncio.sleep(0.05)
 
 
-@pytest.mark.parametrize("respond", [_never, _drip], ids=["silent", "dripping"])
-async def test_slow_answer_is_unavailable(
-    serve: Serve, respond: Callable[[asyncio.StreamWriter], Awaitable[None]]
-) -> None:
-    server = await serve(respond=respond)
+SLOW = {"silent": _never, "dripping": _drip}
+
+
+@pytest.mark.parametrize("behavior", ["silent", "dripping"])
+async def test_slow_answer_is_unavailable(serve: Serve, behavior: str) -> None:
+    server = await serve(respond=SLOW[behavior])
     started = time.monotonic()
     with pytest.raises(AntifraudUnavailable):
         await ask(server.url)
