@@ -27,6 +27,7 @@ dev = [
     "axe-playwright-python==0.1.10",
     "pixelmatch==0.4.0",
     "pillow>=11",
+    "locust==2.48.0",
 ]
 
 [tool.uv]
@@ -50,6 +51,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
+untyped_calls_exclude = ["locust"]
 
 [[tool.mypy.overrides]]
 module = ["testcontainers.*", "asyncpg.*", "allure.*", "axe_playwright_python.*", "pixelmatch.*"]
