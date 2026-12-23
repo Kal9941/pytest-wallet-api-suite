@@ -120,6 +120,11 @@ def test_money_routes_declare_retry_after(schema: dict[str, Any], path: str) -> 
     assert "Retry-After" in schema["paths"][path]["post"]["responses"]["409"]["headers"]
 
 
+def test_signup_declares_the_name_limits(schema: dict[str, Any]) -> None:
+    name = schema["components"]["schemas"]["SignupIn"]["properties"]["name"]
+    assert (name["minLength"], name["maxLength"]) == (1, 80)
+
+
 def test_health_declares_its_degraded_answer(schema: dict[str, Any]) -> None:
     responses = schema["paths"]["/health"]["get"]["responses"]
     ref = {"schema": {"$ref": "#/components/schemas/HealthOut"}}

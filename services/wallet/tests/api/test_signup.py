@@ -83,6 +83,16 @@ async def test_duplicate_email_is_409_case_insensitive(client: AsyncClient) -> N
     assert r.json()["code"] == "email_taken"
 
 
+@pytest.mark.parametrize(
+    "name", [" " + "x" * 80, "x" * 80 + " ", " " + "x" * 80 + " "], ids=["left", "right", "both"]
+)
+async def test_name_limit_counts_the_spaces_that_were_sent(client: AsyncClient, name: str) -> None:
+    body = {"name": name, "email": unique_email(), "password": PASSWORD}
+    r = await client.post("/v1/auth/signup", json=body)
+    assert r.status_code == 422
+    assert [e["loc"] for e in r.json()["errors"]] == [["body", "name"]]
+
+
 async def test_duplicate_alias_is_409_case_insensitive(client: AsyncClient) -> None:
     await signup(client, alias="kal.m")
     r = await client.post(
