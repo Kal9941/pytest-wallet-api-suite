@@ -7,7 +7,7 @@ import pytest
 import schemathesis
 
 from tests.factories import bearer
-from tests.fuzz.conftest import excluded_checks, feed_credentials, prepare_case
+from tests.fuzz.conftest import excluded_checks, feed_credentials, feed_quote, prepare_case
 
 pytestmark = pytest.mark.fuzz
 
@@ -24,7 +24,9 @@ def test_api_matches_its_contract(
         response = case.call_and_validate(excluded_checks=excluded_checks(case))
     else:
         prepare_case(case, receiver_email)
+        token = new_payer()
+        success = success or feed_quote(case, api_client, token)
         response = case.call_and_validate(
-            headers=bearer(new_payer()), excluded_checks=excluded_checks(case)
+            headers=bearer(token), excluded_checks=excluded_checks(case)
         )
     assert success in (None, response.status_code), response.text
