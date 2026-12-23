@@ -15,7 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 import requests
-from locust import HttpUser, between, constant_throughput, events, task
+from locust import FastHttpUser, between, constant_throughput, events, task
 from locust.env import Environment
 
 from gate import Measured, reasons, table
@@ -83,7 +83,9 @@ def open_accounts(host: str) -> None:
         login_emails.extend(emails[CUSTOMERS:])
 
 
-class Customer(HttpUser):
+# FastHttpUser sends headers and body in one packet. In two, as HttpUser does, Docker's port proxy
+# can hold the second for 40 ms, and the gate would measure that instead of the service.
+class Customer(FastHttpUser):
     fixed_count = CUSTOMERS
     wait_time = between(0.75, 0.95)
 
@@ -135,7 +137,7 @@ class Customer(HttpUser):
             return created
 
 
-class LoginUser(HttpUser):
+class LoginUser(FastHttpUser):
     """The same few people logging in at a constant rate; a correct login has no limit."""
 
     fixed_count = LOGINS_PER_SECOND
