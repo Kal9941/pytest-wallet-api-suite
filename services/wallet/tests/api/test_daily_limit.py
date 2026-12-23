@@ -1,8 +1,10 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.factories import balance, deposit, transfer, user
 from tests.fakes import FakeClock
@@ -65,3 +67,34 @@ async def test_a_limit_refusal_leaves_room_for_a_smaller_transfer(client: AsyncC
     r = await transfer(client, a.token, b.email, 200_000)
     assert r.json()["code"] == "daily_limit_exceeded"
     assert (await transfer(client, a.token, b.email, 100_000)).status_code == 201
+
+
+async def test_every_currency_counts_in_reais_rounded_up(client: AsyncClient) -> None:
+    a, b = await _funded(client), await user(client)
+    await deposit(client, a.token, 10_000, currency="USD")
+    assert (await transfer(client, a.token, b.email, 490_000)).status_code == 201
+    # US$ 18,41 is R$ 100,0049…: it counts as R$ 100,01, one cent too much.
+    r = await transfer(client, a.token, b.email, 1_841, currency="USD")
+    assert (r.status_code, r.json()["code"]) == (422, "daily_limit_exceeded")
+    assert (await transfer(client, a.token, b.email, 1_840, currency="USD")).status_code == 201
+
+
+async def test_a_new_rate_does_not_rewrite_what_was_already_sent(
+    client: AsyncClient, clock: FakeClock, owner_engine: AsyncEngine
+) -> None:
+    a, b = await _funded(client), await user(client)
+    await deposit(client, a.token, 1_000_000, currency="USD")
+    new_rate = text(
+        "INSERT INTO fx_rates (currency, brl_micros, valid_from) VALUES ('USD', :r, :f)"
+    )
+    async with owner_engine.begin() as c:
+        await c.execute(new_rate, {"r": 10_000_000, "f": clock.now() + timedelta(hours=1)})
+    # Before the new rate is valid: US$ 900,00 at 5.4321 is R$ 4.888,89.
+    assert (await transfer(client, a.token, b.email, 90_000, currency="USD")).status_code == 201
+    clock.advance(hours=1)
+    # From that instant on a dollar costs R$ 10,00, and R$ 111,11 are left.
+    r = await transfer(client, a.token, b.email, 1_112, currency="USD")
+    assert r.json()["code"] == "daily_limit_exceeded"
+    assert (await transfer(client, a.token, b.email, 1_111, currency="USD")).status_code == 201
+    assert (await transfer(client, a.token, b.email, 1)).status_code == 201
+    assert (await transfer(client, a.token, b.email, 1)).json()["code"] == "daily_limit_exceeded"

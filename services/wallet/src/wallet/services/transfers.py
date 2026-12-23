@@ -3,8 +3,9 @@
 The antifraud service is asked with no transaction open and no row locked: while it thinks,
 nobody else waits. Everything after its approval happens in one transaction.
 
-Both wallets are locked in id order before anything is checked, so the balance check
-(and, later, the daily limit) is decided under the lock, and crossed transfers cannot
+Every wallet of the sender and the receiver's one are locked in id order before anything is
+checked. The daily limit adds up all currencies, so one wallet would not be enough: two
+transfers in different currencies would each see room for itself. Crossed transfers cannot
 deadlock. The ``balance_cents >= 0`` CHECK stays as the last guard. The caller commits.
 """
 
@@ -27,8 +28,9 @@ from wallet.api.errors import (
 from wallet.clients.antifraud import Antifraud, TransferFacts
 from wallet.core.clock import business_date
 from wallet.core.config import Settings
+from wallet.core.fx import brl_equivalent
 from wallet.core.keys import classify_key, mask_email
-from wallet.repositories import transfers, users, wallets
+from wallet.repositories import fx, transfers, users, wallets
 from wallet.schemas.transfers import ReceiptOut, TransferIn, TransferOut
 from wallet.schemas.wallet import KeyOwnerOut
 from wallet.services.wallet import wallet_of
@@ -45,10 +47,11 @@ async def transfer(
     settings: Settings,
     antifraud: Antifraud,
 ) -> TransferOut:
-    sender_wallet = await wallet_of(session, sender_id, data.currency)
+    sender_wallets = await wallets.all_of_user(session, sender_id)
     sender = await users.get_by_id(session, sender_id)
-    if sender is None:
+    if sender is None or not sender_wallets:
         raise Unauthorized
+    sender_wallet = sender_wallets[data.currency]
     key_type, value = classify_key(data.to_key)
     receiver = await wallets.owner_of_key(session, key_type, value)
     if receiver is None:
@@ -58,12 +61,14 @@ async def transfer(
     receiver_wallet = await wallet_of(session, receiver.id, data.currency)
     to = KeyOwnerOut(name=receiver.name, masked_email=mask_email(receiver.email))
 
+    rate = await fx.current_rate(session, data.currency, now)
+    brl_cents = brl_equivalent(data.amount_cents, rate)
     facts = TransferFacts(
-        amount_cents=data.amount_cents,
+        amount_cents=brl_cents,
         # The database sets created_at: its clock may be slightly ahead of ours.
         account_age_seconds=max(0, int((now - sender.created_at).total_seconds())),
         first_transfer_to_recipient=not await transfers.has_completed(
-            session, sender_wallet.id, receiver_wallet.id
+            session, sender_id, receiver.id
         ),
     )
     # Ends the read transaction; nothing was written yet. Not a rollback: that would expire
@@ -76,12 +81,14 @@ async def transfer(
         )
         raise TransferDenied
 
-    locked = await wallets.lock(session, [sender_wallet.id, receiver_wallet.id])
+    locked = await wallets.lock(
+        session, [*(w.id for w in sender_wallets.values()), receiver_wallet.id]
+    )
     if data.amount_cents > locked[sender_wallet.id].balance_cents:
         raise InsufficientFunds
     today = business_date(now)
-    # Read under the sender's lock: parallel transfers of one sender are serialized here.
-    if await transfers.day_total(session, sender_wallet.id, today) + data.amount_cents > (
+    # Read under the sender's locks: parallel transfers of one sender are serialized here.
+    if await transfers.day_total(session, sender_id, today) + brl_cents > (
         settings.daily_transfer_limit_cents
     ):
         raise DailyLimitExceeded
@@ -97,7 +104,7 @@ async def transfer(
         to_wallet_id=receiver_wallet.id,
         currency=data.currency,
         amount_cents=data.amount_cents,
-        brl_cents=data.amount_cents,
+        brl_cents=brl_cents,
         description=data.description,
         business_date=today,
     )
