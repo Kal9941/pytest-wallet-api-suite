@@ -1,6 +1,6 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** draft for v0.5.0 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** draft for v0.5.1 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
@@ -22,21 +22,21 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | R10 | **Dependency failure** (antifraud slow, down or wrong) | a transfer approved blindly, made twice, or blocked for 24 h by a stored outage | every transfer | fail closed: only a valid `approved` within 2 s lets money move; an outage answers 503 and frees the key, so the same key completes once later; asked with no lock or transaction open; tested against a real server that refuses, stalls, drips, redirects and answers garbage |
 | R11 | **Session stolen or request forged through the browser** | someone else moves the money | pages, forms, cookie | HttpOnly + SameSite=Lax cookie that scripts cannot read and `/v1` does not accept; every POST checks `Origin`; CSP without inline code; `no-store`, so Back after logout shows nothing; server-side revocation at logout |
 
-## 3. Test pyramid in this repo (v0.5.0)
+## 3. Test pyramid in this repo (v0.5.1)
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
 | Unit | `wallet/tests/unit`, `antifraud/tests` | 40 | 109 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other <!-- R-COUNT: unit --> |
 | Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server <!-- R-COUNT: integration --> |
-| API | `wallet/tests/api`, `antifraud/tests` | 148 | 214 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery <!-- R-COUNT: API --> |
-| Web | `wallet/tests/web` | 67 | 124 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
+| API | `wallet/tests/api`, `antifraud/tests` | 150 | 216 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery <!-- R-COUNT: API --> |
+| Web | `wallet/tests/web` | 68 | 129 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider <!-- R-COUNT: contract --> |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step <!-- R-COUNT: property --> |
 | Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 12 wallet operations and the linked workflows <!-- R-COUNT: fuzz --> |
-| UI journeys | `wallet/tests/ui` | 18 | 69 | 23 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
+| UI journeys | `wallet/tests/ui` | 19 | 81 | 27 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
 | Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
 | Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself <!-- R-COUNT: visual --> |
-| **Total** | wallet 308 · antifraud 8 | **316** | **612** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
+| **Total** | wallet 311 · antifraud 9 | **320** | **631** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
 Outside pytest, a Newman collection (22 requests, 36 assertions) smokes both Docker images in CI.
 

@@ -16,3 +16,19 @@ class AssessmentIn(BaseModel):
 class AssessmentOut(BaseModel):
     decision: Literal["approved", "denied"]
     reasons: list[str]
+
+
+class ProblemError(BaseModel):
+    loc: list[str | int]
+    msg: str
+
+
+class Problem(BaseModel):
+    """RFC 9457 problem details, the body of a 422."""
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    code: str
+    errors: list[ProblemError]

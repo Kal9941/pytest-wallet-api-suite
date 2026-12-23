@@ -9,5 +9,5 @@
 </tr>
 {% endfor %}
 {% if statement.next_cursor %}
-<tr class="more"><td colspan="4"><button type="button" class="button button-soft" hx-get="/statement?cursor={{ statement.next_cursor | urlencode }}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this" data-testid="statement-more">Load older</button></td></tr>
+<tr class="more"><td colspan="4"><button type="button" class="button button-soft" hx-get="/statement?cursor={{ statement.next_cursor | urlencode }}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this" data-load-older data-testid="statement-more">Load older</button></td></tr>
 {% endif %}
