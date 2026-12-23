@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · pytest-wallet-api-suite
 
-> **Updated:** 2026-12-23 · **ACF template:** v2.10.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-23 · **ACF template:** v2.11.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · system, contracts and inventory → `PROJECT_CONTEXT.md` · status and backlog → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **Purpose:** the wallet and antifraud services and their test suites live in this one repo; tests are the product being shown, so `[R-TDD]` applies to every change.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
