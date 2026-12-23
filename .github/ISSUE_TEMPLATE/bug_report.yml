@@ -1,0 +1,69 @@
+name: Bug report
+description: Something answers, shows or stores what it should not
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release or commit, and since when if you know it.
+      placeholder: v0.6.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: The shortest path to the problem. Use invented data, never a real person's.
+      placeholder: |
+        1. docker compose up -d --build --wait api
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: And where that is written (OpenAPI, README, test strategy).
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Request and answer, log, trace, screenshot or measurement. Remove tokens and passwords.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - critical (money or access is wrong)
+        - high (many people are stopped or slowed)
+        - medium (one feature fails, with a way around)
+        - low (cosmetic, or a contract detail nobody is hurt by)
+    validations:
+      required: true
+  - type: input
+    id: severity_reason
+    attributes:
+      label: Why this severity
+    validations:
+      required: true
+  - type: textarea
+    id: root_cause
+    attributes:
+      label: Root cause
+      description: Filled in when it is known.
+  - type: input
+    id: regression_test
+    attributes:
+      label: Regression test
+      description: The test that fails without the fix. Filled in when it is fixed.

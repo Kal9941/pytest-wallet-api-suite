@@ -3,12 +3,27 @@
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field, StringConstraints, field_validator
 
 from wallet.core.keys import normalize_alias, normalize_email
 from wallet.schemas.text import NoNul, reject_nul
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80), NoNul]
+NAME_LIMIT = 80
+
+
+def _limit_as_sent(value: Any) -> Any:
+    """The limit counts what was sent, as OpenAPI declares it, and not what the trim leaves."""
+    if isinstance(value, str) and len(value) > NAME_LIMIT:
+        raise ValueError(f"must have at most {NAME_LIMIT} characters")
+    return value
+
+
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_LIMIT),
+    NoNul,
+    BeforeValidator(_limit_as_sent),
+]
 Password = Annotated[str, Field(min_length=8, max_length=128)]
 Alias = Annotated[str, StringConstraints(pattern=r"^[a-z0-9._]{3,30}$")]
 

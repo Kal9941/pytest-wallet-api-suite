@@ -3,10 +3,10 @@
 > **Updated:** 2026-12-23 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **320 tests** (wallet 311 · antifraud 9), 631 executions; branch coverage: wallet 98.81%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1. <!-- R-COUNT -->
-  - By type: unit 40 · integration 31 · API 150 · web 68 · contract 2 · property 1 · fuzz 2 · UI journeys 19 · accessibility 1 · visual 6. <!-- R-COUNT: unit --> <!-- R-COUNT: integration --> <!-- R-COUNT: API --> <!-- R-COUNT: web --> <!-- R-COUNT: contract --> <!-- R-COUNT: property --> <!-- R-COUNT: fuzz --> <!-- R-COUNT: UI journeys --> <!-- R-COUNT: accessibility --> <!-- R-COUNT: visual -->
-- Version: **v0.5.1** (PR #24, review minors) · v0.5.0 (PR #18) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
-- **Resume here:** P1-06 v0.6 Performance. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
+- **338 tests** (wallet 315 · antifraud 9 · performance 14), 657 executions; branch coverage: wallet 98.82%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1. <!-- R-COUNT -->
+  - By type: unit 54 · integration 31 · API 154 · web 68 · contract 2 · property 1 · fuzz 2 · UI journeys 19 · accessibility 1 · visual 6. <!-- R-COUNT: unit --> <!-- R-COUNT: integration --> <!-- R-COUNT: API --> <!-- R-COUNT: web --> <!-- R-COUNT: contract --> <!-- R-COUNT: property --> <!-- R-COUNT: fuzz --> <!-- R-COUNT: UI journeys --> <!-- R-COUNT: accessibility --> <!-- R-COUNT: visual -->
+- Version: **v0.6.0** (PR #28, v0.6 Performance) · v0.5.1 (PR #24) · v0.5.0 (PR #18) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
+- **Resume here:** P1-07 v1.0 Multi-currency. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -16,11 +16,10 @@
 
 | ID | Item | Summary | Detail |
 |---|---|---|---|
-| P1-06 | v0.6 Performance | Locust with a p95 gate; final test strategy; real bug reports as Issues | §5 P1-06 |
 | P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
 | P2-04 | v0.5 review minors | keyboard focus after updates | §5 P2-04 |
 | P2-03 | v0.4 review minors | keep-alive race, running outside Docker | §5 P2-03 |
-| P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, name length before trimming, unknown query parameters | §5 P2-02 |
+| P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, unknown query parameters | §5 P2-02 |
 
 ---
 
@@ -47,9 +46,6 @@
 
 ### 🟡 P1 — Pending rules and features
 
-#### P1-06 · v0.6 Performance
-- Locust load profile with a p95 gate in CI; `docs/test-strategy.md` final (risks, pyramid, exit criteria); bug-report Issue template with real findings.
-
 #### P1-07 · v1.0 Multi-currency
 - Wallets per currency, FX rates, explicit rounding policy proven with Hypothesis (no money created or lost on conversion); release `v1.0.0`.
 
@@ -65,6 +61,5 @@
 #### P2-02 · v0.3 review minors
 - `POST /v1/auth/signup` answers 409 `email_taken` without limit: emails can be enumerated. Options: limit per IP address, or an email-confirmation flow (operator decision).
 - The fuzz never gets a success answer from login, refresh, logout and key lookup, and the stateful run does not generate deposits (only the setup makes them): feed real keys/credentials to positive cases, link the deposit.
-- Signup trims `name` before checking its length: 81 characters with a leading space answer 201, although OpenAPI says `maxLength: 80`. Found by the fuzz with the random `dev` profile, 2026-12-23; the `ci` profile does not generate it.
 - Unknown query parameters are ignored (`?limt=5` returns the default page): rejecting them with 422 is a breaking change (operator decision).
 

@@ -6,7 +6,7 @@
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **320 tests · 631 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.5.1** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, and a transfer that cannot be checked is refused, never approved blindly. <!-- R-COUNT -->
+> **338 tests · 657 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.6.0** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 
@@ -20,11 +20,11 @@
 | :--- | :--- | :--- |
 | **Contract between services** | the wallet's consumer test writes a Pact file; the antifraud job replays it against the real service | 4 interactions verified in every run; renaming a reason code, moving a threshold or losing the file fails the job |
 | **Fail closed on a dependency outage** | 2 s deadline over the whole call, no automatic retry; an outage frees the `Idempotency-Key` instead of storing an answer | with antifraud stopped: 503 in about 2 s and no money moved; back up, the same key completes the transfer once |
-| **Money cannot be created or lost** | row locks in id order, append-only ledger, `balance_cents >= 0` CHECK; Hypothesis state machine over the real API | after every random step: `balance == SUM(ledger)` and `total money == total deposits`, asserted from the database |
-| **Exactly-once under retries and races** | mandatory `Idempotency-Key`; the answer is stored in the same transaction as the money | 20 parallel retries → 1 debit; 50 crossed transfers → 0 deadlocks; 20 parallel overdrafts → exactly 10 succeed |
+| **Money cannot be created, lost or sent twice** | row locks in id order, append-only ledger, `balance_cents >= 0` CHECK, mandatory `Idempotency-Key` stored with the money; Hypothesis state machine over the real API | after every random step `balance == SUM(ledger)` and `total money == total deposits`; 20 parallel retries → 1 debit; 50 crossed transfers → 0 deadlocks; 20 parallel overdrafts → exactly 10 succeed |
+| **Fast under load, with a gate** | Locust sends one minute of customers and logins to the shipped images on every pull request; a p95 limit per route, then every balance is read from PostgreSQL | found that a login stopped every other request ([#26](https://github.com/Kal9941/pytest-wallet-api-suite/issues/26)): p95 of the balance 170 → 26–37 ms and of a transfer 510 → 100–190 ms on the same type of CI machine; with the old code the gate is red |
 | **Money is safe behind the page too** | Playwright double-clicks, resends the old form, presses Esc mid-payment, loses the answer, swaps it for a proxy error and stops antifraud; the review keeps one key until the outcome is known | one debit in every case, on 3 browsers; a lost answer is never shown as "not sent" |
 | **Accessible and stable screens** | axe-core with the WCAG 2.2 AA rules; screenshots compared on a pinned browser image | 12 screens and states × 2 sizes without violations; 14 baselines, limit of 0.1% different pixels |
-| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.81%, antifraud 100% |
+| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.82%, antifraud 100% |
 | **Access control, limits and error contract** | Schemathesis over the OpenAPI schema and links; receipts filtered by owner in SQL (BOLA); rotating refresh tokens with reuse detection; rate limits counted in PostgreSQL | a stranger gets the same bytes as for a missing receipt; 20 parallel password guesses → exactly 5 checked; 12 of 12 wallet operations fuzzed in every run |
 
 ---
@@ -44,6 +44,7 @@ services/
     ├── src/antifraud/  main (routes) · rules · schemas
     └── tests/          rules · api · contract
 postman/           # Newman smoke of the running stack
+performance/       # Locust load, p95 gate and money check of the running stack
 docs/              # test strategy, design documents and plans
 ```
 
@@ -56,6 +57,13 @@ Each service has its own dependencies, Docker image, tests and README: **[wallet
 * **[tests/api/test_antifraud.py](services/wallet/tests/api/test_antifraud.py):** denial, outage and recovery seen by the API client; no lock or transaction is held while waiting.
 * **[tests/contract/test_antifraud_pact.py](services/wallet/tests/contract/test_antifraud_pact.py)** and **[tests/test_pact_provider.py](services/antifraud/tests/test_pact_provider.py):** the two sides of the Pact contract.
 * **[rules.py](services/antifraud/src/antifraud/rules.py):** the two risk rules, tested one unit on each side of every boundary.
+
+### Under load
+
+* **[performance/locustfile.py](performance/locustfile.py):** 24 customers at a human pace and 4 logins per second, with every limit of the product on.
+* **[performance/gate.py](performance/gate.py)** and **[limits.py](performance/limits.py):** the reasons to fail, as a tested function, and the five measurements behind each limit.
+* **[performance/money.py](performance/money.py):** after the load, every cent and every operation the API confirmed must be in the database.
+* **[tests/api/test_login_load.py](services/wallet/tests/api/test_login_load.py):** a password check held open must not stop another request, nor hold a database connection.
 
 ### In the browser
 
@@ -137,10 +145,10 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 | :--- | :--- | :--- | ---: |
 | Wallet | Unit | config, money, keys, cursor, security, clock, retryable errors, rate-limit windows, service isolation (31) · typed money and dates of the pages (7) | 38 <!-- R-COUNT: services/wallet/tests/unit --> |
 | Wallet | Integration | schema and grants, ledger invariant, idempotency, migrations, rate-limit counter (21) · antifraud client (10) | 31 <!-- R-COUNT: integration --> |
-| Wallet | API: accounts | signup (7), login (3), refresh (7), me (6), authorization (6), rate limits (12) | 41 |
+| Wallet | API: accounts | signup (8), login (3), logins at once (2), refresh (7), me (6), authorization (6), rate limits (12) | 44 |
 | Wallet | API: money | deposits (6), keys (6), transfers (12), statement (13), receipt (3), daily limit (6), antifraud (11) | 57 |
 | Wallet | API: retries and races | idempotent deposits (12) and transfers (7), concurrency (5) | 24 |
-| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (14) | 22 |
+| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (15) | 23 |
 | Wallet | Web pages over HTTP | login (8), signup (5), session (5), security (10), home (4), deposit (12), load older (3), transfer (19), receipt (2) | 68 <!-- R-COUNT: web --> |
 | Wallet | Contract | Pact consumer | 1 <!-- R-COUNT: services/wallet/tests/contract --> |
 | Wallet | Property | Hypothesis state machine | 1 <!-- R-COUNT: property --> |
@@ -151,9 +159,10 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 | Antifraud | Unit | rules at their boundaries, service isolation | 2 |
 | Antifraud | API | decisions, strict input, OpenAPI, health | 6 |
 | Antifraud | Contract | Pact provider verification | 1 |
-| **Total** | | wallet 311 · antifraud 9 | **320** <!-- R-COUNT --> |
+| Performance | Unit | the p95 gate (6), the money check (8) | 14 <!-- R-COUNT: performance/tests --> |
+| **Total** | | wallet 315 · antifraud 9 · performance 14 | **338** <!-- R-COUNT --> |
 
-The 320 test functions run as 631 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. <!-- R-COUNT -->
+The 338 test functions run as 657 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
 
 ### What each layer proves
 
@@ -170,6 +179,7 @@ The 320 test functions run as 631 executions: parametrized boundaries and input 
 | **Accessibility** | Can everyone use every screen? | axe-core with the WCAG 2.2 AA rules; no rule turned off |
 | **Visual** | Did the look change without anyone asking? | full-page pictures compared with approved baselines |
 | **Smoke** | Do the shipped images work together? | Newman calls the running stack from outside: 22 requests, 36 assertions |
+| **Load** | Does it stay fast, and the money right, with many people at once? | Locust for one minute against the running stack; a p95 limit per route and a check of every balance |
 
 In the wallet's other tests antifraud is a fake that answers with the same objects the Pact contract contains. The ranked risks behind all this are in [docs/test-strategy.md](docs/test-strategy.md).
 
@@ -205,6 +215,16 @@ uv run --directory services/wallet pytest tests/ui -m visual --browser chromium 
 
 Smoke against the running stack: `npx newman@6 run postman/wallet-smoke.postman_collection.json -e postman/local.postman_environment.json`.
 
+### Run the load
+
+```bash
+docker compose down -v && docker compose up -d --build --wait api   # the money check needs an empty database
+uv run --directory performance locust                               # one minute; report in performance/results
+uv run --directory performance python money.py
+```
+
+`down -v` deletes the data of the local stack. The limits were measured on GitHub's runner; on another machine they are only a reference.
+
 ---
 
 ## 🔄 CI/CD
@@ -218,8 +238,10 @@ flowchart LR
     S --> U[UI journeys × 3 browsers<br/>+ axe-core]
     S --> V[Visual snapshots,<br/>pinned image]
     S --> D[Docker images +<br/>Newman smoke]
+    S --> L[Load, p95 gate +<br/>money check]
     W -->|Pact file| A[Antifraud suite +<br/>Pact provider]
     W -->|results| R[Allure report<br/>on GitHub Pages]
+    Q -->|results| R
     A -->|results, main only| R
     U -->|results| R
     V -->|results| R
@@ -227,12 +249,13 @@ flowchart LR
 
 | Job | What turns it red |
 | :--- | :--- |
-| Lint, format, types, docs | a ruff finding, an unformatted file, a type error in either service, a broken agent-docs structure |
+| Lint, format, types, docs | a ruff finding, an unformatted file, a type error, a broken agent-docs structure, a failing test of the performance gate |
 | Wallet suite + Pact consumer | a failing test, branch coverage below 90%, a missing Pact file |
 | Antifraud suite + Pact provider | a failing test, branch coverage below 90%, an answer that breaks what the wallet expects |
 | UI journeys (one job per browser) | a failing journey, an accessibility violation; a failure carries the trace and the screenshot |
 | Visual snapshots | a screen that differs from its approved baseline |
 | Docker images + Newman smoke | an image that does not build or become healthy, a failed smoke assertion, a page or style missing from the image, a service found inside the other's image |
+| Load, p95 gate + money check | a route above its p95 limit, any failed request, too few requests to judge, a balance or an operation that does not add up |
 | Allure report (on `main`) | publishes the results of every suite, with history, to [GitHub Pages](https://kal9941.github.io/pytest-wallet-api-suite/) |
 
 ---
@@ -261,7 +284,7 @@ Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `
 | **v0.3** ✅ | Robust API: Schemathesis fuzzing, authorization (BOLA) tests, rate limits, Newman smoke |
 | **v0.4** ✅ | Microservices: antifraud service, Pact consumer and provider, fail closed on outage |
 | **v0.5** ✅ | UI: Jinja2 + HTMX, Playwright for Python, axe-core, visual snapshots |
-| v0.6 | Performance: Locust with a p95 gate, final test strategy |
+| **v0.6** ✅ | Performance: Locust with a p95 gate and a money check, logins off the event loop, final test strategy |
 | v1.0 | Multi-currency with rounding proven by property-based tests |
 
 ---

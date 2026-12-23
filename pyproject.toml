@@ -1,7 +1,7 @@
 # Workspace root: the services live in services/*; tools and their settings are shared here.
 [project]
 name = "pytest-wallet-api-suite"
-version = "0.5.1"
+version = "0.6.0"
 description = "Wallet and antifraud services (FastAPI + PostgreSQL) and their pytest QA suite"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -27,6 +27,7 @@ dev = [
     "axe-playwright-python==0.1.10",
     "pixelmatch==0.4.0",
     "pillow>=11",
+    "locust==2.48.0",
 ]
 
 [tool.uv]
@@ -38,7 +39,7 @@ members = ["services/*"]
 [tool.ruff]
 target-version = "py313"
 line-length = 100
-src = ["services/*/src", "services/*"]
+src = ["services/*/src", "services/*", "performance"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
@@ -50,6 +51,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
+untyped_calls_exclude = ["locust"]
 
 [[tool.mypy.overrides]]
 module = ["testcontainers.*", "asyncpg.*", "allure.*", "axe_playwright_python.*", "pixelmatch.*"]
