@@ -18,6 +18,8 @@ htmlcov/
 
 # Test output
 reports/
+allure-results/
+/performance/results/
 /pacts/
 test-results/
 junit*.xml
