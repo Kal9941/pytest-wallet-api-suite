@@ -215,6 +215,39 @@ jobs:
       - if: always()
         run: docker compose down -v
 
+  performance:
+    name: Load, p95 gate + money check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --all-packages
+      - run: docker compose up -d --build --wait --wait-timeout 120 api
+      - name: One minute of load
+        id: load
+        run: uv run --directory performance locust
+      - name: Results
+        if: always() && steps.load.outcome != 'skipped'
+        run: cat performance/results/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Every cent accounted for
+        if: always() && steps.load.outcome != 'skipped'
+        run: uv run --directory performance python money.py
+      - if: failure()
+        run: docker compose logs --tail 200 api antifraud postgres
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-results
+          path: performance/results
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: always()
+        run: docker compose down -v
+
   report:
     name: Publish Allure report
     needs: [quality, wallet, antifraud, ui, visual]
