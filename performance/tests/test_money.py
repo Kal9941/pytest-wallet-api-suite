@@ -13,6 +13,7 @@ FACTS = Facts(
     deposits=2,
     deposited_cents=2000,
     transfers=3,
+    unmatched_transfers=0,
 )
 LOAD = Load(deposits=2, deposited_cents=2000, transfers=3)
 
@@ -41,6 +42,12 @@ def test_a_negative_balance_is_named() -> None:
     assert problems(replace(FACTS, wallets=wallets), LOAD) == ["wallet a: negative balance -1"]
 
 
+def test_a_transfer_that_did_not_move_its_amount_is_counted() -> None:
+    assert problems(replace(FACTS, unmatched_transfers=2), LOAD) == [
+        "2 transfer(s) without exactly one debit and one credit of their amount"
+    ]
+
+
 @pytest.mark.parametrize(
     ("load", "problem"),
     [
@@ -65,4 +72,6 @@ def test_more_stored_than_confirmed_points_at_a_used_database() -> None:
 
 
 def test_an_empty_database_is_a_problem() -> None:
-    assert problems(Facts((), 0, 0, 0), Load(0, 0, 0)) == ["no wallet found: nothing was checked"]
+    assert problems(Facts((), 0, 0, 0, 0), Load(0, 0, 0)) == [
+        "no wallet found: nothing was checked"
+    ]

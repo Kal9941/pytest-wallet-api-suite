@@ -30,8 +30,8 @@ Two services in one repo (uv workspace): `wallet-service` (wallet & transfers AP
 | `services/wallet/tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
 | `services/wallet/tests/fuzz` | 2 | Schemathesis: every operation, and OpenAPI links | Testcontainers, own app instance |
 | `services/antifraud/tests` | 9 | rules 1, isolation 1, API 6, Pact provider 1 | needs the pact file |
-| `performance/tests` | 13 | p95 gate 6, money check 7 | pure functions; the load itself is not counted |
-| Subtotal unit | 53 | wallet 38 + antifraud 2 (rules, isolation) + performance 13 | |
+| `performance/tests` | 14 | p95 gate 6, money check 8 | pure functions; the load itself is not counted |
+| Subtotal unit | 54 | wallet 38 + antifraud 2 (rules, isolation) + performance 14 | |
 | Subtotal integration | 31 | wallet | |
 | Subtotal API | 154 | wallet 148 + antifraud 6 | |
 | Subtotal web | 68 | wallet | |
@@ -41,7 +41,7 @@ Two services in one repo (uv workspace): `wallet-service` (wallet & transfers AP
 | Subtotal UI journeys | 19 | wallet | |
 | Subtotal accessibility | 1 | wallet | |
 | Subtotal visual | 6 | wallet | |
-| **Total** | **337** | 656 executions (wallet 315/612, antifraud 9/26, performance 13/18) | branch coverage: wallet 98.81%, antifraud 100% <!-- R-COUNT --> |
+| **Total** | **338** | 657 executions (wallet 315/612, antifraud 9/26, performance 14/19) | branch coverage: wallet 98.82%, antifraud 100% <!-- R-COUNT --> |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -198,7 +198,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | `services/wallet/tests/ui/test_resilience.py` | ui | 11 | resilience | v0.5 |
 | `services/wallet/tests/ui/test_visual.py` | ui | 1 | visual | v0.5 |
 | `performance/tests/test_gate.py` | unit | 6 | gate | v0.6 |
-| `performance/tests/test_money.py` | unit | 7 | money | v0.6 |
+| `performance/tests/test_money.py` | unit | 8 | money | v0.6 |
 
 ### 10.1 `services/wallet/tests/api/test_antifraud.py`
 | # | Location | Name |
@@ -719,10 +719,11 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ### 10.63 `performance/tests/test_money.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:20 | `test_money_that_adds_up_has_no_problem` |
-| 2 | L:24 | `test_a_balance_that_differs_from_its_ledger_is_named` |
-| 3 | L:32 | `test_total_must_equal_the_deposits` |
-| 4 | L:39 | `test_a_negative_balance_is_named` |
-| 5 | L:56 | `test_confirmed_money_that_is_not_stored` |
-| 6 | L:60 | `test_more_stored_than_confirmed_points_at_a_used_database` |
-| 7 | L:67 | `test_an_empty_database_is_a_problem` |
+| 1 | L:21 | `test_money_that_adds_up_has_no_problem` |
+| 2 | L:25 | `test_a_balance_that_differs_from_its_ledger_is_named` |
+| 3 | L:33 | `test_total_must_equal_the_deposits` |
+| 4 | L:40 | `test_a_negative_balance_is_named` |
+| 5 | L:45 | `test_a_transfer_that_did_not_move_its_amount_is_counted` |
+| 6 | L:63 | `test_confirmed_money_that_is_not_stored` |
+| 7 | L:67 | `test_more_stored_than_confirmed_points_at_a_used_database` |
+| 8 | L:74 | `test_an_empty_database_is_a_problem` |

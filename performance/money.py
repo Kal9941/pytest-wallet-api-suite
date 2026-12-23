@@ -19,7 +19,13 @@ SELECT json_build_object(
   'deposits', (SELECT count(*) FROM ledger_entries WHERE type = 'deposit'),
   'deposited_cents', (SELECT coalesce(sum(amount_cents), 0) FROM ledger_entries
                       WHERE type = 'deposit'),
-  'transfers', (SELECT count(*) FROM transfers))
+  'transfers', (SELECT count(*) FROM transfers),
+  'unmatched_transfers', (SELECT count(*) FROM transfers t WHERE
+    (SELECT coalesce(json_agg(json_build_array(e.wallet_id, e.type, e.amount_cents)
+                              ORDER BY e.amount_cents), '[]')
+     FROM ledger_entries e WHERE e.transfer_id = t.id)::jsonb
+    <> json_build_array(json_build_array(t.from_wallet_id, 'transfer_out', -t.amount_cents),
+                        json_build_array(t.to_wallet_id, 'transfer_in', t.amount_cents))::jsonb))
 """
 
 
@@ -38,6 +44,7 @@ class Facts:
     deposits: int
     deposited_cents: int
     transfers: int
+    unmatched_transfers: int
 
 
 @dataclass(frozen=True)
@@ -62,6 +69,11 @@ def problems(facts: Facts, load: Load) -> list[str]:
     # When single wallets are already wrong, their lines explain the total.
     if total != facts.deposited_cents and not found:
         found.append(f"total of the balances is {total}, deposits are {facts.deposited_cents}")
+    if facts.unmatched_transfers:
+        found.append(
+            f"{facts.unmatched_transfers} transfer(s) without exactly one debit and one credit "
+            "of their amount"
+        )
     for what, confirmed, stored in (
         ("deposits", load.deposits, facts.deposits),
         ("deposited cents", load.deposited_cents, facts.deposited_cents),

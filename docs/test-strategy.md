@@ -27,7 +27,7 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `wallet/tests/unit`, `antifraud/tests`, `/performance/tests` | 53 | 127 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other; the p95 gate and the money check <!-- R-COUNT: unit --> |
+| Unit | `wallet/tests/unit`, `antifraud/tests`, `/performance/tests` | 54 | 128 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other; the p95 gate and the money check <!-- R-COUNT: unit --> |
 | Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server <!-- R-COUNT: integration --> |
 | API | `wallet/tests/api`, `antifraud/tests` | 154 | 223 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery, logins at once <!-- R-COUNT: API --> |
 | Web | `wallet/tests/web` | 68 | 129 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
@@ -37,7 +37,7 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | UI journeys | `wallet/tests/ui` | 19 | 81 | 27 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
 | Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
 | Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself <!-- R-COUNT: visual --> |
-| **Total** | wallet 315 · antifraud 9 · performance 13 | **337** | **656** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
+| **Total** | wallet 315 · antifraud 9 · performance 14 | **338** | **657** | branch coverage: wallet 98.82%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
 Outside pytest, against the Docker images in CI: a Newman collection (22 requests, 36 assertions) and one minute of Locust load.
 
@@ -67,8 +67,8 @@ The base is not wide because most rules only mean something with the database (l
 - **Visual snapshots (v0.5):** only on Chromium from the pinned Playwright image, because fonts and rendering change with the system. Dates and ids are replaced with fixed text before the picture; up to 0.1% of the pixels may differ. A missing baseline fails instead of being created.
 - **Load (v0.6):** Locust against the Compose stack: 24 customers reading, depositing and transferring at a human pace, and 4 logins per second. The limits of the product stay on. It passes only if no request failed, every route was called enough times and each p95 is within its limit.
   - **The limits are measured, not chosen:** the highest p95 of five runs on the hosted runner, times 2, rounded up to the next 10 ms (`performance/limits.py`). They change only with five new measurements.
-  - **It can fail:** with the password hashing back on the event loop, the job is red on the same runner. Stopping the API, changing one balance by hand or using a database that is not empty turn it red too.
-  - **The money check** reads PostgreSQL, not the API: every balance equals its ledger, the total equals the deposits, and the operations stored are the ones confirmed with a 201.
+  - **It can fail:** with the password hashing back on the event loop, the job is red (one run, on the type of machine that gave four of the five measurements; GitHub also hands out a faster type). Stopping the API, changing one balance by hand or using a database that is not empty turn it red too.
+  - **The money check** reads PostgreSQL, not the API: every balance equals its ledger, the total equals the deposits, each transfer has exactly one debit and one credit of its amount, and the operations stored are the ones confirmed with a 201.
 
 ## 5. Environments and data
 

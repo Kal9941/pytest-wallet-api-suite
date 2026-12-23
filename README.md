@@ -6,7 +6,7 @@
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **337 tests · 656 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.6.0** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
+> **338 tests · 657 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.6.0** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 
@@ -21,10 +21,10 @@
 | **Contract between services** | the wallet's consumer test writes a Pact file; the antifraud job replays it against the real service | 4 interactions verified in every run; renaming a reason code, moving a threshold or losing the file fails the job |
 | **Fail closed on a dependency outage** | 2 s deadline over the whole call, no automatic retry; an outage frees the `Idempotency-Key` instead of storing an answer | with antifraud stopped: 503 in about 2 s and no money moved; back up, the same key completes the transfer once |
 | **Money cannot be created, lost or sent twice** | row locks in id order, append-only ledger, `balance_cents >= 0` CHECK, mandatory `Idempotency-Key` stored with the money; Hypothesis state machine over the real API | after every random step `balance == SUM(ledger)` and `total money == total deposits`; 20 parallel retries → 1 debit; 50 crossed transfers → 0 deadlocks; 20 parallel overdrafts → exactly 10 succeed |
-| **Fast under load, with a gate** | Locust sends one minute of customers and logins to the shipped images on every pull request; a p95 limit per route, then every balance is read from PostgreSQL | found that a login stopped every other request ([#26](https://github.com/Kal9941/pytest-wallet-api-suite/issues/26)): p95 of the balance 170 → 19–37 ms and of a transfer 510 → 62–190 ms on the CI runner; with the old code the gate is red |
+| **Fast under load, with a gate** | Locust sends one minute of customers and logins to the shipped images on every pull request; a p95 limit per route, then every balance is read from PostgreSQL | found that a login stopped every other request ([#26](https://github.com/Kal9941/pytest-wallet-api-suite/issues/26)): p95 of the balance 170 → 26–37 ms and of a transfer 510 → 100–190 ms on the same type of CI machine; with the old code the gate is red |
 | **Money is safe behind the page too** | Playwright double-clicks, resends the old form, presses Esc mid-payment, loses the answer, swaps it for a proxy error and stops antifraud; the review keeps one key until the outcome is known | one debit in every case, on 3 browsers; a lost answer is never shown as "not sent" |
 | **Accessible and stable screens** | axe-core with the WCAG 2.2 AA rules; screenshots compared on a pinned browser image | 12 screens and states × 2 sizes without violations; 14 baselines, limit of 0.1% different pixels |
-| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.81%, antifraud 100% |
+| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.82%, antifraud 100% |
 | **Access control, limits and error contract** | Schemathesis over the OpenAPI schema and links; receipts filtered by owner in SQL (BOLA); rotating refresh tokens with reuse detection; rate limits counted in PostgreSQL | a stranger gets the same bytes as for a missing receipt; 20 parallel password guesses → exactly 5 checked; 12 of 12 wallet operations fuzzed in every run |
 
 ---
@@ -159,10 +159,10 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 | Antifraud | Unit | rules at their boundaries, service isolation | 2 |
 | Antifraud | API | decisions, strict input, OpenAPI, health | 6 |
 | Antifraud | Contract | Pact provider verification | 1 |
-| Performance | Unit | the p95 gate (6), the money check (7) | 13 <!-- R-COUNT: performance/tests --> |
-| **Total** | | wallet 315 · antifraud 9 · performance 13 | **337** <!-- R-COUNT --> |
+| Performance | Unit | the p95 gate (6), the money check (8) | 14 <!-- R-COUNT: performance/tests --> |
+| **Total** | | wallet 315 · antifraud 9 · performance 14 | **338** <!-- R-COUNT --> |
 
-The 337 test functions run as 656 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
+The 338 test functions run as 657 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
 
 ### What each layer proves
 

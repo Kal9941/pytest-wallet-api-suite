@@ -21,8 +21,8 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
-- 2026-12-23 · P1-06 v0.6 Performance · PR #28, tag v0.6.0 · 337 tests / 656 executions; Locust load with a p95 limit per route and a money check on every pull request, final test strategy, bug form, Issues #26, #27, #29, #30
-  Argon2 off the event loop: p95 of the balance 170 → 19–37 ms on the runner; logins wait with no connection held; signup name limit counts what was sent
+- 2026-12-23 · P1-06 v0.6 Performance · PR #28, tag v0.6.0 · 338 tests / 657 executions; Locust load with a p95 limit per route and a money check on every pull request, final test strategy, bug form, Issues #26, #27, #29, #30
+  Argon2 off the event loop: p95 of the balance 170 → 26–37 ms on the same type of runner; logins wait with no connection held; signup name limit counts what was sent
   proved red: old hashing on the runner, API stopped, one balance changed by hand, used database.
 - 2026-12-23 · v0.5.1 review minors · PR #24, tag v0.5.1 · 320 tests / 631 executions; unreadable form → 400 page, "Load older" says when it fails, `Idempotent-Replayed` declared on 404/422 of transfers, antifraud 422 declared as `application/problem+json`
   each fix seen failing first; the 500 case of "Load older" put a whole error page inside the table (found by the new test). Still open: keyboard focus, keep-alive race, docs outside Docker, fuzz success paths and the two operator decisions.
