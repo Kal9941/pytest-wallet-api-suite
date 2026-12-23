@@ -20,6 +20,7 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+- 2026-12-23 · P0-02 Allure button in the README · branch docs/allure-button · one badge to the live report alone under the summary line, as in the sibling repositories; top-row badge and inline link removed, `[R-README]` describes it.
 - 2026-12-22 · P1-05 v0.5 UI · PR #18, tag v0.5.0 · 316 tests / 612 executions; Jinja2 + HTMX pages inside wallet-service, over the same money code as `/v1`
   journeys on Chromium, Firefox and WebKit, axe-core WCAG 2.2 AA on 12 screens × 2 sizes, 14 visual baselines on a pinned browser image (approved by the operator)
   proved by mutation: origin check, `no-store`, error swap, idempotency key per send, label, lime color, diff limit; independent review: 1 critical, 5 important, all fixed before the PR (home broken by a name of control characters; a 502, a crash or a repeated Esc could lead to a second payment); the rest is P2-04.
