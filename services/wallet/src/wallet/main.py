@@ -7,7 +7,7 @@ from importlib.metadata import version
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from wallet.api import auth, health, keys, statement, transfers, wallet
+from wallet.api import auth, fx, health, keys, statement, transfers, wallet
 from wallet.api.errors import install_error_handlers
 from wallet.api.openapi import default_responses, install_openapi
 from wallet.clients.antifraud import Antifraud, HttpAntifraud
@@ -52,5 +52,6 @@ def create_app(
     app.include_router(keys.router)
     app.include_router(transfers.router)
     app.include_router(statement.router)
+    app.include_router(fx.router)
     install_web(app)
     return app

@@ -34,8 +34,10 @@ AUTHENTICATED = {
     "/v1/transfers",
     "/v1/transfers/{transfer_id}",
     "/v1/wallet/statement",
+    "/v1/quotes",
+    "/v1/conversions",
 }
-MONEY_ROUTES = ["/v1/wallet/deposits", "/v1/transfers"]
+MONEY_ROUTES = ["/v1/wallet/deposits", "/v1/transfers", "/v1/conversions"]
 
 
 @pytest.fixture
@@ -69,12 +71,13 @@ async def test_openapi_documents_idempotency_responses(client: AsyncClient, path
 
 
 def test_stored_refusals_declare_the_replay_header(schema: dict[str, Any]) -> None:
-    """Only a transfer has refusals that are stored, and so replayed."""
-    transfer, deposit = (
-        schema["paths"][p]["post"]["responses"] for p in ("/v1/transfers", "/v1/wallet/deposits")
-    )
-    declared = {s for s, r in transfer.items() if "Idempotent-Replayed" in r.get("headers", {})}
-    assert declared == {"201", "404", "422"}
+    """A deposit has no refusal of its own, so nothing but its success is stored."""
+    deposit, *refusing = (schema["paths"][p]["post"]["responses"] for p in MONEY_ROUTES)
+    for responses in refusing:
+        declared = {
+            s for s, r in responses.items() if "Idempotent-Replayed" in r.get("headers", {})
+        }
+        assert declared == {"201", "404", "422"}
     assert "headers" not in deposit["422"]
 
 
@@ -134,7 +137,7 @@ def test_health_declares_its_degraded_answer(schema: dict[str, Any]) -> None:
 
 def test_responses_are_not_shared_by_reference(settings: Settings) -> None:
     schema = create_app(settings).openapi()
-    deposit, transfer = (schema["paths"][p]["post"]["responses"] for p in MONEY_ROUTES)
+    deposit, transfer, _ = (schema["paths"][p]["post"]["responses"] for p in MONEY_ROUTES)
     assert deposit["500"]["content"] is not transfer["500"]["content"]
     assert deposit["201"]["headers"] is not transfer["201"]["headers"]
 
@@ -169,12 +172,30 @@ def test_a_deposit_links_to_the_statement(schema: dict[str, Any]) -> None:
         ("/v1/auth/login", "post"),
         ("/v1/keys/{key}", "get"),
         ("/v1/transfers", "post"),
+        ("/v1/quotes", "post"),
     ],
 )
 def test_throttled_routes_declare_429(schema: dict[str, Any], path: str, method: str) -> None:
     response = schema["paths"][path][method]["responses"]["429"]
     assert "rate_limited" in response["description"]
     assert "Retry-After" in response["headers"]
+
+
+def test_a_quote_links_to_its_conversion(schema: dict[str, Any]) -> None:
+    (link,) = schema["paths"]["/v1/quotes"]["post"]["responses"]["201"]["links"].values()
+    assert link["operationId"] == "create_conversion"
+    assert link["requestBody"] == {"quote_id": "$response.body#/id"}
+    assert schema["paths"]["/v1/conversions"]["post"]["operationId"] == "create_conversion"
+
+
+def test_quotes_and_conversions_declare_their_refusals(schema: dict[str, Any]) -> None:
+    quotes, conversions = (
+        schema["paths"][p]["post"]["responses"] for p in ("/v1/quotes", "/v1/conversions")
+    )
+    assert all(c in quotes["422"]["description"] for c in ("same_currency", "amount_too_small"))
+    assert "quote_not_found" in conversions["404"]["description"]
+    for code in ("quote_used", "quote_expired", "insufficient_funds"):
+        assert code in conversions["422"]["description"]
 
 
 def test_transfers_declare_the_antifraud_answers(schema: dict[str, Any]) -> None:

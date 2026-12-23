@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     signup_rate_window_seconds: int = 3600
     lookup_rate_limit: int = 30
     lookup_rate_window_seconds: int = 60
+    quote_ttl_seconds: int = 60
+    quote_rate_limit: int = 30
+    quote_rate_window_seconds: int = 60
     antifraud_url: str
     antifraud_timeout_seconds: float = 2
     session_cookie_secure: bool = True  # false only where the UI is served over plain HTTP

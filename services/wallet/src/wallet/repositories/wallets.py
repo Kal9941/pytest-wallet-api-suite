@@ -67,6 +67,7 @@ async def add_entry(
     entry_type: str,
     amount_cents: int,
     transfer_id: UUID | None = None,
+    conversion_id: UUID | None = None,
     description: str | None = None,
 ) -> UUID:
     entry = LedgerEntry(
@@ -74,6 +75,7 @@ async def add_entry(
         type=entry_type,
         amount_cents=amount_cents,
         transfer_id=transfer_id,
+        conversion_id=conversion_id,
         description=description,
     )
     session.add(entry)

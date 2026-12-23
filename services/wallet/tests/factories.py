@@ -109,3 +109,17 @@ async def transfer(
     if currency is not None:
         body["currency"] = currency
     return await client.post("/v1/transfers", json=body, headers={**bearer(token), **idem(key)})
+
+
+async def quote(
+    client: AsyncClient, token: str, amount_cents: Any, pair: tuple[str, str] = ("BRL", "USD")
+) -> Response:
+    body = {"from_currency": pair[0], "to_currency": pair[1], "amount_cents": amount_cents}
+    return await client.post("/v1/quotes", json=body, headers=bearer(token))
+
+
+async def convert(
+    client: AsyncClient, token: str, quote_id: str, *, key: str | None = None
+) -> Response:
+    headers = {**bearer(token), **idem(key)}
+    return await client.post("/v1/conversions", json={"quote_id": quote_id}, headers=headers)

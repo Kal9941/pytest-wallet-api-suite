@@ -96,6 +96,23 @@ TRANSFER_RESPONSES: Responses = {
     ),
     **rate_limited("30 key lookups per minute, transfers included; never stored or replayed."),
 }
+CONVERSION_RESPONSES: Responses = {
+    201: _replayable({}),
+    **bad_request(),
+    **unauthorized(),
+    404: _replayable(problem_response("`quote_not_found`: it does not exist or is not yours.")),
+    409: problem_response(
+        "`idempotency_in_progress` (same key still running) or "
+        "`concurrent_update` (retry after `Retry-After`).",
+        retry_after=True,
+    ),
+    422: _replayable(
+        problem_response(
+            "`validation_error`, `idempotency_key_reused`, `quote_used`, "
+            "`quote_expired` (60 seconds) or `insufficient_funds`."
+        )
+    ),
+}
 
 Operation = Callable[[AsyncSession, datetime], Awaitable[BaseModel]]
 
