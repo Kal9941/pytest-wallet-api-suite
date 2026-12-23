@@ -36,7 +36,7 @@ def test_long_text_does_not_widen_the_page(page: Page, person: MakePerson) -> No
     page.goto("/")
     expect(page.get_by_test_id("statement-row")).to_have_count(2)
     assert page.evaluate(FITS)
-    for path in ("/transfer", "/receipts/none"):
+    for path in ("/transfer", "/convert", "/receipts/none"):
         page.goto(path)
         assert page.evaluate(FITS)
     page.goto("/")

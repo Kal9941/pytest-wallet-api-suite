@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import InvalidCursor
 from wallet.core.cursor import Cursor, InvalidCursorError, decode_cursor, encode_cursor
+from wallet.core.fx import rate_text
 from wallet.core.keys import mask_email
 from wallet.core.money import Currency
 from wallet.repositories import statement
@@ -49,6 +50,7 @@ async def statement_page(
                 from_cents=quote.from_cents,
                 to_currency=quote.to_currency,
                 to_cents=quote.to_cents,
+                rate=rate_text(quote.rate_from, quote.rate_to),
             ),
         )
         for entry, name, email, quote in rows[:limit]

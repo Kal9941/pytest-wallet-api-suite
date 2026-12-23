@@ -28,7 +28,15 @@ POSTS = [
     for route in router.routes
     if isinstance(route, APIRoute) and "POST" in (route.methods or ())
 ]
-TABLES = "users", "refresh_tokens", "ledger_entries", "transfers", "idempotency_keys"
+TABLES = (
+    "users",
+    "refresh_tokens",
+    "ledger_entries",
+    "transfers",
+    "idempotency_keys",
+    "quotes",
+    "conversions",
+)
 
 
 async def snapshot(owner_engine: AsyncEngine) -> list[int]:

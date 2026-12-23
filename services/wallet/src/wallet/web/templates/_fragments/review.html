@@ -1,15 +1,16 @@
 {% import "_macros.html" as ui %}
-<dialog class="review" aria-labelledby="review-title"{% if uncertain %} data-uncertain{% endif %}>
+<dialog class="review" aria-labelledby="review-title" data-activity="{{ currency | home_path }}"{% if uncertain %} data-uncertain{% endif %}>
   <form class="stack" hx-post="/transfer" hx-target="#review" hx-swap="innerHTML" hx-sync="this:drop" hx-disabled-elt="#review button">
     <input type="hidden" name="idempotency_key" value="{{ key }}">
     <input type="hidden" name="doubt" value="{{ "1" if uncertain }}">
     <input type="hidden" name="to_key" value="{{ form.to_key }}">
+    <input type="hidden" name="currency" value="{{ currency }}">
     <input type="hidden" name="amount" value="{{ form.amount }}">
     <input type="hidden" name="description" value="{{ form.description }}">
     {% if alert %}{{ ui.alert(alert, "notice") }}{% endif %}
     <div>
       <h2 id="review-title">Send to {{ receiver.name if receiver else form.to_key }}?</h2>
-      <div class="big-amount" data-testid="review-amount">{{ amount_cents | brl }}</div>
+      <div class="big-amount" data-testid="review-amount">{{ amount_cents | money(currency) }}</div>
     </div>
     <dl class="facts">
       {% if receiver %}<div><dt>Email</dt><dd>{{ receiver.masked_email }}</dd></div>{% endif %}

@@ -1,25 +1,27 @@
 """How to reach each screen and state. Accessibility and visual tests open the same ones."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 from playwright.sync_api import Page, expect
 
 from tests.fakes import FakeAntifraud
-from tests.ui.conftest import MakePerson, deposit, signed_in
-from tests.ui.helpers import expect_receipt, open_review
+from tests.ui.conftest import MakePerson, Person, deposit, signed_in
+from tests.ui.helpers import expect_receipt, open_price, open_review
 from wallet.api.errors import AntifraudUnavailable
 
 VIEWPORTS = {"desktop": (1280, 800), "phone": (390, 844)}
 
 
-@dataclass(frozen=True)
+@dataclass
 class Stage:
     page: Page
     person: MakePerson
     api: httpx.Client
     antifraud: FakeAntifraud
+    pass_time: Callable[[float], None]
+    ana: Person = field(init=False)
 
     def enter(self, *, money: bool = True) -> None:
         """Ana, always the same: fixed names, keys and amounts make comparable pictures."""
@@ -32,6 +34,7 @@ class Stage:
             headers = ana.headers | {"Idempotency-Key": "screens-transfer"}
             self.api.post("/v1/transfers", json=sent, headers=headers).raise_for_status()
         signed_in(self.page, ana)
+        self.ana = ana  # for screens that need more requests
 
     def review(self, amount: str = "200,00") -> None:
         self.enter()
@@ -99,6 +102,45 @@ def receipt(s: Stage) -> None:
     expect_receipt(s.page, "R$ 200,00")
 
 
+def home_dollar(s: Stage) -> None:
+    """A deposit, a conversion and a payment, all in dollars."""
+    price(s)
+    s.page.get_by_role("button", name="Convert now").click()
+    expect(s.page.get_by_test_id("balance")).to_have_text("US$ 18,40")
+    body = {"to_key": "bruno.lima", "amount_cents": 1_200, "currency": "USD"}
+    headers = s.ana.headers | {"Idempotency-Key": "screens-dollar"}
+    s.api.post("/v1/transfers", json=body, headers=headers).raise_for_status()
+    deposit(s.api, s.ana, 5_000, "USD")
+    s.page.goto("/?currency=USD")
+    expect(s.page.get_by_test_id("balance")).to_have_text("US$ 56,40")
+
+
+def convert(s: Stage) -> None:
+    s.enter()
+    s.page.goto("/convert")
+
+
+def convert_error(s: Stage) -> None:
+    convert(s)
+    s.page.get_by_label("To", exact=True).select_option("BRL")
+    s.page.get_by_label("Amount").fill("100,00")
+    s.page.get_by_role("button", name="See the price").click()
+    expect(s.page.get_by_text("Choose another currency.")).to_be_visible()
+    expect(s.page.get_by_label("To", exact=True)).to_be_focused()
+
+
+def price(s: Stage) -> None:
+    s.enter()
+    open_price(s.page, amount="100,00")
+
+
+def price_expired(s: Stage) -> None:
+    price(s)
+    s.pass_time(61)
+    s.page.get_by_role("button", name="Convert now").click()
+    expect(s.page.get_by_role("alert")).to_be_focused()
+
+
 def error_page(s: Stage) -> None:
     s.enter()
     s.page.goto("/receipts/none")
@@ -118,5 +160,10 @@ SCREENS: dict[str, Open] = {
     "review": review,
     "pending": pending,
     "receipt": receipt,
+    "home-dollar": home_dollar,
+    "convert": convert,
+    "convert-error": convert_error,
+    "price": price,
+    "price-expired": price_expired,
     "error-page": error_page,
 }

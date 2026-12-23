@@ -57,6 +57,8 @@ input, button { font: inherit; color: inherit; }
 .button:disabled { opacity: .55; cursor: progress; }
 .button-lime { background: var(--color-lime); color: var(--color-ink); }
 .button-lime:hover { background: #dcfa8b; color: var(--color-ink); }
+.button-line { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .6); }
+.button-line:hover { background: rgb(255 255 255 / .12); }
 .button-soft { background: var(--color-ground); color: var(--color-ink); }
 .button-soft:hover { background: #e4e8dc; color: var(--color-ink); }
 .link { min-height: 44px; padding: 0 8px; border: 0; background: none; font-weight: 500; text-decoration: underline; cursor: pointer; }
@@ -68,7 +70,12 @@ input, button { font: inherit; color: inherit; }
   border: 1.5px solid var(--color-border); border-radius: var(--radius-field);
   background: #fff; font-size: 17px;
 }
-.field input[aria-invalid="true"] { border-color: var(--color-error); }
+.field select {
+  width: 100%; height: 54px; padding: 0 44px 0 18px; appearance: none;
+  border: 1.5px solid var(--color-border); border-radius: var(--radius-field);
+  background: #fff url("chevron.svg") no-repeat right 14px center; color: inherit; font: inherit; font-size: 17px;
+}
+.field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--color-error); }
 .field-hint { color: var(--color-muted); font-size: 14px; }
 .field-error { color: var(--color-error); font-size: 14px; }
 
@@ -123,6 +130,11 @@ input, button { font: inherit; color: inherit; }
 }
 .hero > :not(.rings) { position: relative; max-width: 100%; }
 .hero h1 { font-size: 17px; line-height: 1.4; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
+.currencies { display: inline-flex; padding: 4px; border-radius: 26px; background: #2b3e37; }
+.currencies a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.currencies a:hover { color: var(--color-lime); }
+.currencies a[aria-current="true"] { background: var(--color-lime); color: var(--color-ink); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .rings-corner { width: 560px; height: 560px; right: -190px; top: -150px; }
 .balance { margin-top: 6px; font-size: clamp(40px, 6.4vw, 80px); line-height: 1.05; font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .keys dl, .facts { display: flex; flex-direction: column; gap: 12px; }
@@ -140,6 +152,7 @@ input, button { font: inherit; color: inherit; }
 .statement .when { color: var(--color-muted); font-size: 15px; white-space: nowrap; }
 .statement .details { font-size: 15px; }
 .who { display: flex; align-items: center; gap: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.whole { white-space: nowrap; }
 .who small { display: block; font-size: 14px; font-weight: 400; color: var(--color-muted); }
 
 .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -149,6 +162,7 @@ input, button { font: inherit; color: inherit; }
 
 /* Transfer, review and receipt */
 .transfer { width: 100%; max-width: 600px; margin: 8px auto 0; padding: clamp(24px, 4vw, 44px); border-radius: 32px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .amount-line { display: flex; align-items: baseline; gap: 12px; padding-bottom: 6px; border-bottom: 2px solid var(--color-ink); }
 .amount-line span { font-size: 28px; font-weight: 500; color: var(--color-muted); }
 .amount-line input {
@@ -179,7 +193,10 @@ input, button { font: inherit; color: inherit; }
   /* The review rises from the bottom edge, near the thumb. */
   .review { width: 100%; max-width: none; margin: auto 0 0; border-radius: 32px 32px 0 0; }
   .topbar nav { order: 1; width: 100%; }
-  .topbar nav a { flex: 1; justify-content: center; }
+  .topbar nav a { flex: 1; justify-content: center; padding: 0 8px; }
+  .hero-actions { width: 100%; }
+  .hero-actions .button { flex: 1; padding: 0 14px; }
+  .currencies a { padding: 0 clamp(10px, 4.4vw, 18px); }
 }
 @media (max-width: 800px) {
   .bento { grid-template-columns: minmax(0, 1fr); }

@@ -1,0 +1,15 @@
+{% import "_macros.html" as ui %}
+<section id="convert" class="card stack transfer" aria-labelledby="convert-title">
+  <h1 id="convert-title">Convert money</h1>
+  {% if alert %}{{ ui.alert(alert) }}{% endif %}
+  <form class="stack" hx-post="/convert/review" hx-target="#review" hx-swap="innerHTML" hx-sync="this:drop" hx-disabled-elt="find button" novalidate>
+    <div class="pair">
+      {{ ui.currencies("from_currency", "From", source, balances, error=errors.from_currency, pays=True) }}
+      {{ ui.currencies("to_currency", "To", target, balances, error=errors.to_currency) }}
+    </div>
+    {{ ui.amount(amount, source, balances, error=errors.amount, testid="convert-amount") }}
+    {{ ui.network_failure("We could not get a price", "Nothing was converted. Try again.") }}
+    <button class="button" data-opens-review data-testid="convert-review">See the price{{ ui.icon("right") }}</button>
+  </form>
+</section>
+{% if clear_review %}<div id="review" hx-swap-oob="true"></div>{% endif %}

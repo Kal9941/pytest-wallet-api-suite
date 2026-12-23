@@ -14,6 +14,7 @@ class ConversionSides(BaseModel):
     from_cents: int
     to_currency: Currency
     to_cents: int
+    rate: str  # the price of one unit of to_currency, as in its quote
 
 
 class EntryOut(BaseModel):

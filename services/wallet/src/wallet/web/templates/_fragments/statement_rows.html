@@ -1,13 +1,14 @@
 {% import "_macros.html" as ui %}
 {% for entry in statement["items"] %}
 {% set who = entry.counterparty.name if entry.counterparty else "Deposit" %}
+{% set swap = entry.conversion %}
 <tr data-testid="statement-row">
-  <th scope="row"><div class="who">{% if entry.counterparty %}<span class="avatar avatar-{{ who | tint }}" aria-hidden="true">{{ who | initials }}</span>{% else %}<span class="avatar" aria-hidden="true">{{ ui.icon("plus") }}</span>{% endif %}<div>{{ who }}<small>{{ entry.description or ("Transfer" if entry.counterparty else "Simulated") }}</small></div></div></th>
+  <th scope="row"><div class="who">{% if entry.counterparty %}<span class="avatar avatar-{{ who | tint }}" aria-hidden="true">{{ who | initials }}</span>{% else %}<span class="avatar" aria-hidden="true">{{ ui.icon("swap" if swap else "plus") }}</span>{% endif %}<div>{% if swap %}{% if entry.amount_cents > 0 %}Converted from <span class="whole">{{ swap.from_cents | money(swap.from_currency) }}</span>{% else %}Converted to <span class="whole">{{ swap.to_cents | money(swap.to_currency) }}</span>{% endif %}<small>{{ price_line(swap.from_currency, swap.to_currency, swap.rate) }}</small>{% else %}{{ who }}<small>{{ entry.description or ("Transfer" if entry.counterparty else "Simulated") }}</small>{% endif %}</div></div></th>
   <td class="when">{{ entry.created_at | when(now) }}</td>
   <td class="details">{% if entry.transfer_id %}<a href="/receipts/{{ entry.transfer_id }}">Receipt</a>{% endif %}</td>
-  <td class="amount{% if entry.amount_cents > 0 %} amount-in{% endif %}">{{ entry.amount_cents | brl(signed=True) }}</td>
+  <td class="amount{% if entry.amount_cents > 0 %} amount-in{% endif %}">{{ entry.amount_cents | money(entry.currency, signed=True) }}</td>
 </tr>
 {% endfor %}
 {% if statement.next_cursor %}
-<tr class="more"><td colspan="4"><button type="button" class="button button-soft" hx-get="/statement?cursor={{ statement.next_cursor | urlencode }}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this" data-load-older data-testid="statement-more">Load older</button></td></tr>
+<tr class="more"><td colspan="4"><button type="button" class="button button-soft" hx-get="/statement?cursor={{ statement.next_cursor | urlencode }}{% if currency != "BRL" %}&amp;currency={{ currency }}{% endif %}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this" data-load-older data-testid="statement-more">Load older</button></td></tr>
 {% endif %}

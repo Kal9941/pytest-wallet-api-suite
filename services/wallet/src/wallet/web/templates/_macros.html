@@ -7,7 +7,7 @@
 {% endmacro %}
 
 {% macro icon(name) %}
-{% set paths = {"up": "M7 17 17 7M8 7h9v9", "plus": "M12 5v14M5 12h14", "check": "m5 12.5 4.5 4.5L19 7.5", "right": "M5 12h14m-6-6 6 6-6 6", "alert": "M12 7v6m0 4v.01"} %}
+{% set paths = {"up": "M7 17 17 7M8 7h9v9", "plus": "M12 5v14M5 12h14", "check": "m5 12.5 4.5 4.5L19 7.5", "right": "M5 12h14m-6-6 6 6-6 6", "alert": "M12 7v6m0 4v.01", "swap": "M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"} %}
 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ paths[name] }}"/></svg>
 {% endmacro %}
 
@@ -20,6 +20,26 @@
   <label for="{{ name }}">{{ label }}</label>
   <input id="{{ name }}" name="{{ name }}" data-testid="{{ testid or name }}" type="{{ type }}" value="{{ value }}"{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}{% if hint or error %} aria-describedby="{{ name }}-note"{% endif %}{% if error %} aria-invalid="true"{% endif %}>
   {% if hint or error %}<div id="{{ name }}-note" class="{{ 'field-error' if error else 'field-hint' }}">{{ error or hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# ``pays``: app.js keeps the symbol and what is available in step with this choice. #}
+{% macro currencies(name, label, selected, balances, error=None, pays=False) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}" data-testid="{{ name }}"{% if pays %} data-pays{% endif %}{% if error %} aria-describedby="{{ name }}-note" aria-invalid="true"{% endif %}>
+    {% for b in balances %}<option value="{{ b.currency }}" data-symbol="{{ symbols[b.currency] }}" data-available="{{ b.balance_cents | money(b.currency) }}"{% if b.currency == selected %} selected{% endif %}>{{ names[b.currency] }}</option>{% endfor %}
+  </select>
+  {% if error %}<div id="{{ name }}-note" class="field-error">{{ error }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro amount(value, currency, balances, error=None, testid=None) %}
+<div class="field amount-field">
+  <label for="amount">Amount</label>
+  <div class="amount-line"><span aria-hidden="true" data-symbol>{{ symbols[currency] }}</span><input id="amount" name="amount" data-testid="{{ testid }}" type="text" value="{{ value }}" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="{% if error %}amount-note {% endif %}amount-available"{% if error %} aria-invalid="true"{% endif %}></div>
+  {% if error %}<div id="amount-note" class="field-error">{{ error }}</div>{% endif %}
+  <div id="amount-available" class="field-hint">Available: {% for b in balances if b.currency == currency %}{{ b.balance_cents | money(currency) }}{% endfor %}</div>
 </div>
 {% endmacro %}
 

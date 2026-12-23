@@ -1,5 +1,7 @@
 """axe-core on every screen, in every state a user can land on. No rule is turned off."""
 
+from collections.abc import Callable
+
 import httpx
 import pytest
 from axe_playwright_python.sync_playwright import Axe
@@ -26,12 +28,13 @@ def test_page_has_no_violations(
     person: MakePerson,
     api: httpx.Client,
     antifraud: FakeAntifraud,
+    pass_time: Callable[[float], None],
     screen: str,
     viewport: str,
 ) -> None:
     width, height = VIEWPORTS[viewport]
     page.set_viewport_size({"width": width, "height": height})
-    SCREENS[screen](Stage(page, person, api, antifraud))
+    SCREENS[screen](Stage(page, person, api, antifraud, pass_time))
     results = Axe().run(page, options=WCAG_22_AA)
     assert results.response["passes"], "axe checked nothing"
     assert results.violations_count == 0, results.generate_report()

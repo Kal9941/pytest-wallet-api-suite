@@ -8,7 +8,7 @@
     <span class="seal">{{ ui.icon("check") }}</span>
     <div>
       <h1 id="receipt-title">{% if receipt.direction == "sent" %}Sent to {{ receipt.to.name }}{% else %}Received from {{ receipt.from_.name }}{% endif %}</h1>
-      <div class="big-amount" data-testid="receipt-amount">{{ receipt.amount_cents | brl }}</div>
+      <div class="big-amount" data-testid="receipt-amount">{{ receipt.amount_cents | money(receipt.currency) }}</div>
     </div>
     <dl class="facts">
       <div><dt>From</dt><dd>{{ receipt.from_.name }}<br>{{ receipt.from_.masked_email }}</dd></div>
@@ -17,7 +17,7 @@
       <div><dt>Date</dt><dd data-testid="receipt-date">{{ receipt.created_at | instant }}</dd></div>
       <div><dt>ID</dt><dd class="small" data-testid="receipt-id">{{ receipt.id }}</dd></div>
     </dl>
-    <a class="button" href="/" data-testid="receipt-home">Back to home</a>
+    <a class="button" href="{{ receipt.currency | home_path }}" data-testid="receipt-home">Back to home</a>
   </section>
 </main>
 {% endblock %}

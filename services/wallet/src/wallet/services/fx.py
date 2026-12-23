@@ -59,15 +59,26 @@ async def create_quote(
     )
     session.add(row)
     await session.commit()
+    return _shown(row)
+
+
+def _shown(row: Quote) -> QuoteOut:
     return QuoteOut(
         id=row.id,
         from_currency=row.from_currency,
         to_currency=row.to_currency,
         from_cents=row.from_cents,
         to_cents=row.to_cents,
-        rate=rate_text(rate_from, rate_to),
+        rate=rate_text(row.rate_from, row.rate_to),
         expires_at=row.expires_at,
     )
+
+
+async def quote_of(session: AsyncSession, user_id: UUID, quote_id: UUID) -> QuoteOut:
+    row = await fx.quote_of(session, quote_id, user_id)
+    if row is None:
+        raise QuoteNotFound
+    return _shown(row)
 
 
 async def convert(

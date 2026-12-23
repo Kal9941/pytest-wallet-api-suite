@@ -5,6 +5,7 @@ loop that the rest of the suite keeps open for the whole session.
 """
 
 from collections.abc import Callable, Iterator
+from datetime import timedelta
 from importlib.metadata import version
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,7 +23,7 @@ from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
 from tests.conftest import clean
 from tests.factories import PASSWORD
-from tests.fakes import FakeAntifraud
+from tests.fakes import FakeAntifraud, FakeClock
 from tests.ui.server import LiveServer
 from tests.ui.visual import UPDATE
 from wallet.core.config import Settings
@@ -106,6 +107,18 @@ def antifraud(live: LiveServer) -> FakeAntifraud:
 
 
 @pytest.fixture
+def pass_time(live: LiveServer) -> Iterator[Callable[[float], None]]:
+    """Move the server's clock ahead, instead of waiting."""
+    real = live.app.state.clock
+
+    def advance(seconds: float) -> None:
+        live.app.state.clock = FakeClock(real.now() + timedelta(seconds=seconds))
+
+    yield advance
+    live.app.state.clock = real
+
+
+@pytest.fixture
 def debits(live: LiveServer, owner: AsyncEngine) -> Callable[[], int]:
     """How many transfers the database really holds."""
 
@@ -150,10 +163,10 @@ def person(api: httpx.Client) -> MakePerson:
     return create
 
 
-def deposit(api: httpx.Client, who: Person, cents: int) -> None:
+def deposit(api: httpx.Client, who: Person, cents: int, currency: str = "BRL") -> None:
     api.post(
         "/v1/wallet/deposits",
-        json={"amount_cents": cents},
+        json={"amount_cents": cents, "currency": currency},
         headers=who.headers | {"Idempotency-Key": uuid4().hex},
     ).raise_for_status()
 

@@ -97,7 +97,13 @@ async def test_the_statement_shows_both_sides_of_a_conversion(client: AsyncClien
     me = await user(client)
     await deposit(client, me.token, 10_000)
     await convert(client, me.token, await quoted(client, me.token))
-    sides = {"from_currency": "BRL", "from_cents": 10_000, "to_currency": "USD", "to_cents": 1_840}
+    sides = {
+        "from_currency": "BRL",
+        "from_cents": 10_000,
+        "to_currency": "USD",
+        "to_cents": 1_840,
+        "rate": "5.4321",
+    }
     for currency, kind, amount in (("BRL", "convert_out", -10_000), ("USD", "convert_in", 1_840)):
         r = await client.get(
             "/v1/wallet/statement", params={"currency": currency}, headers=bearer(me.token)

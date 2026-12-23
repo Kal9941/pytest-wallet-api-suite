@@ -4,8 +4,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from wallet.core.money import BIGINT_MAX
-from wallet.web.money import AmountFormatError, format_brl, parse_brl
+from wallet.core.money import BIGINT_MAX, Currency
+from wallet.web.money import (
+    AmountFormatError,
+    format_money,
+    parse_amount,
+    pick_currency,
+    price_line,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -23,7 +29,7 @@ pytestmark = pytest.mark.unit
     ],
 )
 def test_parse_accepts_brazilian_amounts(typed: str, cents: int) -> None:
-    assert parse_brl(typed) == cents
+    assert parse_amount(typed) == cents
 
 
 @pytest.mark.parametrize(
@@ -50,12 +56,12 @@ def test_parse_accepts_brazilian_amounts(typed: str, cents: int) -> None:
 )
 def test_parse_refuses_ambiguous_or_foreign_text(typed: str) -> None:
     with pytest.raises(AmountFormatError):
-        parse_brl(typed)
+        parse_amount(typed)
 
 
 @given(st.integers(min_value=0, max_value=BIGINT_MAX))
 def test_format_then_parse_returns_the_same_cents(cents: int) -> None:
-    assert parse_brl(format_brl(cents).removeprefix("R$ ")) == cents
+    assert parse_amount(format_money(cents, "BRL").removeprefix("R$ ")) == cents
 
 
 @pytest.mark.parametrize(
@@ -68,4 +74,23 @@ def test_format_then_parse_returns_the_same_cents(cents: int) -> None:
     ],
 )
 def test_format_signs(cents: int, signed: bool, text: str) -> None:
-    assert format_brl(cents, signed=signed) == text
+    assert format_money(cents, "BRL", signed=signed) == text
+
+
+@pytest.mark.parametrize(
+    ("currency", "text"), [("BRL", "R$ 1.234,56"), ("USD", "US$ 1.234,56"), ("EUR", "€ 1.234,56")]
+)
+def test_every_currency_is_written_the_same_way(currency: Currency, text: str) -> None:
+    assert format_money(123_456, currency) == text
+
+
+@pytest.mark.parametrize(
+    ("typed", "chosen"),
+    [("USD", "USD"), ("EUR", "EUR"), ("usd", "BRL"), ("JPY", "BRL"), ("", "BRL")],
+)
+def test_an_address_with_an_unknown_currency_shows_reais(typed: str, chosen: str) -> None:
+    assert pick_currency(typed) == chosen
+
+
+def test_price_line_names_both_currencies() -> None:
+    assert price_line("BRL", "USD", "5.4321") == "US$ 1,00 = R$ 5,4321"
