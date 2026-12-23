@@ -26,17 +26,17 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `wallet/tests/unit`, `antifraud/tests` | 40 | 109 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other |
-| Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server |
-| API | `wallet/tests/api`, `antifraud/tests` | 148 | 214 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery |
-| Web | `wallet/tests/web` | 67 | 124 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key |
-| Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider |
-| Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step |
-| Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 12 wallet operations and the linked workflows |
-| UI journeys | `wallet/tests/ui` | 18 | 69 | 23 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console |
-| Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes |
-| Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself |
-| **Total** | wallet 308 · antifraud 8 | **316** | **612** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) |
+| Unit | `wallet/tests/unit`, `antifraud/tests` | 40 | 109 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other <!-- R-COUNT: unit --> |
+| Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server <!-- R-COUNT: integration --> |
+| API | `wallet/tests/api`, `antifraud/tests` | 148 | 214 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery <!-- R-COUNT: API --> |
+| Web | `wallet/tests/web` | 67 | 124 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
+| Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider <!-- R-COUNT: contract --> |
+| Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step <!-- R-COUNT: property --> |
+| Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 12 wallet operations and the linked workflows <!-- R-COUNT: fuzz --> |
+| UI journeys | `wallet/tests/ui` | 18 | 69 | 23 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
+| Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
+| Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself <!-- R-COUNT: visual --> |
+| **Total** | wallet 308 · antifraud 8 | **316** | **612** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
 Outside pytest, a Newman collection (22 requests, 36 assertions) smokes both Docker images in CI.
 

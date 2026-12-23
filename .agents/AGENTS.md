@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · pytest-wallet-api-suite
 
-> **Updated:** 2026-12-22 · **ACF template:** v2.9.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-23 · **ACF template:** v2.10.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · system, contracts and inventory → `PROJECT_CONTEXT.md` · status and backlog → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **Purpose:** the wallet and antifraud services and their test suites live in this one repo; tests are the product being shown, so `[R-TDD]` applies to every change.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
@@ -37,7 +37,7 @@ Operational discipline checklist, valid for **every** turn.
 | Start of an answer about an issue/task | `[R-ISSUE]`: state the identifier the operator gave in chat; no identifier → ask before acting |
 | Before coding | `[R-EVID]`: evidence first (log, error, real code), never guess; `[R-CRIT]`: assess the operator's suggestion before implementing |
 | Before changing architecture | `[R-PLAN]`: plan approved by the operator before implementing |
-| Running or committing tests | `[R-ONLY]`: never commit an isolation or temporary skip mark; `[R-COUNT]`: canonical count = one per `def test_*` (§1.8) |
+| Running or committing tests | `[R-ONLY]`: never commit an isolation or temporary skip mark; `[R-COUNT]`: canonical count = one per `def test_*` of every type, unit tests included (§1.8) |
 | Reporting a test or gate run | `[R-RESULT]`: command + passed / failed / skipped / flaky / not run. Zero tests executed, or fewer than expected, is not a pass |
 | Changing, skipping or deleting an existing test | `[R-TESTGUARD]`: only when the requirement changed or the test itself is proven wrong (`[R-CAUSE]`); name the test and the reason in the summary. Never delete, loosen, skip or special-case one to go green; if test and spec conflict, stop and ask |
 | Before a destructive or irreversible operation (drop, `reset --hard`, force-push, bulk delete, resource destroy) | `[R-DESTRUCT]`: the operator's OK for that exact target, in **any** environment; look at what will be lost first. An OK for one target does not cover the next. No need to ask when nothing is lost: temporary folders, build output, throwaways this session created, a local database rebuilt from migrations and seed |
@@ -49,6 +49,7 @@ Operational discipline checklist, valid for **every** turn.
 | Any turn that touches a `ROADMAP.md` item | `[R-BACKLOG]`: keep it true in the same turn: a delivered item leaves the table for `LOGS.md` §2, an obsolete one is removed with the reason |
 | Closing a turn that changed a status, a session row or a file copied from ACF | `[R-FRESH]`: no fact outlives its source. (1) `ROADMAP.md` §1 and the backlog text match what `LOGS.md` just received, then the `Updated` date changes; (2) a §4 row leaves in the commit that carries its files; (3) linter, skills and the ACF version in this header change together. The docs lint blocks on each of them |
 | Operator asks for status or a checklist | `[R-CHECKLIST]`: re-read `ROADMAP.md` (and the queues) on disk, never answer from conversation memory |
+| Writing or changing a test count anywhere | `[R-COUNT]` §1.8: the line ends with `<!-- R-COUNT -->`; after a change, `Grep 'R-COUNT'` and update every anchored line in the same turn |
 | Closing the turn | `[R-SYNC]`: docs synced in the same turn; summary of what was touched (`[R-TOUCHED]`) |
 | Writing a comment, commit or doc | `[R-COMMENT]`: English; `[R-COMMIT]`: Conventional Commits, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …") |
 | Any `git commit` or push | `[R-COMMITOK]`: only with the operator's express approval for that commit; branch/push policy in §6.3 |
@@ -115,7 +116,7 @@ Operational discipline checklist, valid for **every** turn.
 - Not applicable: single session. Before committing, `git status`/`git diff` only.
 
 ### 1.5 Documentation sync `[R-SYNC]`
-- Created/changed/removed a test → in the same turn: `PROJECT_CONTEXT.md` §1 (counts) and §10 (inventory); `ROADMAP.md` §1; README summary line, Executive Summary and test distribution table, following `[R-README]` (§7).
+- Created/changed/removed a test → in the same turn: `PROJECT_CONTEXT.md` §1 (counts) and §10 (inventory); every line `Grep 'R-COUNT'` finds (`[R-COUNT]`): `ROADMAP.md` §1, `docs/test-strategy.md`, README summary line, Executive Summary and test distribution table, following `[R-README]` (§7).
 - Delivered backlog item → leaves `ROADMAP.md` §2/§5 and becomes ≤ 3 lines in `LOGS.md` §2.
 - Closed request (`[R-QUEUE]`: done, refused, passed, failed) → stays in the queue until the requester adds `- **Ack:** YYYY-MM-DD` (so the requester's watcher sees the closing status); then the queue owner moves it to `LOGS.md` §1 as 1 line (`<ID> (<origin>) · <status>: <result>`). `ROADMAP.md` §1 lists only open or unacknowledged requests.
 - Change to a skill, hook or agent tool → README (agents section) in the same turn.
@@ -129,8 +130,12 @@ Operational discipline checklist, valid for **every** turn.
 
 ### 1.8 Canonical count `[R-COUNT]`
 - Canonical count = static `def test_*` functions. Project choice: the template (v2.6.0) also counts parametrized cases; here they are reported as executions, next to the count.
-- Executions (per browser, device or mode) may be reported, always labeled as executions, next to the canonical count.
-- The same number appears in `PROJECT_CONTEXT.md` §1, `ROADMAP.md` §1 and the README; recount by Grep whenever a test is created, changed or removed (`[R-SYNC]`).
+- **Scope:** every `def test_*` of both services is in the total, whatever its type, with one `Subtotal <type>` row per type. The Newman collection is not pytest and stays out.
+- Executions (per browser, device or mode) may be reported, always labeled as executions, next to the canonical count, with no anchor.
+- **Source:** the Total row of `PROJECT_CONTEXT.md` §1. `ROADMAP.md` §1 and the README state the same number.
+- **Anchors:** every line that states the total ends with `<!-- R-COUNT -->` (in a table, inside the last cell); one that states the count of a type or folder, with `<!-- R-COUNT: <type> -->`, where `<type>` is the row label in that table (`unit`, `services/wallet/tests/unit`). Valid in any `.md`; the docs lint compares each one with the source. New mention of the count = its anchor in the same edit.
+- Never write the count where an anchor cannot go: code blocks, diagrams, `pyproject.toml`. History (`LOGS.md`) keeps the number of its day, with no anchor.
+- Recount by Grep whenever a test is created, changed or removed (`[R-SYNC]`).
 
 ---
 
@@ -177,7 +182,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 # On-demand sections (cold) — open through the Map; original numbering preserved
 
 ### 6.2 `update-context` (cold: read by the skill itself)
-- Counts only in `PROJECT_CONTEXT.md` §1 and `ROADMAP.md` §1; inventory in §10.x; README when it has a coverage/architecture section.
+- Counts in `PROJECT_CONTEXT.md` §1 and in every line with an `[R-COUNT]` anchor; inventory in §10.x; README when it has a coverage/architecture section.
 - Sign-off/validation → `LOGS.md` §1 (1 line). Delivery → `LOGS.md` §2 (≤ 3 lines).
 - Before closing: stop only the containers this session started; `pytest` green on what the session touched; `node .agents/lint-agents.js`.
 
@@ -247,7 +252,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 
 - **Language:** English. A codebase in another language gets a one-line "Language Note" right after the summary line.
 - **Title:** `# <emoji> <Project name> — <one-line scope>`. No version in the title: versions live in the Roadmap.
-- **Badges** (`style=for-the-badge`, one per line, in this order): (1) live CI status (`img.shields.io/github/actions/workflow/status/<owner>/<repo>/<workflow>.yml?branch=main&label=CI`), only when CI runs on hosted runners — never a static badge that looks like a status; (2) main tool with the version from the manifest; (3) language or runtime; (4) at most 2 differentiators; (5) `AI Governance-ACF` last, linking to `#-ai-agent-governance-agents`.
+- **Badges** (`style=for-the-badge`, one per line, in this order): (1) live CI status (`img.shields.io/github/actions/workflow/status/<owner>/<repo>/<workflow>.yml?branch=main&label=CI`), only when CI runs on hosted runners — never a static badge that looks like a status; (2) main tool with the version from the manifest; (3) language or runtime; (4) at most 2 differentiators (one with a test count has its `[R-COUNT]` anchor); (5) `AI Governance-ACF` last, linking to `#-ai-agent-governance-agents`.
 - **Summary line** under the badges: `> **<N> tests · <M> executions** · <targets> · <one sentence of scope>`. N = canonical count (`PROJECT_CONTEXT.md` §1, `[R-COUNT]`); M only when the suite runs on more than one browser or device. Never "CI green" in text: the badge shows it.
 - **Sections, fixed order** (optional ones may be absent, never reordered): `⚡ Executive Summary` → `🔍 Code Tour` → `🏗️ Architecture` → `🧪 Test Distribution` → `🩺 Failure Diagnostics` (optional) → `⚙️ Getting Started` → `🔄 CI/CD` → `🤖 AI Agent Governance (`.agents/`)` → `🔮 Roadmap` (optional) → `👤 Author`. Anything else goes as a `###` inside the closest section.
 - **Executive Summary:** table `| Capability | Implementation | Result |`, 5 to 8 rows. Result = a measured fact (count, before → after, threshold) whose source is in `.agents/` or in CI. A number without a measurement is not written.
@@ -256,4 +261,4 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - **AI Agent Governance:** one paragraph + the 4-file table (`AGENTS.md`, `PROJECT_CONTEXT.md`, `ROADMAP.md`, `LOGS.md`) + the skills and the docs lint command.
 - **Author:** the same block, character for character, in every repository of the owner: `**Klismam Monteiro** — QA Automation Engineer` + LinkedIn, GitHub and Email bullets (copy from `playwright-e2e-suite/README.md` § Author). Then one license line that matches the `LICENSE` file (or states that no license is granted).
 - **Privacy:** no company, client or product name of a real system, no real URL, host, credential or personal data, no screenshot with real data.
-- **Sync (`[R-SYNC]`):** a count change updates the summary line, the Executive Summary and the Test Distribution total in the same turn; the turn summary names any other repository that repeats the number (portfolio index, profile README), never edited from here. Tool version bump → badge. CI change → CI/CD section and badge.
+- **Sync (`[R-SYNC]`):** the summary line, the Test Distribution total and any other line with the count carry the `[R-COUNT]` anchor (§1.8); a count change updates all of them in the same turn; the turn summary names any other repository that repeats the number (portfolio index, profile README), never edited from here. Tool version bump → badge. CI change → CI/CD section and badge.

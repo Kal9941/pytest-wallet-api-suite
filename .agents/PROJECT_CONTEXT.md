@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md — Master Architecture and Domain Context · pytest-wallet-api-suite
 
-> **Updated:** 2026-12-22 · Working rules: `AGENTS.md` · Status and backlog: `ROADMAP.md` · History: `LOGS.md`.
+> **Updated:** 2026-12-23 · Working rules: `AGENTS.md` · Status and backlog: `ROADMAP.md` · History: `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (§1–§5) plus §10.0 `[HOT]`; the rest is cold, opened on demand through the **Map** below. Numbering preserved.
 
 ## Reading map (on demand)
@@ -30,7 +30,17 @@ Two services in one repo (uv workspace): `wallet-service` (wallet & transfers AP
 | `services/wallet/tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
 | `services/wallet/tests/fuzz` | 2 | Schemathesis: every operation, and OpenAPI links | Testcontainers, own app instance |
 | `services/antifraud/tests` | 8 | rules 1, isolation 1, API 5, Pact provider 1 | needs the pact file |
-| **Total** | **316** | 612 executions (wallet 308/587, antifraud 8/25) | branch coverage: wallet 98.81%, antifraud 100% |
+| Subtotal unit | 40 | wallet 38 + antifraud 2 (rules, isolation) | |
+| Subtotal integration | 31 | wallet | |
+| Subtotal API | 148 | wallet 143 + antifraud 5 | |
+| Subtotal web | 67 | wallet | |
+| Subtotal contract | 2 | Pact consumer 1 + provider 1 | |
+| Subtotal property | 1 | wallet | |
+| Subtotal fuzz | 2 | wallet | |
+| Subtotal UI journeys | 18 | wallet | |
+| Subtotal accessibility | 1 | wallet | |
+| Subtotal visual | 6 | wallet | |
+| **Total** | **316** | 612 executions (wallet 308/587, antifraud 8/25) | branch coverage: wallet 98.81%, antifraud 100% <!-- R-COUNT --> |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
