@@ -1,10 +1,11 @@
-"""Users, their wallet and their keys."""
+"""Users, their wallets and their keys."""
 
 from uuid import UUID
 
 from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wallet.core.money import CURRENCIES
 from wallet.db.models import Key, User, Wallet
 
 
@@ -15,8 +16,9 @@ async def add_user(session: AsyncSession, name: str, email: str, password_hash: 
     return user
 
 
-async def add_wallet(session: AsyncSession, user_id: UUID) -> None:
-    session.add(Wallet(user_id=user_id))
+async def add_wallets(session: AsyncSession, user_id: UUID) -> None:
+    """One per currency, from the start: nobody has to open one to be paid in it."""
+    session.add_all(Wallet(user_id=user_id, currency=currency) for currency in CURRENCIES)
     await session.flush()
 
 

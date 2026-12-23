@@ -24,7 +24,7 @@ from hypothesis.stateful import (
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tests.conftest import TABLES
+from tests.conftest import clean
 from tests.factories import PASSWORD, bearer
 from tests.fakes import FakeAntifraud, FakeClock
 from wallet.core.clock import business_date
@@ -74,7 +74,7 @@ class MoneyMachine(RuleBasedStateMachine):
 
     async def _truncate(self) -> None:
         async with self.owner.begin() as c:
-            await c.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+            await clean(c)
 
     async def _signup(self, i: int) -> dict[str, str]:
         email = f"m{i}-{uuid4().hex[:6]}@example.com"

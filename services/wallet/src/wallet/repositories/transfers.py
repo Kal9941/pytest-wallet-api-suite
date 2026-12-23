@@ -42,6 +42,7 @@ async def add_transfer(
     from_wallet_id: UUID,
     to_wallet_id: UUID,
     amount_cents: int,
+    brl_cents: int,
     description: str | None,
     business_date: date,
 ) -> Transfer:
@@ -49,6 +50,7 @@ async def add_transfer(
         from_wallet_id=from_wallet_id,
         to_wallet_id=to_wallet_id,
         amount_cents=amount_cents,
+        brl_cents=brl_cents,
         description=description,
         status="completed",
         business_date=business_date,

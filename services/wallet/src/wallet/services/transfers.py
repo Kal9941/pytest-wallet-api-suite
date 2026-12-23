@@ -96,6 +96,7 @@ async def transfer(
         from_wallet_id=sender_wallet.id,
         to_wallet_id=receiver_wallet.id,
         amount_cents=data.amount_cents,
+        brl_cents=data.amount_cents,
         description=data.description,
         business_date=today,
     )

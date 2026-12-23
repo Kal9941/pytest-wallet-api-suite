@@ -6,13 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.errors import KeyNotFound, Unauthorized
 from wallet.core.keys import classify_key, mask_email
+from wallet.core.money import Currency
 from wallet.db.models import Wallet
 from wallet.repositories import wallets
 from wallet.schemas.wallet import DepositOut, KeyOwnerOut
 
 
-async def wallet_of(session: AsyncSession, user_id: UUID) -> Wallet:
-    wallet = await wallets.get_by_user(session, user_id)
+async def wallet_of(session: AsyncSession, user_id: UUID, currency: Currency = "BRL") -> Wallet:
+    wallet = await wallets.get_by_user(session, user_id, currency)
     if wallet is None:
         raise Unauthorized
     return wallet

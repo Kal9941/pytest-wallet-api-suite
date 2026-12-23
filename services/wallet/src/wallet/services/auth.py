@@ -54,7 +54,7 @@ async def signup(
     password_hash = await in_hash_pool(hash_password, data.password)
     try:
         user = await users.add_user(session, data.name, data.email, password_hash)
-        await users.add_wallet(session, user.id)
+        await users.add_wallets(session, user.id)
         await users.add_key(session, user.id, "email", data.email)
     except IntegrityError as exc:
         raise EmailTaken from exc

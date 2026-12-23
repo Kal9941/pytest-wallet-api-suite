@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
-from tests.conftest import TABLES
+from tests.conftest import clean
 from tests.factories import PASSWORD
 from tests.fakes import FakeAntifraud
 from tests.ui.server import LiveServer
@@ -93,7 +93,7 @@ def _clean_ui(live: LiveServer, owner: AsyncEngine) -> Iterator[None]:
 
     async def truncate() -> None:
         async with owner.begin() as c:
-            await c.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+            await clean(c)
 
     live.run(truncate())
 
