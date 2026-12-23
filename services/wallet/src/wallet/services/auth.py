@@ -20,6 +20,7 @@ from wallet.core.security import (
     create_access_token,
     hash_password,
     hash_refresh_token,
+    in_hash_pool,
     new_refresh_token,
     verify_password,
 )
@@ -45,8 +46,9 @@ async def profile(session: AsyncSession, user_id: UUID) -> UserOut:
 
 
 async def signup(session: AsyncSession, data: SignupIn) -> UserOut:
+    password_hash = await in_hash_pool(hash_password, data.password)
     try:
-        user = await users.add_user(session, data.name, data.email, hash_password(data.password))
+        user = await users.add_user(session, data.name, data.email, password_hash)
         await users.add_wallet(session, user.id)
         await users.add_key(session, user.id, "email", data.email)
     except IntegrityError as exc:
@@ -91,10 +93,11 @@ async def login(
     bucket = rate_limit.login_bucket(email)
     await rate_limit.enforce(session, bucket, rate_limit.login_policy(settings), now)
     user = await users.get_by_email(session, normalize_email(email))
+    await session.commit()  # hold no connection while waiting for the check
     if user is None:
-        verify_password(password, _DUMMY_HASH)
+        await in_hash_pool(verify_password, password, _DUMMY_HASH)
         raise InvalidCredentials
-    if not verify_password(password, user.password_hash):
+    if not await in_hash_pool(verify_password, password, user.password_hash):
         raise InvalidCredentials
     await rate_limit.clear(session, bucket)  # commits together with the new session
     return await _issue(session, user.id, settings, family_id=uuid4())

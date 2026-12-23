@@ -1,7 +1,10 @@
 """Password hashing (Argon2id), access tokens (JWT HS256) and refresh token helpers."""
 
+import asyncio
 import hashlib
 import secrets
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -13,6 +16,8 @@ from wallet.core.config import Settings
 
 ALGORITHM = "HS256"
 _hasher = PasswordHash((Argon2Hasher(),))
+# Two threads: a burst of logins waits in line instead of taking every CPU and 64 MiB each.
+_hash_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="argon2")
 
 
 class InvalidTokenError(Exception):
@@ -25,6 +30,14 @@ def hash_password(plain: str) -> str:
 
 def verify_password(plain: str, hashed: str) -> bool:
     return _hasher.verify(plain, hashed)
+
+
+async def in_hash_pool[T](work: Callable[..., T], *args: object) -> T:
+    """Run a password hash or check without stopping the event loop.
+
+    The wait can be long: end the database transaction first, or it holds a connection.
+    """
+    return await asyncio.get_running_loop().run_in_executor(_hash_pool, work, *args)
 
 
 def create_access_token(user_id: UUID, settings: Settings, now: datetime | None = None) -> str:
