@@ -17,7 +17,7 @@
 ---
 
 ## 1. Overview and Canonical Count
-Two services in one repo (uv workspace): `wallet-service` (wallet & transfers API, FastAPI + PostgreSQL 17) and `antifraud-service` (stateless rules, FastAPI), with their test-first pytest suites. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v0.4.0 (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`, v0.4 in `2026-12-21-v0.4-microservices-design.md`).
+Two services in one repo (uv workspace): `wallet-service` (wallet & transfers API, FastAPI + PostgreSQL 17) and `antifraud-service` (stateless rules, FastAPI), with their test-first pytest suites. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v0.5.0 (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`, v0.4 in `2026-12-21-v0.4-microservices-design.md`, v0.5 in `2026-12-22-v0.5-ui-design.md`).
 
 | Test file / group | Qty | Scope | Notes |
 |---|---|---|---|
