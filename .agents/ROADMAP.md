@@ -3,10 +3,10 @@
 > **Updated:** 2026-12-23 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **338 tests** (wallet 315 · antifraud 9 · performance 14), 657 executions; branch coverage: wallet 98.82%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1. <!-- R-COUNT -->
-  - By type: unit 54 · integration 31 · API 154 · web 68 · contract 2 · property 1 · fuzz 2 · UI journeys 19 · accessibility 1 · visual 6. <!-- R-COUNT: unit --> <!-- R-COUNT: integration --> <!-- R-COUNT: API --> <!-- R-COUNT: web --> <!-- R-COUNT: contract --> <!-- R-COUNT: property --> <!-- R-COUNT: fuzz --> <!-- R-COUNT: UI journeys --> <!-- R-COUNT: accessibility --> <!-- R-COUNT: visual -->
-- Version: **v0.6.0** (PR #28, v0.6 Performance) · v0.5.1 (PR #24) · v0.5.0 (PR #18) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
-- **Resume here:** P1-07 v1.0 Multi-currency. Two P2-02 points wait for the operator: signup email enumeration, unknown query parameters.
+- **347 tests** (wallet 324 · antifraud 9 · performance 14), 676 executions; branch coverage: wallet 98.84%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1. <!-- R-COUNT -->
+  - By type: unit 55 · integration 32 · API 158 · web 69 · contract 2 · property 1 · fuzz 2 · UI journeys 21 · accessibility 1 · visual 6. <!-- R-COUNT: unit --> <!-- R-COUNT: integration --> <!-- R-COUNT: API --> <!-- R-COUNT: web --> <!-- R-COUNT: contract --> <!-- R-COUNT: property --> <!-- R-COUNT: fuzz --> <!-- R-COUNT: UI journeys --> <!-- R-COUNT: accessibility --> <!-- R-COUNT: visual -->
+- Version: **v0.6.1** (review minors) · v0.6.0 (PR #28, v0.6 Performance) · v0.5.1 (PR #24) · v0.5.0 (PR #18) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
+- **Resume here:** P1-07 v1.0 Multi-currency. No review minor is open.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -17,9 +17,6 @@
 | ID | Item | Summary | Detail |
 |---|---|---|---|
 | P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
-| P2-04 | v0.5 review minors | keyboard focus after updates | §5 P2-04 |
-| P2-03 | v0.4 review minors | keep-alive race, running outside Docker | §5 P2-03 |
-| P2-02 | v0.3 review minors | signup email enumeration, fuzz success paths, unknown query parameters | §5 P2-02 |
 
 ---
 
@@ -48,18 +45,8 @@
 
 #### P1-07 · v1.0 Multi-currency
 - Wallets per currency, FX rates, explicit rounding policy proven with Hypothesis (no money created or lost on conversion); release `v1.0.0`.
+- Unknown query parameters answer 422 instead of being ignored (`?limt=5`): a breaking change, decided by the operator on 2026-12-23 for this release. The fuzz then stops excluding `negative_data_rejection`.
 
 ### 🟢 P2 — Continuous improvements
 
-#### P2-04 · v0.5 review minors
-- After "Load older" and after a deposit the keyboard focus falls to the page: move it to the first new row and to the status message.
-
-#### P2-03 · v0.4 review minors
-- httpx and uvicorn both drop idle connections at 5 s: a reuse at that instant may answer an avoidable 503 (safe, not reproduced). Shorten the client's `keepalive_expiry`.
-- Docs: say where `.env` goes and how to start the wallet outside Docker (it is read from the folder the app starts in).
-
-#### P2-02 · v0.3 review minors
-- `POST /v1/auth/signup` answers 409 `email_taken` without limit: emails can be enumerated. Options: limit per IP address, or an email-confirmation flow (operator decision).
-- The fuzz never gets a success answer from login, refresh, logout and key lookup, and the stateful run does not generate deposits (only the setup makes them): feed real keys/credentials to positive cases, link the deposit.
-- Unknown query parameters are ignored (`?limt=5` returns the default page): rejecting them with 422 is a breaking change (operator decision).
-
+- None open.

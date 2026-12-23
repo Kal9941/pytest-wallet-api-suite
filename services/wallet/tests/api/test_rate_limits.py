@@ -1,14 +1,24 @@
-"""Login and key-lookup limits: boundaries, windows (fake clock) and what costs a hit."""
+"""Login, signup and key-lookup limits: boundaries, windows (fake clock) and what costs a hit."""
 
 import asyncio
 from collections import Counter
 
 import pytest
-from httpx import AsyncClient, Response
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.factories import PASSWORD, balance, bearer, deposit, signup, transfer, user
+from tests.factories import (
+    PASSWORD,
+    balance,
+    bearer,
+    deposit,
+    signup,
+    transfer,
+    unique_email,
+    user,
+)
 from tests.fakes import FakeClock
 
 pytestmark = pytest.mark.api
@@ -91,6 +101,41 @@ async def test_parallel_guesses_never_exceed_the_limit(client: AsyncClient) -> N
     await signup(client, email=EMAIL)
     responses = await asyncio.gather(*(attempt(client, WRONG) for _ in range(20)))
     assert Counter(r.status_code for r in responses) == Counter({401: 5, 429: 15})
+
+
+async def try_signup(client: AsyncClient, email: str = EMAIL) -> Response:
+    body = {"name": "Kal", "email": email, "password": PASSWORD}
+    return await client.post("/v1/auth/signup", json=body)
+
+
+async def test_31st_signup_from_one_address_is_throttled(
+    client: AsyncClient, clock: FakeClock
+) -> None:
+    await signup(client, email=EMAIL)
+    assert [(await try_signup(client)).status_code for _ in range(29)] == [409] * 29
+    clock.advance(seconds=1)
+    taken, free = await try_signup(client), await try_signup(client, unique_email())
+    assert_throttled(taken, "3599")
+    assert free.content == taken.content  # nothing left to learn about an email
+    clock.advance(seconds=3599)
+    assert (await try_signup(client, unique_email())).status_code == 201
+
+
+async def test_signups_from_another_address_are_not_throttled(
+    client: AsyncClient, app: FastAPI
+) -> None:
+    for _ in range(31):
+        last = await try_signup(client)
+    assert last.status_code == 429
+    elsewhere = ASGITransport(app=app, client=("203.0.113.9", 50_000))
+    async with AsyncClient(transport=elsewhere, base_url="http://test") as other:
+        assert (await try_signup(other, unique_email())).status_code == 201
+
+
+@pytest.mark.concurrency
+async def test_parallel_signups_never_exceed_the_limit(client: AsyncClient) -> None:
+    responses = await asyncio.gather(*(try_signup(client) for _ in range(40)))
+    assert Counter(r.status_code for r in responses) == Counter({201: 1, 409: 29, 429: 10})
 
 
 async def test_31st_lookup_is_throttled(client: AsyncClient, clock: FakeClock) -> None:

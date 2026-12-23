@@ -2,7 +2,7 @@
 <section id="deposit" class="card stack" aria-labelledby="deposit-title">
   <h2 id="deposit-title">Add money</h2>
   {% if alert %}{{ ui.alert(alert, "notice") }}{% endif %}
-  {% if done %}<p class="done" role="status">{{ done }}</p>{% endif %}
+  {% if done %}<p class="done" role="status" tabindex="-1">{{ done }}</p>{% endif %}
   {% if stale %}<p class="note">Reload the page to see your activity.</p>{% endif %}
   <form class="stack" hx-post="/deposits" hx-target="#deposit" hx-swap="outerHTML" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" novalidate>
     <input type="hidden" name="idempotency_key" value="{{ key }}">

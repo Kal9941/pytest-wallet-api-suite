@@ -38,7 +38,9 @@ def _clean(clean_db: None) -> None:
 
 @pytest.fixture(scope="session")
 def fuzz_app(settings: Settings) -> FastAPI:
-    return create_app(settings, clock=FakeClock(datetime.now(UTC)), antifraud=FakeAntifraud())
+    # One payer per case, all from one address: only the signup limit is out of the way.
+    roomy = settings.model_copy(update={"signup_rate_limit": 1_000_000})
+    return create_app(roomy, clock=FakeClock(datetime.now(UTC)), antifraud=FakeAntifraud())
 
 
 @pytest.fixture(scope="session")
@@ -87,6 +89,30 @@ def new_payer(api_client: Any, settings: Settings) -> Callable[[], str]:
         return token
 
     return create
+
+
+def feed_credentials(case: Any, client: Any, email: str) -> int | None:
+    """Give a positive case an account, a session or a key that exists.
+
+    Returns the only right answer, or ``None`` when the case was left as generated."""
+    success = {
+        "/v1/auth/login": 200,
+        "/v1/auth/refresh": 200,
+        "/v1/auth/logout": 204,
+        "/v1/keys/{key}": 200,
+    }.get(case.operation.path)
+    if success is None or str(case.meta.generation.mode) != "positive":
+        return None
+    credentials = {"email": email, "password": PASSWORD}
+    if case.operation.path == "/v1/keys/{key}":
+        case.path_parameters["key"] = email
+    elif case.operation.path == "/v1/auth/login":
+        case.body.update(credentials)
+    else:
+        session = client.post("/v1/auth/login", json=credentials)
+        assert session.status_code == 200, session.text
+        case.body["refresh_token"] = session.json()["refresh_token"]
+    return success
 
 
 def prepare_case(case: Any, receiver_email: str) -> None:

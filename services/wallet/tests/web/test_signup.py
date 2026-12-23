@@ -69,3 +69,15 @@ async def test_open_session_skips_the_signup_page(web: AsyncClient) -> None:
     await post_signup(web)
     r = await web.get("/signup")
     assert (r.status_code, r.headers["location"]) == (303, "/")
+
+
+async def test_throttled_signup_says_when_to_try_again(web: AsyncClient) -> None:
+    for _ in range(30):
+        await post_signup(web, email="ana@example.com")
+        web.cookies.clear()
+    r = await post_signup(web, email="ana@example.com")
+    assert (r.status_code, r.headers["Retry-After"]) == (429, "3600")
+    assert "Too many attempts" in r.text
+    assert "Try again in 60 minutes." in r.text
+    assert field(r.text, "name")["value"] == "Ana Souza"
+    assert COOKIE not in web.cookies

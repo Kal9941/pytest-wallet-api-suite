@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     idempotency_ttl_hours: int = 24
     login_rate_limit: int = 5
     login_rate_window_seconds: int = 900
+    signup_rate_limit: int = 30
+    signup_rate_window_seconds: int = 3600
     lookup_rate_limit: int = 30
     lookup_rate_window_seconds: int = 60
     antifraud_url: str

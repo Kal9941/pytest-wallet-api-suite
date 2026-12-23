@@ -13,6 +13,10 @@ from wallet.api.errors import AntifraudUnavailable
 
 logger = logging.getLogger("wallet")
 
+# uvicorn closes an idle connection after 5 s. Letting go first means that a transfer never
+# leaves on a connection the server is closing.
+KEEPALIVE_SECONDS = 2.0
+
 
 @dataclass(frozen=True)
 class TransferFacts:
@@ -59,7 +63,15 @@ class HttpAntifraud:
         # httpx applies its timeout to each read, which a dripping server never exceeds: the
         # deadline in ``assess`` is the one that covers the whole call.
         self._client = httpx.AsyncClient(
-            base_url=base_url, timeout=timeout_seconds, trust_env=False, follow_redirects=False
+            base_url=base_url,
+            timeout=timeout_seconds,
+            trust_env=False,
+            follow_redirects=False,
+            limits=httpx.Limits(
+                max_connections=100,  # with the next one, httpx's defaults
+                max_keepalive_connections=20,
+                keepalive_expiry=KEEPALIVE_SECONDS,
+            ),
         )
 
     async def assess(self, facts: TransferFacts) -> Assessment:

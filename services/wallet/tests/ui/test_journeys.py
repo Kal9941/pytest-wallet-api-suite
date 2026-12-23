@@ -56,6 +56,25 @@ def test_load_older(page: Page, person: MakePerson, api: httpx.Client) -> None:
     expect(page.get_by_role("button", name="Load older")).to_have_count(0)
 
 
+def test_load_older_moves_the_focus_to_the_first_new_row(
+    page: Page, person: MakePerson, api: httpx.Client
+) -> None:
+    ana = person()
+    for reais in range(1, 13):
+        deposit(api, ana, reais * 100)
+    signed_in(page, ana)
+    page.get_by_role("button", name="Load older").press("Enter")
+    expect(page.get_by_test_id("statement-row").nth(10)).to_be_focused()
+
+
+def test_deposit_moves_the_focus_to_its_result(page: Page, person: MakePerson) -> None:
+    signed_in(page, person())
+    page.get_by_label("Amount (R$)").fill("100,00")
+    page.get_by_role("button", name="Deposit").press("Enter")
+    expect(page.get_by_role("status")).to_have_text("R$ 100,00 added to your balance.")
+    expect(page.get_by_role("status")).to_be_focused()
+
+
 def test_quick_value_fills_the_deposit(page: Page, person: MakePerson) -> None:
     signed_in(page, person())
     page.get_by_role("button", name="100", exact=True).click()

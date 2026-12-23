@@ -1,6 +1,6 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** final, for v0.6.0. Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** final, for v0.6.1. Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
@@ -17,27 +17,27 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | R5 | **Ledger tampering** | history rewritten | any code path | the app's DB role has no UPDATE/DELETE on `ledger_entries` (proven by test) |
 | R6 | **Input abuse** | 500s, coercion bugs | every body/query | strict integer amounts (`10.5`, `"100"`, `true` rejected), BIGINT boundary, NUL characters, garbage or out-of-range cursors → 422; any unexpected error → RFC 9457 500 without internals |
 | R7 | **Limit bypass by racing** | more than R$ 5.000 sent in one day | parallel transfers of one sender | daily total read under the sender's lock; parallel test (exactly 5 of 10 pass); midnight boundary 23:59:59 vs 00:00:00 São Paulo |
-| R8 | **Brute force and enumeration** | accounts guessed, customers listed | login, key lookup, transfers | limits counted atomically in PostgreSQL: 5 failed logins per email per 15 min, 30 key lookups per user per minute (transfers included); unknown emails throttled the same way; 20 parallel guesses → exactly 5 checked. **Open gap:** signup still reveals registered emails (§7) |
+| R8 | **Brute force and enumeration** | accounts guessed, customers listed | login, key lookup, transfers | limits counted atomically in PostgreSQL: 5 failed logins per email per 15 min, 30 key lookups per user per minute (transfers included), 30 signups per IP address per hour; unknown emails throttled the same way; 20 parallel guesses → exactly 5 checked. **What is left:** signup still tells whether one email is registered, up to that limit (§7) |
 | R9 | **Contract drift** | consumers break on undocumented answers | every route | every status, header and error body declared in OpenAPI; Schemathesis checks real answers against it; Newman exercises the shipped image from outside; Pact covers the contract between the services |
 | R10 | **Dependency failure** (antifraud slow, down or wrong) | a transfer approved blindly, made twice, or blocked for 24 h by a stored outage | every transfer | fail closed: only a valid `approved` within 2 s lets money move; an outage answers 503 and frees the key, so the same key completes once later; asked with no lock or transaction open; tested against a real server that refuses, stalls, drips, redirects and answers garbage |
 | R11 | **Session stolen or request forged through the browser** | someone else moves the money | pages, forms, cookie | HttpOnly + SameSite=Lax cookie that scripts cannot read and `/v1` does not accept; every POST checks `Origin`; CSP without inline code; `no-store`, so Back after logout shows nothing; server-side revocation at logout |
 | R12 | **Slow, or wrong, when many people use it at once** | payments time out; a retry storm on top of a slow API | CPU work on the event loop, exhausted database connections, lock waits | password hashing in two worker threads, waiting with no connection held; one minute of load on every pull request with a p95 limit per route; every balance and operation checked in the database afterwards |
 
-## 3. Test pyramid in this repo (v0.6.0)
+## 3. Test pyramid in this repo (v0.6.1)
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `wallet/tests/unit`, `antifraud/tests`, `/performance/tests` | 54 | 128 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other; the p95 gate and the money check <!-- R-COUNT: unit --> |
-| Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server <!-- R-COUNT: integration --> |
-| API | `wallet/tests/api`, `antifraud/tests` | 154 | 223 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery, logins at once <!-- R-COUNT: API --> |
-| Web | `wallet/tests/web` | 68 | 129 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
+| Unit | `wallet/tests/unit`, `antifraud/tests`, `/performance/tests` | 55 | 134 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other; the p95 gate and the money check <!-- R-COUNT: unit --> |
+| Integration | `wallet/tests/integration` | 32 | 48 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server <!-- R-COUNT: integration --> |
+| API | `wallet/tests/api`, `antifraud/tests` | 158 | 228 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery, logins at once <!-- R-COUNT: API --> |
+| Web | `wallet/tests/web` | 69 | 130 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider <!-- R-COUNT: contract --> |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step <!-- R-COUNT: property --> |
 | Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 12 wallet operations and the linked workflows <!-- R-COUNT: fuzz --> |
-| UI journeys | `wallet/tests/ui` | 19 | 81 | 27 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
+| UI journeys | `wallet/tests/ui` | 21 | 87 | 29 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
 | Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
 | Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself <!-- R-COUNT: visual --> |
-| **Total** | wallet 315 · antifraud 9 · performance 14 | **338** | **657** | branch coverage: wallet 98.82%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
+| **Total** | wallet 324 · antifraud 9 · performance 14 | **347** | **676** | branch coverage: wallet 98.84%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
 Outside pytest, against the Docker images in CI: a Newman collection (22 requests, 36 assertions) and one minute of Locust load.
 
@@ -58,8 +58,8 @@ The base is not wide because most rules only mean something with the database (l
 - **Contract testing (v0.4):** the wallet's consumer test drives the real HTTP client against a Pact mock and writes the contract (for each rule, the highest amount approved and the first one denied); the antifraud suite replays it against the real service. The fake used by the other wallet tests answers with the same objects. A renamed reason code, a moved threshold or a missing file makes the provider test fail; it also counts the interactions, because the verifier accepts an empty contract.
   - **No Pact Broker:** both sides change in the same commit, so there is no "which version is deployed?" to answer. A broker with `can-i-deploy` pays off once the services live in separate repositories or deploy separately.
 - **Failure injection (v0.4):** a real local server refuses connections, stays silent, drips one byte at a time, redirects, and answers wrong statuses or bodies. Mutants (per-read timeout only, proxy taken from the environment, call made under the lock) make the tests fail.
-- **API fuzzing (v0.3):** Schemathesis generates valid and invalid requests from the OpenAPI schema, for every operation and for workflows over the OpenAPI links (transfer or statement → receipt, for a payer funded in the setup), and checks every answer against the schema. It runs inside pytest with the production rate limits, bounded and derandomized in the `ci` profile. Undeclaring the receipt's 404 makes it fail.
-  - **Not reached by the fuzz:** the success answers of login, refresh, logout and key lookup (generated credentials and keys do not exist); the API tests cover them.
+- **API fuzzing (v0.3):** Schemathesis generates valid and invalid requests from the OpenAPI schema, for every operation and for workflows over the OpenAPI links (deposit → statement, transfer or statement → receipt, for a payer funded in the setup), and checks every answer against the schema. It runs inside pytest with the production rate limits (except the one on signups, because it creates an account per case), bounded and derandomized in the `ci` profile. Undeclaring the receipt's 404 makes it fail.
+  - **Real credentials (v0.6.1):** the valid cases of login, refresh, logout and key lookup get an account, a session or a key that exists, and must succeed. Generated ones never do.
   - **Excluded check:** `positive_data_acceptance`. It expects schema-valid input to be accepted, but a business refusal (`insufficient_funds`, `daily_limit_exceeded`) is a correct 422 on valid input. Every other default check is on.
   - **Skipped for one kind of case:** `negative_data_rejection` when the request carries a query parameter the schema does not declare (`?=false`). The API ignores unknown query parameters, as most HTTP APIs do; every declared parameter is still checked.
 - **Browser tests (v0.5):** Playwright drives the real app on a local port with the same PostgreSQL harness. The harm is checked in the database: after a double click, an old form sent again, Esc during the payment, an outage, a proxy error or an answer that never arrived, there is exactly one transfer. Mutants (no `no-store`, error fragments not shown, a new key per send) make them fail.
@@ -96,8 +96,9 @@ The base is not wide because most rules only mean something with the database (l
 
 - A deadlock that still escaped would answer 409 `concurrent_update`; forcing one is not tested (ordered locks make it unreachable in the tested paths).
 - Login attempts are counted before the password is checked, so more than 5 logins of one account in flight at once can answer 429 even with the right password.
-- Anyone who knows an email can keep its login at 429 by failing on purpose; no limit per IP address exists.
-- `POST /v1/auth/signup` answers 409 `email_taken` for a registered email, without authentication or limit, so emails can be enumerated there. Closing it needs a limit per IP address or an email-confirmation flow (backlog P2-02).
+- Anyone who knows an email can keep its login at 429 by failing on purpose: that limit counts per email, not per IP address.
+- `POST /v1/auth/signup` answers 409 `email_taken` for a registered email. A limit of 30 signups per IP address per hour (a whole /64 on IPv6) stops long lists, not a single question or someone with many addresses. People behind one shared address share the limit. Closing it fully needs an email-confirmation flow.
+- Behind a proxy, every client has the address of the proxy until uvicorn is told to trust it (`FORWARDED_ALLOW_IPS`): without that, all of them share one signup limit.
 - Expired `rate_limits` rows are reused by the same bucket but never purged.
 - The load gate does not show the maximum capacity, and it covers the API, not the pages. A slowdown that stays inside the margin (up to about twice the usual p95) passes.
 - A burst of logins waits in line for two hashing threads: the others stay fast, the logins themselves get slower.

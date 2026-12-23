@@ -22,7 +22,18 @@ The pages (Jinja2 + HTMX, in `src/wallet/web`) use an HttpOnly session cookie th
 
 ## Run
 
-From the repository root: `docker compose up --build`, then http://localhost:8000. To run it outside Docker, the settings are described in [`.env.example`](../../.env.example).
+From the repository root: `docker compose up --build`, then http://localhost:8000.
+
+To run the wallet outside Docker, with only PostgreSQL in a container, copy [`.env.example`](../../.env.example) to `.env` in the repository root and fill it in. The passwords of the Compose database are `wallet-app-dev` and `wallet-owner-dev`, and the pages need `SESSION_COOKIE_SECURE=false` on plain HTTP. Then, from the repository root:
+
+```bash
+docker compose run -d --name wallet-db --publish 5432:5432 postgres
+uv run --env-file .env --directory services/wallet alembic upgrade head
+uv run --package antifraud-service uvicorn antifraud.main:create_app --factory --port 8001   # its own terminal
+uv run --env-file .env --package wallet-service uvicorn wallet.main:create_app --factory
+```
+
+`docker rm -f -v wallet-db` deletes that database. Docker Compose also reads a `.env` in the repository root.
 
 ## Test
 

@@ -57,6 +57,16 @@ def receipt_link(expression: str) -> dict[str, Any]:
     }
 
 
+def statement_link() -> dict[str, Any]:
+    """An OpenAPI link: the entry just written is the first of the statement."""
+    return {
+        "statement": {
+            "operationId": "get_statement",
+            "description": "See the entry in the statement.",
+        }
+    }
+
+
 def default_responses() -> Responses:
     """Declared on every route; a route's own 422 replaces this one."""
     return {

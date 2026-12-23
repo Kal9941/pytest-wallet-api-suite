@@ -21,6 +21,8 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+- 2026-12-23 · P2-02, P2-03, P2-04 review minors · tag v0.6.1 · 347 tests / 676 executions; 30 signups per IP address per hour, keyboard focus after "Load older" and a deposit, idle antifraud connections dropped at 2 s, fuzz with real credentials and deposits, run outside Docker documented and rehearsed
+  `main` protected on GitHub (10 required checks, administrators included); unknown query parameters go to v1.0 as a 422 (operator).
 - 2026-12-23 · P1-06 v0.6 Performance · PR #28, tag v0.6.0 · 338 tests / 657 executions; Locust load with a p95 limit per route and a money check on every pull request, final test strategy, bug form, Issues #26, #27, #29, #30
   Argon2 off the event loop: p95 of the balance 170 → 26–37 ms on the same type of runner; logins wait with no connection held; signup name limit counts what was sent
   proved red: old hashing on the runner, API stopped, one balance changed by hand, used database.

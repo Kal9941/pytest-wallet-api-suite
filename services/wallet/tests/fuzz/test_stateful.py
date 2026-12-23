@@ -17,6 +17,7 @@ def test_workflows_follow_the_links(
     api_schema: Any, new_payer: Callable[[], str], receiver_email: str
 ) -> None:
     receipts: Counter[int] = Counter()
+    deposits: Counter[int] = Counter()
     base: Any = api_schema.exclude(path_regex="^/v1/auth/").as_state_machine()
 
     class Workflow(base):  # type: ignore[misc]
@@ -36,6 +37,8 @@ def test_workflows_follow_the_links(
         def after_call(self, response: Any, case: Any) -> None:
             if case.operation.path == "/v1/transfers/{transfer_id}":
                 receipts[response.status_code] += 1
+            if case.operation.path == "/v1/wallet/deposits":
+                deposits[response.status_code] += 1
 
         def validate_response(
             self, response: Any, case: Any, additional_checks: Any = None, **kwargs: Any
@@ -50,3 +53,4 @@ def test_workflows_follow_the_links(
 
     Workflow.run(settings=settings(stateful_step_count=8))
     assert receipts[200] > 0, f"no workflow ever opened a receipt: {receipts}"
+    assert deposits[201] > 0, f"no workflow ever made a deposit: {deposits}"

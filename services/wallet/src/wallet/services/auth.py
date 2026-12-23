@@ -45,7 +45,12 @@ async def profile(session: AsyncSession, user_id: UUID) -> UserOut:
     )
 
 
-async def signup(session: AsyncSession, data: SignupIn) -> UserOut:
+async def signup(
+    session: AsyncSession, data: SignupIn, host: str | None, settings: Settings, now: datetime
+) -> UserOut:
+    # A taken email is answered as such: the limit is what stops someone from trying a long list.
+    bucket = rate_limit.signup_bucket(host)
+    await rate_limit.enforce(session, bucket, rate_limit.signup_policy(settings), now)
     password_hash = await in_hash_pool(hash_password, data.password)
     try:
         user = await users.add_user(session, data.name, data.email, password_hash)

@@ -155,9 +155,21 @@ def test_answers_link_to_the_receipt(
     assert schema["paths"]["/v1/transfers/{transfer_id}"]["get"]["operationId"] == "get_transfer"
 
 
+def test_a_deposit_links_to_the_statement(schema: dict[str, Any]) -> None:
+    deposit = schema["paths"]["/v1/wallet/deposits"]["post"]["responses"]["201"]
+    (link,) = deposit["links"].values()
+    assert link["operationId"] == "get_statement"
+    assert schema["paths"]["/v1/wallet/statement"]["get"]["operationId"] == "get_statement"
+
+
 @pytest.mark.parametrize(
     ("path", "method"),
-    [("/v1/auth/login", "post"), ("/v1/keys/{key}", "get"), ("/v1/transfers", "post")],
+    [
+        ("/v1/auth/signup", "post"),
+        ("/v1/auth/login", "post"),
+        ("/v1/keys/{key}", "get"),
+        ("/v1/transfers", "post"),
+    ],
 )
 def test_throttled_routes_declare_429(schema: dict[str, Any], path: str, method: str) -> None:
     response = schema["paths"][path][method]["responses"]["429"]

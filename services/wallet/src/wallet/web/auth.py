@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
-from wallet.api.deps import ClockDep, SessionDep, SettingsDep
+from wallet.api.deps import ClientHostDep, ClockDep, SessionDep, SettingsDep
 from wallet.api.errors import (
     AliasTaken,
     AppError,
@@ -46,6 +46,16 @@ async def _signed_in(request: Request, session: SessionDep) -> bool:
     return True
 
 
+def _too_many(
+    request: Request, template: str, context: dict[str, Any], exc: RateLimited
+) -> Response:
+    wait = exc.headers["Retry-After"]
+    notice = {"title": "Too many attempts", "text": retry_text(int(wait))}
+    response = render(request, template, context | {"notice": notice}, status=429)
+    response.headers["Retry-After"] = wait
+    return response
+
+
 SignedInDep = Annotated[bool, Depends(_signed_in)]
 
 
@@ -76,11 +86,7 @@ async def login(
         error = {"title": "Could not log in", "text": message(InvalidCredentials.code)}
         return render(request, "login.html", {"error": error, "email": email}, status=401)
     except RateLimited as exc:
-        wait = exc.headers["Retry-After"]
-        notice = {"title": "Too many attempts", "text": retry_text(int(wait))}
-        response = render(request, "login.html", {"notice": notice, "email": email}, status=429)
-        response.headers["Retry-After"] = wait
-        return response
+        return _too_many(request, "login.html", {"email": email}, exc)
     signed_in = RedirectResponse("/", status_code=303)
     set_session(signed_in, pair.refresh_token, settings)
     return signed_in
@@ -99,25 +105,27 @@ async def signup(
     session: SessionDep,
     settings: SettingsDep,
     clock: ClockDep,
+    host: ClientHostDep,
     name: Annotated[str, Form()] = "",
     email: Annotated[str, Form()] = "",
     password: Annotated[str, Form()] = "",
     alias: Annotated[str, Form()] = "",
 ) -> Response:
+    form = {"name": name, "email": email, "alias": alias}
+
     def refused(status: int, *codes: str) -> Response:
-        context: dict[str, Any] = {
-            "form": {"name": name, "email": email, "alias": alias},
-            "errors": {code: SIGNUP_ERRORS[code] for code in codes},
-        }
-        return render(request, "signup.html", context, status=status)
+        errors = {code: SIGNUP_ERRORS[code] for code in codes}
+        return render(request, "signup.html", {"form": form, "errors": errors}, status=status)
 
     try:
         data = SignupIn(name=name, email=email, password=password, alias=alias.strip() or None)
-        await auth.signup(session, data)
+        await auth.signup(session, data, host, settings, clock.now())
     except ValidationError as exc:
         return refused(422, *(str(error["loc"][0]) for error in exc.errors()))
     except (EmailTaken, AliasTaken) as exc:
         return refused(exc.status, exc.code)
+    except RateLimited as exc:
+        return _too_many(request, "signup.html", {"form": form, "errors": {}}, exc)
     try:
         pair = await auth.login(session, data.email, password, settings, clock.now())
     except AppError:  # the account exists; only the shortcut into it failed

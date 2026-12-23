@@ -17,31 +17,31 @@
 ---
 
 ## 1. Overview and Canonical Count
-Two services in one repo (uv workspace): `wallet-service` (wallet & transfers API, FastAPI + PostgreSQL 17) and `antifraud-service` (stateless rules, FastAPI), with their test-first pytest suites. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v0.6.0 (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`, v0.4 in `2026-12-21-v0.4-microservices-design.md`, v0.5 in `2026-12-22-v0.5-ui-design.md`, v0.6 in `2026-12-23-v0.6-performance-design.md`).
+Two services in one repo (uv workspace): `wallet-service` (wallet & transfers API, FastAPI + PostgreSQL 17) and `antifraud-service` (stateless rules, FastAPI), with their test-first pytest suites. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v0.6.1 (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`, v0.4 in `2026-12-21-v0.4-microservices-design.md`, v0.5 in `2026-12-22-v0.5-ui-design.md`, v0.6 in `2026-12-23-v0.6-performance-design.md`).
 
 | Test file / group | Qty | Scope | Notes |
 |---|---|---|---|
-| `services/wallet/tests/unit` | 38 | pure rules, codec, JWT, Argon2id, settings, service isolation | no DB |
-| `services/wallet/tests/integration` | 31 | constraints, grants, migrations, ledger, rate-limit counter; antifraud client failures | Testcontainers; real local HTTP server |
-| `services/wallet/tests/api` | 148 | every route over HTTP, BOLA, limits, OpenAPI, antifraud denial/outage | Testcontainers, `FakeAntifraud` |
-| `services/wallet/tests/web` | 68 | the HTML routes over HTTP: session, origin check, CSP, forms, one-time keys | Testcontainers, `FakeAntifraud` |
-| `services/wallet/tests/ui` | 26 | journeys 19 on 3 browsers, axe-core 1 (12 screens × 2 sizes), visual 6 (14 baselines) | Playwright, own process (not in `testpaths`) |
+| `services/wallet/tests/unit` | 39 | pure rules, codec, JWT, Argon2id, settings, service isolation | no DB |
+| `services/wallet/tests/integration` | 32 | constraints, grants, migrations, ledger, rate-limit counter; antifraud client failures | Testcontainers; real local HTTP server |
+| `services/wallet/tests/api` | 152 | every route over HTTP, BOLA, limits, OpenAPI, antifraud denial/outage | Testcontainers, `FakeAntifraud` |
+| `services/wallet/tests/web` | 69 | the HTML routes over HTTP: session, origin check, CSP, forms, one-time keys | Testcontainers, `FakeAntifraud` |
+| `services/wallet/tests/ui` | 28 | journeys 21 on 3 browsers, axe-core 1 (12 screens × 2 sizes), visual 6 (14 baselines) | Playwright, own process (not in `testpaths`) |
 | `services/wallet/tests/contract` | 1 | Pact consumer | writes `pacts/wallet-antifraud.json` |
 | `services/wallet/tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
 | `services/wallet/tests/fuzz` | 2 | Schemathesis: every operation, and OpenAPI links | Testcontainers, own app instance |
 | `services/antifraud/tests` | 9 | rules 1, isolation 1, API 6, Pact provider 1 | needs the pact file |
 | `performance/tests` | 14 | p95 gate 6, money check 8 | pure functions; the load itself is not counted |
-| Subtotal unit | 54 | wallet 38 + antifraud 2 (rules, isolation) + performance 14 | |
-| Subtotal integration | 31 | wallet | |
-| Subtotal API | 154 | wallet 148 + antifraud 6 | |
-| Subtotal web | 68 | wallet | |
+| Subtotal unit | 55 | wallet 39 + antifraud 2 (rules, isolation) + performance 14 | |
+| Subtotal integration | 32 | wallet | |
+| Subtotal API | 158 | wallet 152 + antifraud 6 | |
+| Subtotal web | 69 | wallet | |
 | Subtotal contract | 2 | Pact consumer 1 + provider 1 | |
 | Subtotal property | 1 | wallet | |
 | Subtotal fuzz | 2 | wallet | |
-| Subtotal UI journeys | 19 | wallet | |
+| Subtotal UI journeys | 21 | wallet | |
 | Subtotal accessibility | 1 | wallet | |
 | Subtotal visual | 6 | wallet | |
-| **Total** | **338** | 657 executions (wallet 315/612, antifraud 9/26, performance 14/19) | branch coverage: wallet 98.82%, antifraud 100% <!-- R-COUNT --> |
+| **Total** | **347** | 676 executions (wallet 324/631, antifraud 9/26, performance 14/19) | branch coverage: wallet 98.84%, antifraud 100% <!-- R-COUNT --> |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -71,7 +71,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ---
 
 ## 4. Environment Variables and Configuration
-- `DATABASE_URL` (app, role `wallet_app`), `MIGRATIONS_DATABASE_URL` (owner), `JWT_SECRET` (≥ 32 chars), `ANTIFRAUD_URL` (required, http/https), optional `ANTIFRAUD_TIMEOUT_SECONDS` (2; above 0, below the lease), optional `ACCESS_TOKEN_TTL_SECONDS` (900), `REFRESH_TOKEN_TTL_SECONDS` (604800), `DAILY_TRANSFER_LIMIT_CENTS` (500000), `IDEMPOTENCY_LEASE_SECONDS` (30), `IDEMPOTENCY_TTL_HOURS` (24), `LOGIN_RATE_LIMIT` (5), `LOGIN_RATE_WINDOW_SECONDS` (900), `LOOKUP_RATE_LIMIT` (30), `LOOKUP_RATE_WINDOW_SECONDS` (60), `SESSION_COOKIE_SECURE` (true; Compose sets false because it serves plain HTTP); tests: `HYPOTHESIS_PROFILE` (`dev`/`ci`) — git-ignored `.env`, template `.env.example`. Compose: `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD` with dev-only defaults.
+- `DATABASE_URL` (app, role `wallet_app`), `MIGRATIONS_DATABASE_URL` (owner), `JWT_SECRET` (≥ 32 chars), `ANTIFRAUD_URL` (required, http/https), optional `ANTIFRAUD_TIMEOUT_SECONDS` (2; above 0, below the lease), optional `ACCESS_TOKEN_TTL_SECONDS` (900), `REFRESH_TOKEN_TTL_SECONDS` (604800), `DAILY_TRANSFER_LIMIT_CENTS` (500000), `IDEMPOTENCY_LEASE_SECONDS` (30), `IDEMPOTENCY_TTL_HOURS` (24), `LOGIN_RATE_LIMIT` (5), `LOGIN_RATE_WINDOW_SECONDS` (900), `SIGNUP_RATE_LIMIT` (30), `SIGNUP_RATE_WINDOW_SECONDS` (3600), `LOOKUP_RATE_LIMIT` (30), `LOOKUP_RATE_WINDOW_SECONDS` (60), `SESSION_COOKIE_SECURE` (true; Compose sets false because it serves plain HTTP); tests: `HYPOTHESIS_PROFILE` (`dev`/`ci`) — git-ignored `.env`, template `.env.example`. Compose: `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD` with dev-only defaults.
 
 ---
 
@@ -93,7 +93,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 - Transfer checks in order: key exists (404 `key_not_found`) → not self (422 `self_transfer`) → antifraud (422 `transfer_denied` / 503 `antifraud_unavailable`; no lock or transaction open) → lock both wallets `FOR UPDATE` in id order → balance (422 `insufficient_funds`) → São Paulo day total + amount ≤ 500 000 (422 `daily_limit_exceeded`) → write; the CHECK stays as last guard. A refusal writes no money rows.
 - Every movement is a ledger entry; `wallets.balance_cents == SUM(ledger_entries.amount_cents)` (tested).
 - Keys: email key automatic; alias `^[a-z0-9._]{3,30}$`; both normalized (trim + lowercase); lookup returns name + masked email only.
-- Rate limits (`services/rate_limit.py`, table `rate_limits`): 5 failed logins per normalized email per 15 min (counted before the password check; success clears; full → 429 even with the right password); 30 key lookups per user per minute, shared by `GET /v1/keys/{key}` and every `POST /v1/transfers` (replays too), counted before the idempotency reservation, so a 429 is never stored. Fixed window from the first hit, injected clock.
+- Rate limits (`services/rate_limit.py`, table `rate_limits`): 5 failed logins per normalized email per 15 min (counted before the password check; success clears; full → 429 even with the right password); 30 key lookups per user per minute, shared by `GET /v1/keys/{key}` and every `POST /v1/transfers` (replays too), counted before the idempotency reservation, so a 429 is never stored; 30 signups per client address per hour (IPv6: per /64), refused or not, counted before the password is hashed. Fixed window from the first hit, injected clock.
 - Signup: name 1–80 (trimmed), password 8–128, email unique case-insensitive and NFC-normalized (login matches composed or decomposed accents).
 - Text inputs reject NUL (U+0000) with 422 — PostgreSQL text cannot store it.
 
@@ -106,7 +106,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ## 8. Contracts per Route / Interface `[ROUTE]`
 | `[ROUTE]` | Contract | Source (PR/issue) |
 |---|---|---|
-| `POST /v1/auth/signup` | 201 `{id,name,email,keys[]}` (`name` 1–80 as sent, then trimmed) · 409 `email_taken`/`alias_taken` · 422 | P1-01 |
+| `POST /v1/auth/signup` | 201 `{id,name,email,keys[]}` (`name` 1–80 as sent, then trimmed) · 409 `email_taken`/`alias_taken` · 422 · 429 `rate_limited` + `Retry-After` | P1-01 |
 | `POST /v1/auth/login` | 200 `{access_token,refresh_token,token_type,expires_in:900}` · 401 `invalid_credentials` (same body for unknown email) · 429 `rate_limited` + `Retry-After` | P1-01 |
 | `POST /v1/auth/refresh` | 200 new pair, old revoked · 401 `invalid_refresh_token` · 401 `token_reused` (family revoked) | P1-01 |
 | `POST /v1/auth/logout` | 204 · 401 `invalid_refresh_token` · 401 `token_reused` for an already-rotated token (family revoked) | P1-01, P1-02 |
@@ -149,8 +149,8 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | `services/wallet/tests/api/test_login.py` | api | 3 | login | v0.1 |
 | `services/wallet/tests/api/test_login_load.py` | api | 2 | login_load | v0.6 |
 | `services/wallet/tests/api/test_me.py` | api | 6 | me | v0.1 |
-| `services/wallet/tests/api/test_openapi.py` | api | 15 | openapi | v0.1 |
-| `services/wallet/tests/api/test_rate_limits.py` | api | 12 | rate_limits | v0.3 |
+| `services/wallet/tests/api/test_openapi.py` | api | 16 | openapi | v0.1 |
+| `services/wallet/tests/api/test_rate_limits.py` | api | 15 | rate_limits | v0.3 |
 | `services/wallet/tests/api/test_receipt.py` | api | 3 | receipt | v0.3 |
 | `services/wallet/tests/api/test_refresh.py` | api | 7 | refresh | v0.1 |
 | `services/wallet/tests/api/test_signup.py` | api | 8 | signup | v0.1 |
@@ -159,7 +159,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | `services/wallet/tests/contract/test_antifraud_pact.py` | contract | 1 | antifraud_pact | v0.4 |
 | `services/wallet/tests/fuzz/test_schema.py` | fuzz | 1 | schema | v0.3 |
 | `services/wallet/tests/fuzz/test_stateful.py` | fuzz | 1 | stateful | v0.3 |
-| `services/wallet/tests/integration/test_antifraud_client.py` | integration | 10 | antifraud_client | v0.4 |
+| `services/wallet/tests/integration/test_antifraud_client.py` | integration | 11 | antifraud_client | v0.4 |
 | `services/wallet/tests/integration/test_idempotency_service.py` | integration | 6 | idempotency_service | v0.2 |
 | `services/wallet/tests/integration/test_ledger_invariant.py` | integration | 2 | ledger_invariant | v0.1 |
 | `services/wallet/tests/integration/test_migrations.py` | integration | 1 | migrations | v0.2.1 |
@@ -172,7 +172,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | `services/wallet/tests/unit/test_isolation.py` | unit | 1 | isolation | v0.4 |
 | `services/wallet/tests/unit/test_keys.py` | unit | 6 | keys | v0.1 |
 | `services/wallet/tests/unit/test_money.py` | unit | 1 | money | v0.1 |
-| `services/wallet/tests/unit/test_rate_limit.py` | unit | 4 | rate_limit | v0.3 |
+| `services/wallet/tests/unit/test_rate_limit.py` | unit | 5 | rate_limit | v0.3 |
 | `services/wallet/tests/unit/test_retryable.py` | unit | 2 | retryable | v0.2 |
 | `services/wallet/tests/unit/test_security.py` | unit | 6 | security | v0.1 |
 | `services/antifraud/tests/test_api.py` | api | 6 | api | v0.4 |
@@ -188,12 +188,12 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | `services/wallet/tests/web/test_receipt.py` | web | 2 | receipt | v0.5 |
 | `services/wallet/tests/web/test_security.py` | web | 10 | security | v0.5 |
 | `services/wallet/tests/web/test_session.py` | web | 5 | session | v0.5 |
-| `services/wallet/tests/web/test_signup.py` | web | 5 | signup | v0.5 |
+| `services/wallet/tests/web/test_signup.py` | web | 6 | signup | v0.5 |
 | `services/wallet/tests/web/test_transfer.py` | web | 19 | transfer | v0.5 |
 | `services/wallet/tests/ui/test_accessibility.py` | ui | 1 | accessibility | v0.5 |
 | `services/wallet/tests/ui/test_compare.py` | ui | 5 | compare | v0.5 |
 | `services/wallet/tests/ui/test_dialog.py` | ui | 1 | dialog | v0.5 |
-| `services/wallet/tests/ui/test_journeys.py` | ui | 3 | journeys | v0.5 |
+| `services/wallet/tests/ui/test_journeys.py` | ui | 5 | journeys | v0.5 |
 | `services/wallet/tests/ui/test_phone.py` | ui | 4 | phone | v0.5 |
 | `services/wallet/tests/ui/test_resilience.py` | ui | 11 | resilience | v0.5 |
 | `services/wallet/tests/ui/test_visual.py` | ui | 1 | visual | v0.5 |
@@ -328,23 +328,27 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | 11 | L:128 | `test_health_declares_its_degraded_answer` |
 | 12 | L:135 | `test_responses_are_not_shared_by_reference` |
 | 13 | L:149 | `test_answers_link_to_the_receipt` |
-| 14 | L:162 | `test_throttled_routes_declare_429` |
-| 15 | L:168 | `test_transfers_declare_the_antifraud_answers` |
+| 14 | L:158 | `test_a_deposit_links_to_the_statement` |
+| 15 | L:174 | `test_throttled_routes_declare_429` |
+| 16 | L:180 | `test_transfers_declare_the_antifraud_answers` |
 ### 10.14 `services/wallet/tests/api/test_rate_limits.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:40 | `test_sixth_attempt_is_throttled_even_with_the_right_password` |
-| 2 | L:49 | `test_window_reopens_after_15_minutes` |
-| 3 | L:58 | `test_success_clears_the_bucket` |
-| 4 | L:66 | `test_successful_logins_are_never_throttled` |
-| 5 | L:72 | `test_email_variants_share_one_bucket` |
-| 6 | L:80 | `test_unknown_email_is_throttled_the_same_way` |
-| 7 | L:90 | `test_parallel_guesses_never_exceed_the_limit` |
-| 8 | L:96 | `test_31st_lookup_is_throttled` |
-| 9 | L:104 | `test_transfers_and_lookups_share_the_bucket` |
-| 10 | L:114 | `test_throttled_transfer_is_not_stored` |
-| 11 | L:134 | `test_replays_cost_a_lookup` |
-| 12 | L:145 | `test_one_users_lookups_do_not_throttle_another` |
+| 1 | L:50 | `test_sixth_attempt_is_throttled_even_with_the_right_password` |
+| 2 | L:59 | `test_window_reopens_after_15_minutes` |
+| 3 | L:68 | `test_success_clears_the_bucket` |
+| 4 | L:76 | `test_successful_logins_are_never_throttled` |
+| 5 | L:82 | `test_email_variants_share_one_bucket` |
+| 6 | L:90 | `test_unknown_email_is_throttled_the_same_way` |
+| 7 | L:100 | `test_parallel_guesses_never_exceed_the_limit` |
+| 8 | L:111 | `test_31st_signup_from_one_address_is_throttled` |
+| 9 | L:124 | `test_signups_from_another_address_are_not_throttled` |
+| 10 | L:136 | `test_parallel_signups_never_exceed_the_limit` |
+| 11 | L:141 | `test_31st_lookup_is_throttled` |
+| 12 | L:149 | `test_transfers_and_lookups_share_the_bucket` |
+| 13 | L:159 | `test_throttled_transfer_is_not_stored` |
+| 14 | L:179 | `test_replays_cost_a_lookup` |
+| 15 | L:190 | `test_one_users_lookups_do_not_throttle_another` |
 ### 10.15 `services/wallet/tests/api/test_receipt.py`
 | # | Location | Name |
 |---|---|---|
@@ -418,16 +422,17 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ### 10.23 `services/wallet/tests/integration/test_antifraud_client.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:108 | `test_reads_a_decision` |
-| 2 | L:113 | `test_sends_only_the_facts` |
-| 3 | L:126 | `test_any_status_but_200_is_unavailable` |
-| 4 | L:133 | `test_redirect_is_not_followed` |
-| 5 | L:156 | `test_answer_outside_the_contract_is_unavailable` |
-| 6 | L:163 | `test_connection_refused_is_unavailable` |
-| 7 | L:185 | `test_slow_answer_is_unavailable` |
-| 8 | L:194 | `test_ignores_proxy_settings` |
-| 9 | L:202 | `test_trailing_slash_in_the_url` |
-| 10 | L:208 | `test_unavailable_is_a_retryable_answer_that_is_never_stored` |
+| 1 | L:110 | `test_reads_a_decision` |
+| 2 | L:115 | `test_sends_only_the_facts` |
+| 3 | L:128 | `test_any_status_but_200_is_unavailable` |
+| 4 | L:135 | `test_redirect_is_not_followed` |
+| 5 | L:158 | `test_answer_outside_the_contract_is_unavailable` |
+| 6 | L:165 | `test_connection_refused_is_unavailable` |
+| 7 | L:187 | `test_slow_answer_is_unavailable` |
+| 8 | L:196 | `test_ignores_proxy_settings` |
+| 9 | L:204 | `test_trailing_slash_in_the_url` |
+| 10 | L:210 | `test_unavailable_is_a_retryable_answer_that_is_never_stored` |
+| 11 | L:217 | `test_an_idle_connection_is_dropped_before_the_server_closes_it` |
 ### 10.24 `services/wallet/tests/integration/test_idempotency_service.py`
 | # | Location | Name |
 |---|---|---|
@@ -508,10 +513,11 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ### 10.36 `services/wallet/tests/unit/test_rate_limit.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:21 | `test_seconds_left_rounds_up_and_is_never_zero` |
-| 2 | L:26 | `test_login_bucket_uses_the_normalized_email` |
-| 3 | L:30 | `test_default_policies` |
-| 4 | L:35 | `test_each_refusal_carries_its_own_retry_after` |
+| 1 | L:23 | `test_seconds_left_rounds_up_and_is_never_zero` |
+| 2 | L:28 | `test_login_bucket_uses_the_normalized_email` |
+| 3 | L:43 | `test_signup_bucket_is_one_per_network_a_person_holds` |
+| 4 | L:47 | `test_default_policies` |
+| 5 | L:53 | `test_each_refusal_carries_its_own_retry_after` |
 ### 10.37 `services/wallet/tests/unit/test_retryable.py`
 | # | Location | Name |
 |---|---|---|
@@ -633,6 +639,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | 3 | L:42 | `test_signup_errors_sit_on_their_field` |
 | 4 | L:58 | `test_signup_without_login_goes_to_login` |
 | 5 | L:68 | `test_open_session_skips_the_signup_page` |
+| 6 | L:74 | `test_throttled_signup_says_when_to_try_again` |
 ### 10.53 `services/wallet/tests/web/test_transfer.py`
 | # | Location | Name |
 |---|---|---|
@@ -676,7 +683,9 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 |---|---|---|
 | 1 | L:14 | `test_new_user_reaches_a_receipt` |
 | 2 | L:46 | `test_load_older` |
-| 3 | L:59 | `test_quick_value_fills_the_deposit` |
+| 3 | L:59 | `test_load_older_moves_the_focus_to_the_first_new_row` |
+| 4 | L:70 | `test_deposit_moves_the_focus_to_its_result` |
+| 5 | L:78 | `test_quick_value_fills_the_deposit` |
 ### 10.58 `services/wallet/tests/ui/test_phone.py`
 | # | Location | Name |
 |---|---|---|
