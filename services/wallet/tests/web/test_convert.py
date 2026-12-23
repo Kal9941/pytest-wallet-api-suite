@@ -12,7 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tests.factories import balances, convert, deposit, quote, transfer, user
 from tests.fakes import FakeClock
 from tests.web.helpers import alert_titles, field, sign_in
+from wallet.api.errors import AppError, ConcurrentUpdate, IdempotencyInProgress
 from wallet.services import fx
+from wallet.web import fx as web_fx
 from wallet.web.outcomes import ANSWER
 
 pytestmark = pytest.mark.web
@@ -292,6 +294,69 @@ async def test_a_crash_never_says_not_converted(
     for name in ("quote_id", "idempotency_key"):
         assert field(r.text, name)["value"] == field(dialog.text, name)["value"]
     assert "hx-redirect" in (await confirm(web, r)).headers
+
+
+@pytest.mark.parametrize(
+    ("error", "title", "action"),
+    [
+        (ConcurrentUpdate, "Not converted yet", "Try again"),
+        (IdempotencyInProgress, "Still processing", "Check again"),
+    ],
+)
+async def test_a_passing_refusal_keeps_the_key(
+    web: AsyncClient,
+    ana: SimpleNamespace,
+    owner_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    error: type[AppError],
+    title: str,
+    action: str,
+) -> None:
+    async def refuse(*_: object, **__: object) -> None:
+        raise error
+
+    dialog = await review(web)
+    with monkeypatch.context() as m:
+        m.setattr(web_fx, "run_conversion", refuse)
+        r = await confirm(web, dialog)
+    assert (r.status_code, r.headers[ANSWER]) == (409, "1")
+    assert alert_titles(r.text) == [title]
+    assert action in r.text
+    assert ("data-uncertain" in r.text) == (action == "Check again")
+    assert await made(owner_engine) == 0
+    for _ in range(2):
+        assert "hx-redirect" in (await confirm(web, r)).headers
+    assert await made(owner_engine) == 1
+
+
+@pytest.mark.parametrize("key", ["", "x", "a" * 65])
+async def test_malformed_key_converts_nothing(
+    web: AsyncClient, ana: SimpleNamespace, owner_engine: AsyncEngine, key: str
+) -> None:
+    held = field((await review(web)).text, "quote_id")["value"] or ""
+    data = {"quote_id": held, "idempotency_key": key}
+    r = await web.post("/convert", data=data, headers=HTMX)
+    assert r.status_code == 422
+    assert field(r.text, "amount")["value"] == "100,00"
+    assert await made(owner_engine) == 0
+
+
+async def test_an_expired_price_with_no_quotes_left_returns_to_the_form(
+    web: AsyncClient,
+    client: AsyncClient,
+    ana: SimpleNamespace,
+    owner_engine: AsyncEngine,
+    clock: FakeClock,
+) -> None:
+    old = await review(web)
+    clock.advance(seconds=60)  # the quote is over, and a new window of 30 begins
+    for _ in range(30):
+        assert (await quote(client, ana.token, 100)).status_code == 201
+    r = await confirm(web, old)
+    assert (r.status_code, r.headers["retry-after"]) == (429, "60")
+    assert alert_titles(r.text) == ["Too many attempts"]
+    assert field(r.text, "amount")["value"] == "100,00"
+    assert await made(owner_engine) == 0
 
 
 async def test_too_many_prices_say_when_to_come_back(
