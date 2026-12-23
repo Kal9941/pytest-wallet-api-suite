@@ -202,8 +202,10 @@ def test_load_older_says_when_it_fails(
             route.fulfill(status=int(failure), content_type="text/html", body="<h1>Gateway</h1>")
 
     async def slow(*args: Any, **kwargs: Any) -> Any:
+        # Read first: a query after the wait could deadlock with the TRUNCATE of the cleanup.
+        answer = await statement_page(*args, **kwargs)
         await asyncio.sleep(2)
-        return await statement_page(*args, **kwargs)
+        return answer
 
     if failure == "silence":
         # A server that is really slow: WebKit has no time limit for a request held by a route.

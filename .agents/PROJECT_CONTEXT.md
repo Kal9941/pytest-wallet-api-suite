@@ -689,8 +689,8 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | 7 | L:131 | `test_a_failure_before_the_transfer_code_keeps_the_doubt` |
 | 8 | L:159 | `test_escape_cannot_leave_a_payment_in_flight` |
 | 9 | L:186 | `test_load_older_says_when_it_fails` |
-| 10 | L:222 | `test_back_after_logout_shows_nothing` |
-| 11 | L:232 | `test_refusal_is_visible_and_focused` |
+| 10 | L:224 | `test_back_after_logout_shows_nothing` |
+| 11 | L:234 | `test_refusal_is_visible_and_focused` |
 ### 10.60 `services/wallet/tests/ui/test_visual.py`
 | # | Location | Name |
 |---|---|---|
