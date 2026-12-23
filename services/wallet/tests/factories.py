@@ -62,11 +62,17 @@ async def user(
 
 
 async def deposit(
-    client: AsyncClient, token: str, amount_cents: int, *, key: str | None = None
+    client: AsyncClient,
+    token: str,
+    amount_cents: int,
+    *,
+    key: str | None = None,
+    currency: str | None = None,
 ) -> dict[str, Any]:
+    body = {"amount_cents": amount_cents} | ({"currency": currency} if currency else {})
     r = await client.post(
         "/v1/wallet/deposits",
-        json={"amount_cents": amount_cents},
+        json=body,
         headers={**bearer(token), **idem(key)},
     )
     assert r.status_code == 201, r.text
@@ -81,6 +87,12 @@ async def balance(client: AsyncClient, token: str) -> int:
     return value
 
 
+async def balances(client: AsyncClient, token: str) -> dict[str, int]:
+    r = await client.get("/v1/wallet", headers=bearer(token))
+    assert r.status_code == 200, r.text
+    return {b["currency"]: b["balance_cents"] for b in r.json()["balances"]}
+
+
 async def transfer(
     client: AsyncClient,
     token: str,
@@ -89,8 +101,11 @@ async def transfer(
     description: str | None = None,
     *,
     key: str | None = None,
+    currency: str | None = None,
 ) -> Response:
     body: dict[str, Any] = {"to_key": to_key, "amount_cents": amount_cents}
     if description is not None:
         body["description"] = description
+    if currency is not None:
+        body["currency"] = currency
     return await client.post("/v1/transfers", json=body, headers={**bearer(token), **idem(key)})

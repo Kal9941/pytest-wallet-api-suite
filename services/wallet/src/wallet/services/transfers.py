@@ -45,7 +45,7 @@ async def transfer(
     settings: Settings,
     antifraud: Antifraud,
 ) -> TransferOut:
-    sender_wallet = await wallet_of(session, sender_id)
+    sender_wallet = await wallet_of(session, sender_id, data.currency)
     sender = await users.get_by_id(session, sender_id)
     if sender is None:
         raise Unauthorized
@@ -55,7 +55,7 @@ async def transfer(
         raise KeyNotFound
     if receiver.id == sender_id:
         raise SelfTransfer
-    receiver_wallet = await wallet_of(session, receiver.id)
+    receiver_wallet = await wallet_of(session, receiver.id, data.currency)
     to = KeyOwnerOut(name=receiver.name, masked_email=mask_email(receiver.email))
 
     facts = TransferFacts(
@@ -95,6 +95,7 @@ async def transfer(
         session,
         from_wallet_id=sender_wallet.id,
         to_wallet_id=receiver_wallet.id,
+        currency=data.currency,
         amount_cents=data.amount_cents,
         brl_cents=data.amount_cents,
         description=data.description,
@@ -114,6 +115,7 @@ async def transfer(
         )
     return TransferOut(
         id=row.id,
+        currency=row.currency,
         amount_cents=row.amount_cents,
         to=to,
         balance_cents=new_balance,
@@ -123,18 +125,19 @@ async def transfer(
 
 
 async def receipt(session: AsyncSession, user_id: UUID, transfer_id: UUID) -> ReceiptOut:
-    wallet = await wallet_of(session, user_id)
-    found = await transfers.get_visible(session, transfer_id, wallet.id)
+    await wallet_of(session, user_id)  # a deleted user's token must not read receipts
+    found = await transfers.get_visible(session, transfer_id, user_id)
     if found is None:
         raise TransferNotFound
     row, sender, receiver = found
     return ReceiptOut(
         id=row.id,
+        currency=row.currency,
         amount_cents=row.amount_cents,
         description=row.description,
         status="completed",
         created_at=row.created_at,
-        direction="sent" if row.from_wallet_id == wallet.id else "received",
+        direction="sent" if sender.id == user_id else "received",
         from_=KeyOwnerOut(name=sender.name, masked_email=mask_email(sender.email)),
         to=KeyOwnerOut(name=receiver.name, masked_email=mask_email(receiver.email)),
     )

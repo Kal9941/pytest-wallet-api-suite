@@ -106,6 +106,15 @@ def is_retryable_db_error(exc: BaseException) -> bool:
     return isinstance(exc, DBAPIError) and sqlstate(exc) in RETRYABLE_SQLSTATES
 
 
+def request_payload(model: BaseModel) -> dict[str, Any]:
+    """What identifies a request. The default currency is left out: a request without one must
+    hash as it did before there were others, or a retry across the upgrade would be refused."""
+    payload = model.model_dump(mode="json")
+    if payload.get("currency") == "BRL":
+        del payload["currency"]
+    return payload
+
+
 async def run_idempotent(
     request: Request,
     *,
@@ -118,7 +127,7 @@ async def run_idempotent(
     sessions: async_sessionmaker[AsyncSession] = request.app.state.sessionmaker
     settings: Settings = request.app.state.settings
     now: datetime = request.app.state.clock.now()
-    fp = idempotency.fingerprint(request.method, request.url.path, payload.model_dump(mode="json"))
+    fp = idempotency.fingerprint(request.method, request.url.path, request_payload(payload))
 
     async with sessions() as s:
         reserved = await idempotency.reserve(

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 
 from wallet.api.deps import SessionDep, UserIdDep
 from wallet.api.openapi import problem_response, receipt_link, unauthorized
+from wallet.core.money import Currency
 from wallet.schemas.statement import StatementOut
 from wallet.services.statement import statement_page
 
@@ -26,5 +27,6 @@ async def get_statement(
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     cursor: str | None = None,
+    currency: Currency = "BRL",
 ) -> StatementOut:
-    return await statement_page(session, user_id, limit=limit, cursor=cursor)
+    return await statement_page(session, user_id, limit=limit, cursor=cursor, currency=currency)
