@@ -1,6 +1,6 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** draft for v0.5.1 (final version in v0.6). Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** final, for v0.6.0. Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
@@ -8,7 +8,7 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 
 ## 2. Risks, ranked
 
-| # | Risk | Impact | Where it can happen | Main defense (v0.5) |
+| # | Risk | Impact | Where it can happen | Main defense |
 |---|---|---|---|---|
 | R1 | **Money created or lost** | balances no longer match reality | transfer, deposit | atomic SQL updates, ordered `FOR UPDATE` locks, `balance_cents >= 0` CHECK; invariants `balance == SUM(ledger)` and `total money == total deposits` checked after every Hypothesis step |
 | R2 | **Money duplicated** (same request applied twice) | double debit/credit | retries, double clicks, Back, lost answers | mandatory `Idempotency-Key` (answer stored in the money transaction, refusals replayed), 409 for a key in flight; a fencing token (`lease_id`) stops a request that outlived its lease from committing; 20 parallel retries → 1 debit; Hypothesis `retry` rule |
@@ -21,14 +21,15 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | R9 | **Contract drift** | consumers break on undocumented answers | every route | every status, header and error body declared in OpenAPI; Schemathesis checks real answers against it; Newman exercises the shipped image from outside; Pact covers the contract between the services |
 | R10 | **Dependency failure** (antifraud slow, down or wrong) | a transfer approved blindly, made twice, or blocked for 24 h by a stored outage | every transfer | fail closed: only a valid `approved` within 2 s lets money move; an outage answers 503 and frees the key, so the same key completes once later; asked with no lock or transaction open; tested against a real server that refuses, stalls, drips, redirects and answers garbage |
 | R11 | **Session stolen or request forged through the browser** | someone else moves the money | pages, forms, cookie | HttpOnly + SameSite=Lax cookie that scripts cannot read and `/v1` does not accept; every POST checks `Origin`; CSP without inline code; `no-store`, so Back after logout shows nothing; server-side revocation at logout |
+| R12 | **Slow, or wrong, when many people use it at once** | payments time out; a retry storm on top of a slow API | CPU work on the event loop, exhausted database connections, lock waits | password hashing in two worker threads, waiting with no connection held; one minute of load on every pull request with a p95 limit per route; every balance and operation checked in the database afterwards |
 
-## 3. Test pyramid in this repo (v0.5.1)
+## 3. Test pyramid in this repo (v0.6.0)
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `wallet/tests/unit`, `antifraud/tests` | 40 | 109 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other <!-- R-COUNT: unit --> |
+| Unit | `wallet/tests/unit`, `antifraud/tests`, `/performance/tests` | 53 | 127 | pure rules: money limits, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other; the p95 gate and the money check <!-- R-COUNT: unit --> |
 | Integration | `wallet/tests/integration` | 31 | 47 | schema guarantees on real Postgres, migrations, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server <!-- R-COUNT: integration --> |
-| API | `wallet/tests/api`, `antifraud/tests` | 150 | 216 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery <!-- R-COUNT: API --> |
+| API | `wallet/tests/api`, `antifraud/tests` | 154 | 223 | every route over HTTP: contracts, errors, auth, boundaries, idempotency, limits, parallel requests, denial, outage and recovery, logins at once <!-- R-COUNT: API --> |
 | Web | `wallet/tests/web` | 68 | 129 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider <!-- R-COUNT: contract --> |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, retries and clock jumps; invariants after every step <!-- R-COUNT: property --> |
@@ -36,9 +37,11 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | UI journeys | `wallet/tests/ui` | 19 | 81 | 27 cases on each of 3 browsers: main journeys, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
 | Accessibility | `wallet/tests/ui` | 1 | 24 | axe-core on 12 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
 | Visual | `wallet/tests/ui` | 6 | 20 | 14 baselines and the comparison itself <!-- R-COUNT: visual --> |
-| **Total** | wallet 311 · antifraud 9 | **320** | **631** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
+| **Total** | wallet 315 · antifraud 9 · performance 13 | **337** | **656** | branch coverage: wallet 98.81%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
-Outside pytest, a Newman collection (22 requests, 36 assertions) smokes both Docker images in CI.
+Outside pytest, against the Docker images in CI: a Newman collection (22 requests, 36 assertions) and one minute of Locust load.
+
+**When each layer runs:** lint, types and docs before every commit; every layer on every pull request and again on `main`, which also publishes the report. Nothing is left for a nightly run: the slowest job takes about 3 minutes.
 
 The base is not wide because most rules only mean something with the database (locks, constraints, grants); those run on a real PostgreSQL via Testcontainers, never a mock.
 
@@ -62,6 +65,10 @@ The base is not wide because most rules only mean something with the database (l
 - **Browser tests (v0.5):** Playwright drives the real app on a local port with the same PostgreSQL harness. The harm is checked in the database: after a double click, an old form sent again, Esc during the payment, an outage, a proxy error or an answer that never arrived, there is exactly one transfer. Mutants (no `no-store`, error fragments not shown, a new key per send) make them fail.
 - **Accessibility (v0.5):** axe-core runs the WCAG 2.0 to 2.2 A and AA rules on every screen, errors and dialogs included. It finds only part of the problems, so focus, keyboard and error text have their own tests.
 - **Visual snapshots (v0.5):** only on Chromium from the pinned Playwright image, because fonts and rendering change with the system. Dates and ids are replaced with fixed text before the picture; up to 0.1% of the pixels may differ. A missing baseline fails instead of being created.
+- **Load (v0.6):** Locust against the Compose stack: 24 customers reading, depositing and transferring at a human pace, and 4 logins per second. The limits of the product stay on. It passes only if no request failed, every route was called enough times and each p95 is within its limit.
+  - **The limits are measured, not chosen:** the highest p95 of five runs on the hosted runner, times 2, rounded up to the next 10 ms (`performance/limits.py`). They change only with five new measurements.
+  - **It can fail:** with the password hashing back on the event loop, the job is red on the same runner. Stopping the API, changing one balance by hand or using a database that is not empty turn it red too.
+  - **The money check** reads PostgreSQL, not the API: every balance equals its ledger, the total equals the deposits, and the operations stored are the ones confirmed with a 201.
 
 ## 5. Environments and data
 
@@ -73,9 +80,9 @@ The base is not wide because most rules only mean something with the database (l
 
 **Entry:** design for the release approved; plan written; previous release tagged.
 
-**Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% in each service · no `wip` mark · CI green on `main` (quality, both suites with the Pact contract, UI on 3 browsers, visual, Docker smoke, Allure publish) · README numbers equal to the canonical count · tag `vX.Y.0` with release notes.
+**Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% in each service · no `wip` mark · CI green on `main` (quality, both suites with the Pact contract, UI on 3 browsers, visual, Docker smoke, load with the p95 gate and the money check, Allure publish) · README numbers equal to the canonical count · every bug found has an Issue with its root cause and regression test · tag `vX.Y.0` with release notes.
 
-## 7. Known limits of v0.5.x (by design)
+## 7. Known limits of v0.6.x (by design)
 
 - The pages need JavaScript.
 - A copied session cookie is not detected: the pages do not rotate the token, because two tabs would then log each other out. The defenses are HttpOnly, the 7-day life and logout.
@@ -92,4 +99,5 @@ The base is not wide because most rules only mean something with the database (l
 - Anyone who knows an email can keep its login at 429 by failing on purpose; no limit per IP address exists.
 - `POST /v1/auth/signup` answers 409 `email_taken` for a registered email, without authentication or limit, so emails can be enumerated there. Closing it needs a limit per IP address or an email-confirmation flow (backlog P2-02).
 - Expired `rate_limits` rows are reused by the same bucket but never purged.
-- No load testing (v0.6).
+- The load gate does not show the maximum capacity, and it covers the API, not the pages. A slowdown that stays inside the margin (up to about twice the usual p95) passes.
+- A burst of logins waits in line for two hashing threads: the others stay fast, the logins themselves get slower.

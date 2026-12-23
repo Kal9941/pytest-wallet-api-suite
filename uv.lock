@@ -69,7 +69,7 @@ wheels = [
 
 [[package]]
 name = "antifraud-service"
-version = "0.5.1"
+version = "0.6.0"
 source = { editable = "services/antifraud" }
 dependencies = [
     { name = "fastapi" },
@@ -1315,7 +1315,7 @@ wheels = [
 
 [[package]]
 name = "pytest-wallet-api-suite"
-version = "0.5.1"
+version = "0.6.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -1764,7 +1764,7 @@ wheels = [
 
 [[package]]
 name = "wallet-service"
-version = "0.5.1"
+version = "0.6.0"
 source = { editable = "services/wallet" }
 dependencies = [
     { name = "alembic" },
