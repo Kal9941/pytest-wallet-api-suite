@@ -6,7 +6,7 @@
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **338 tests · 657 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.6.0** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
+> **347 tests · 676 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.6.1** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 
@@ -24,7 +24,7 @@
 | **Fast under load, with a gate** | Locust sends one minute of customers and logins to the shipped images on every pull request; a p95 limit per route, then every balance is read from PostgreSQL | found that a login stopped every other request ([#26](https://github.com/Kal9941/pytest-wallet-api-suite/issues/26)): p95 of the balance 170 → 26–37 ms and of a transfer 510 → 100–190 ms on the same type of CI machine; with the old code the gate is red |
 | **Money is safe behind the page too** | Playwright double-clicks, resends the old form, presses Esc mid-payment, loses the answer, swaps it for a proxy error and stops antifraud; the review keeps one key until the outcome is known | one debit in every case, on 3 browsers; a lost answer is never shown as "not sent" |
 | **Accessible and stable screens** | axe-core with the WCAG 2.2 AA rules; screenshots compared on a pinned browser image | 12 screens and states × 2 sizes without violations; 14 baselines, limit of 0.1% different pixels |
-| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.82%, antifraud 100% |
+| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.84%, antifraud 100% |
 | **Access control, limits and error contract** | Schemathesis over the OpenAPI schema and links; receipts filtered by owner in SQL (BOLA); rotating refresh tokens with reuse detection; rate limits counted in PostgreSQL | a stranger gets the same bytes as for a missing receipt; 20 parallel password guesses → exactly 5 checked; 12 of 12 wallet operations fuzzed in every run |
 
 ---
@@ -143,26 +143,26 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 
 | Service | Layer | Files | Tests |
 | :--- | :--- | :--- | ---: |
-| Wallet | Unit | config, money, keys, cursor, security, clock, retryable errors, rate-limit windows, service isolation (31) · typed money and dates of the pages (7) | 38 <!-- R-COUNT: services/wallet/tests/unit --> |
-| Wallet | Integration | schema and grants, ledger invariant, idempotency, migrations, rate-limit counter (21) · antifraud client (10) | 31 <!-- R-COUNT: integration --> |
-| Wallet | API: accounts | signup (8), login (3), logins at once (2), refresh (7), me (6), authorization (6), rate limits (12) | 44 |
+| Wallet | Unit | config, money, keys, cursor, security, clock, retryable errors, rate-limit windows, service isolation (32) · typed money and dates of the pages (7) | 39 <!-- R-COUNT: services/wallet/tests/unit --> |
+| Wallet | Integration | schema and grants, ledger invariant, idempotency, migrations, rate-limit counter (21) · antifraud client (11) | 32 <!-- R-COUNT: integration --> |
+| Wallet | API: accounts | signup (8), login (3), logins at once (2), refresh (7), me (6), authorization (6), rate limits (15) | 47 |
 | Wallet | API: money | deposits (6), keys (6), transfers (12), statement (13), receipt (3), daily limit (6), antifraud (11) | 57 |
 | Wallet | API: retries and races | idempotent deposits (12) and transfers (7), concurrency (5) | 24 |
-| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (15) | 23 |
-| Wallet | Web pages over HTTP | login (8), signup (5), session (5), security (10), home (4), deposit (12), load older (3), transfer (19), receipt (2) | 68 <!-- R-COUNT: web --> |
+| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (16) | 24 |
+| Wallet | Web pages over HTTP | login (8), signup (6), session (5), security (10), home (4), deposit (12), load older (3), transfer (19), receipt (2) | 69 <!-- R-COUNT: web --> |
 | Wallet | Contract | Pact consumer | 1 <!-- R-COUNT: services/wallet/tests/contract --> |
 | Wallet | Property | Hypothesis state machine | 1 <!-- R-COUNT: property --> |
 | Wallet | Fuzz | Schemathesis, per operation and over OpenAPI links | 2 <!-- R-COUNT: fuzz --> |
-| Wallet | UI: journeys | main journeys (3), resilience (11), dialog by keyboard (1), phone and console (4) | 19 <!-- R-COUNT: UI journeys --> |
+| Wallet | UI: journeys | main journeys (5), resilience (11), dialog by keyboard (1), phone and console (4) | 21 <!-- R-COUNT: UI journeys --> |
 | Wallet | UI: accessibility | axe-core on every screen and state | 1 <!-- R-COUNT: accessibility --> |
 | Wallet | UI: visual | baselines (1), the comparison itself (5) | 6 <!-- R-COUNT: visual --> |
 | Antifraud | Unit | rules at their boundaries, service isolation | 2 |
 | Antifraud | API | decisions, strict input, OpenAPI, health | 6 |
 | Antifraud | Contract | Pact provider verification | 1 |
 | Performance | Unit | the p95 gate (6), the money check (8) | 14 <!-- R-COUNT: performance/tests --> |
-| **Total** | | wallet 315 · antifraud 9 · performance 14 | **338** <!-- R-COUNT --> |
+| **Total** | | wallet 324 · antifraud 9 · performance 14 | **347** <!-- R-COUNT --> |
 
-The 338 test functions run as 657 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
+The 347 test functions run as 676 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
 
 ### What each layer proves
 

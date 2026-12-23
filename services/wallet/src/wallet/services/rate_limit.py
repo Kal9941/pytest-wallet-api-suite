@@ -8,6 +8,7 @@ starts at its first hit and is never extended: once full, the counter stops movi
 import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from ipaddress import IPv6Address, ip_address, ip_network
 from uuid import UUID
 
 from sqlalchemy import case, delete, func
@@ -30,6 +31,12 @@ def login_policy(settings: Settings) -> Policy:
     return Policy(settings.login_rate_limit, timedelta(seconds=settings.login_rate_window_seconds))
 
 
+def signup_policy(settings: Settings) -> Policy:
+    return Policy(
+        settings.signup_rate_limit, timedelta(seconds=settings.signup_rate_window_seconds)
+    )
+
+
 def lookup_policy(settings: Settings) -> Policy:
     return Policy(
         settings.lookup_rate_limit, timedelta(seconds=settings.lookup_rate_window_seconds)
@@ -38,6 +45,19 @@ def lookup_policy(settings: Settings) -> Policy:
 
 def login_bucket(email: str) -> str:
     return f"login:{normalize_email(email)}"
+
+
+def signup_bucket(host: str | None) -> str:
+    """One bucket per client address. An IPv6 client usually holds a whole /64, so that is one."""
+    try:
+        address = ip_address(host or "")
+    except ValueError:
+        return "signup:unknown"
+    if isinstance(address, IPv6Address):
+        if address.ipv4_mapped is None:
+            return f"signup:{ip_network((address, 64), strict=False)}"
+        address = address.ipv4_mapped
+    return f"signup:{address}"
 
 
 def lookup_bucket(user_id: UUID) -> str:

@@ -9,8 +9,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
+import uvicorn
 
 from wallet.api.errors import AntifraudUnavailable
+from wallet.clients import antifraud
 from wallet.clients.antifraud import Assessment, HttpAntifraud, TransferFacts
 
 pytestmark = pytest.mark.integration
@@ -210,3 +212,44 @@ def test_unavailable_is_a_retryable_answer_that_is_never_stored() -> None:
     assert (error.status, error.code) == (503, "antifraud_unavailable")
     assert error.headers == {"Retry-After": "5"}
     assert error.stored is False
+
+
+async def test_an_idle_connection_is_dropped_before_the_server_closes_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Both sides used to give up at 5 s: a transfer at that instant met a closing connection."""
+    server_closes_after = uvicorn.Config("unused:app").timeout_keep_alive
+    assert server_closes_after > antifraud.KEEPALIVE_SECONDS
+
+    connections = 0
+
+    async def keep_open(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        nonlocal connections
+        connections += 1
+        while head := await reader.readuntil(b"\r\n\r\n"):
+            length = int(head.lower().split(b"content-length:")[1].split(b"\r\n")[0])
+            await reader.readexactly(length)
+            writer.write(b"HTTP/1.1 200 X\r\nContent-Length: %d\r\n\r\n" % len(APPROVED))
+            writer.write(APPROVED)
+
+    async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            await keep_open(reader, writer)
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass  # the client hung up
+        finally:
+            writer.close()
+
+    monkeypatch.setattr(antifraud, "KEEPALIVE_SECONDS", 0.2)
+    listener = await asyncio.start_server(handle, "127.0.0.1", 0)
+    client = HttpAntifraud(f"http://127.0.0.1:{listener.sockets[0].getsockname()[1]}", 2)
+    try:
+        await client.assess(FACTS)
+        await client.assess(FACTS)
+        assert connections == 1  # busy: the connection is reused
+        await asyncio.sleep(0.4)
+        await client.assess(FACTS)
+        assert connections == 2  # idle for too long: a new one
+    finally:
+        await client.aclose()
+        listener.close()

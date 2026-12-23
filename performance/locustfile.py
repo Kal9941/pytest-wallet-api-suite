@@ -21,7 +21,7 @@ from locust.env import Environment
 from gate import Measured, reasons, table
 from limits import LIMITS
 
-CUSTOMERS = 24
+CUSTOMERS = 24  # with the 4 people who log in: 28 signups, and one address may make 30 an hour
 LOGINS_PER_SECOND = 4
 PASSWORD = "correct horse"  # noqa: S105  # throwaway accounts of a throwaway database
 OPENING_CENTS = 100_000

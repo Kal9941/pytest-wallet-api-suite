@@ -191,6 +191,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - **Branches:** the main branch is `main` and changes only through a pull request. A large feature (several items or sessions) gets one feature branch that collects the work; everything else is a short branch and its PR at once. Names: `<type>/<short-name>`.
 - **Merge policy:** `auto-on-green` (operator, 2026-12-22): the agent merges when CI is green; a PR with no CI check waits for the operator.
 - **Merge:** squash, with the PR title as the commit title, and the branch is deleted. Never merge a red PR, one in conflict or one with a pending review or question.
+- **Protection of `main`** (GitHub, operator, 2026-12-23): the 10 pull request jobs are required checks, administrators included; no force push, no deletion. Renaming, adding or removing a job in `ci.yml` → update the list there in the same turn, or every PR waits for a check that no longer exists.
 - Release: tag `vX.Y.0` after the release PR merges.
 - Message: Conventional Commits, English, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …"); single quotes inside the message.
 - Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `services/*/tests/` and `performance/tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
@@ -245,7 +246,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 
 ## 4. System heuristics `[R-UI]`
 ### 4.1 Wallet API
-- Limits, receipt visibility and contracts: `PROJECT_CONTEXT.md` §6–§8. By-design gaps (signup reveals emails, parallel logins may answer 429): `docs/test-strategy.md` §7.
+- Limits, receipt visibility and contracts: `PROJECT_CONTEXT.md` §6–§8. By-design gaps (signup tells whether an email is registered, up to 30 per address per hour; parallel logins may answer 429): `docs/test-strategy.md` §7.
 
 ## 5. Reports, runner and diagnostics `[R-ERR]`
 - CI artifacts: `junit-<service>`, `allure-results-<service>`, `pact`, `newman` (JUnit); a failed Docker job prints `docker compose logs api antifraud`. Allure with history on GitHub Pages, published from `main` only.

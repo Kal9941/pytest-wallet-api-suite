@@ -18,10 +18,28 @@ function focusProblem(root) {
   if (problem) problem.focus();
 }
 
+// The control that was used is gone: go on from what it brought, not from the top of the page.
+let lastRow = null;
+
+document.addEventListener("htmx:beforeSwap", (event) => {
+  const source = event.detail.requestConfig.elt;
+  lastRow = source.matches("[data-load-older]") ? source.closest("tr").previousElementSibling : null;
+});
+
+function focusResult(source) {
+  if (source.matches('[hx-post="/deposits"]')) document.querySelector("#deposit [role=status]")?.focus();
+  const row = lastRow?.nextElementSibling;
+  lastRow = null;
+  if (!row) return;
+  row.tabIndex = -1;
+  row.focus();
+}
+
 document.addEventListener("htmx:afterSettle", (event) => {
   const review = document.querySelector("#review dialog:not([open])");
   if (review) openReview(review);
   if (event.detail.failed) focusProblem(document);
+  else focusResult(event.detail.requestConfig.elt);
 });
 
 document.addEventListener("DOMContentLoaded", () => focusProblem(document));

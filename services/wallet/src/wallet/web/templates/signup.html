@@ -3,6 +3,7 @@
 {% block title %}Sign up{% endblock %}
 {% block form %}
 <h1>Open your wallet</h1>
+{% if notice %}{{ ui.alert(notice, "notice") }}{% endif %}
 <form class="stack" method="post" action="/signup" novalidate>
   {{ ui.field("name", "Name", form.name or "", error=errors.name, autocomplete="name", testid="signup-name") }}
   {{ ui.field("email", "Email", form.email or "", "email", error=errors.email or errors.email_taken, autocomplete="username", testid="signup-email") }}

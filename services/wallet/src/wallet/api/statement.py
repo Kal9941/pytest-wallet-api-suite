@@ -14,6 +14,7 @@ router = APIRouter(prefix="/v1/wallet")
 
 @router.get(
     "/statement",
+    operation_id="get_statement",
     responses={
         200: {"links": receipt_link("$response.body#/items/0/transfer_id")},
         **unauthorized(),

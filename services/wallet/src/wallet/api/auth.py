@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Response, status
 
-from wallet.api.deps import ClockDep, SessionDep, SettingsDep, UserIdDep
+from wallet.api.deps import ClientHostDep, ClockDep, SessionDep, SettingsDep, UserIdDep
 from wallet.api.openapi import Responses, bad_request, problem_response, rate_limited, unauthorized
 from wallet.schemas.auth import LoginIn, RefreshIn, SignupIn, TokenPair, UserOut
 from wallet.services import auth
@@ -25,10 +25,17 @@ def _refresh_token_responses() -> Responses:
     responses={
         **bad_request(),
         409: problem_response("`email_taken` or `alias_taken`."),
+        **rate_limited("30 signups from this address in 1 hour."),
     },
 )
-async def signup(body: SignupIn, session: SessionDep) -> UserOut:
-    return await auth.signup(session, body)
+async def signup(
+    body: SignupIn,
+    session: SessionDep,
+    settings: SettingsDep,
+    clock: ClockDep,
+    host: ClientHostDep,
+) -> UserOut:
+    return await auth.signup(session, body, host, settings, clock.now())
 
 
 @router.post(

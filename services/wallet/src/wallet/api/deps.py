@@ -33,6 +33,11 @@ def app_antifraud(request: Request) -> Antifraud:
     return antifraud
 
 
+def client_host(request: Request) -> str | None:
+    """The peer's address. Behind a proxy, uvicorn's FORWARDED_ALLOW_IPS makes it the client's."""
+    return request.client.host if request.client else None
+
+
 async def current_user_id(
     settings: Annotated[Settings, Depends(app_settings)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(_bearer)],
@@ -49,5 +54,6 @@ async def current_user_id(
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(app_settings)]
 UserIdDep = Annotated[UUID, Depends(current_user_id)]
+ClientHostDep = Annotated[str | None, Depends(client_host)]
 ClockDep = Annotated[Clock, Depends(app_clock)]
 AntifraudDep = Annotated[Antifraud, Depends(app_antifraud)]

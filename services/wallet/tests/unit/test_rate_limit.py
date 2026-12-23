@@ -10,6 +10,8 @@ from wallet.services.rate_limit import (
     login_policy,
     lookup_policy,
     seconds_left,
+    signup_bucket,
+    signup_policy,
 )
 
 pytestmark = pytest.mark.unit
@@ -27,9 +29,25 @@ def test_login_bucket_uses_the_normalized_email() -> None:
     assert login_bucket("  KAL@Example.com ") == "login:kal@example.com"
 
 
+@pytest.mark.parametrize(
+    ("host", "bucket"),
+    [
+        ("203.0.113.9", "signup:203.0.113.9"),
+        ("::ffff:203.0.113.9", "signup:203.0.113.9"),
+        ("2001:db8:1:2:aaaa::1", "signup:2001:db8:1:2::/64"),
+        ("2001:db8:1:2:bbbb::2", "signup:2001:db8:1:2::/64"),
+        (None, "signup:unknown"),
+        ("not-an-address", "signup:unknown"),
+    ],
+)
+def test_signup_bucket_is_one_per_network_a_person_holds(host: str | None, bucket: str) -> None:
+    assert signup_bucket(host) == bucket
+
+
 def test_default_policies(settings_stub: Settings) -> None:
     assert login_policy(settings_stub) == Policy(5, timedelta(minutes=15))
     assert lookup_policy(settings_stub) == Policy(30, timedelta(minutes=1))
+    assert signup_policy(settings_stub) == Policy(30, timedelta(hours=1))
 
 
 def test_each_refusal_carries_its_own_retry_after() -> None:

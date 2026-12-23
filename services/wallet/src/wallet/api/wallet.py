@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wallet.api.deps import SessionDep, UserIdDep
 from wallet.api.idempotency import IDEMPOTENT_RESPONSES, IdempotencyKeyDep, run_idempotent
-from wallet.api.openapi import unauthorized
+from wallet.api.openapi import statement_link, unauthorized
 from wallet.schemas.wallet import DepositIn, DepositOut, WalletOut
 from wallet.services import wallet
 
@@ -26,7 +26,10 @@ async def get_wallet(user_id: UserIdDep, session: SessionDep) -> WalletOut:
     "/deposits",
     status_code=status.HTTP_201_CREATED,
     response_model=DepositOut,
-    responses=IDEMPOTENT_RESPONSES,
+    responses={
+        **IDEMPOTENT_RESPONSES,
+        201: {**IDEMPOTENT_RESPONSES[201], "links": statement_link()},
+    },
 )
 async def create_deposit(
     request: Request, body: DepositIn, user_id: UserIdDep, key: IdempotencyKeyDep
