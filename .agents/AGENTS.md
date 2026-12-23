@@ -218,6 +218,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 | Hypothesis `FlakyStrategyDefinition` in the stateful fuzz | state shared between scenarios; create new users in `setup` |
 | Schemathesis `ignored_auth` on a route that does check the token | token injected in `before_call`, so it passes for a generated one; return it from `get_call_kwargs` |
 | browser test of a timeout red only on WebKit | a request held by `page.route` never reaches the XHR time limit there; make the live server slow instead. 2026-12-23, v0.5.1 |
+| `DeadlockDetectedError` in the `TRUNCATE` of a teardown | a request of the test is still running and queries after the cleanup starts; make its queries before any wait. 2026-12-23, `main` after PR #24 |
 | Schemathesis "Undocumented status code" | the route lacks that status in `responses=` (`api/openapi.py` builders), or the answer itself is the bug |
 | 400 `bad_request` instead of 422 on a JSON body | the body is not valid UTF-8 or cannot be decoded; malformed but decodable JSON is 422 |
 | `ruff format --check` red with no Python file changed | ruff also formats Python blocks inside Markdown (plans, docs): run `uv run ruff format` |
