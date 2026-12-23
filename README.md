@@ -6,7 +6,7 @@
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **347 tests · 676 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.6.1** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
+> **436 tests · 866 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v1.0.0**, the end of a basic → advanced plan: people hold reais, dollars and euros and convert between them without losing a cent, database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 
@@ -18,14 +18,14 @@
 
 | Capability | Implementation | Result |
 | :--- | :--- | :--- |
-| **Contract between services** | the wallet's consumer test writes a Pact file; the antifraud job replays it against the real service | 4 interactions verified in every run; renaming a reason code, moving a threshold or losing the file fails the job |
-| **Fail closed on a dependency outage** | 2 s deadline over the whole call, no automatic retry; an outage frees the `Idempotency-Key` instead of storing an answer | with antifraud stopped: 503 in about 2 s and no money moved; back up, the same key completes the transfer once |
-| **Money cannot be created, lost or sent twice** | row locks in id order, append-only ledger, `balance_cents >= 0` CHECK, mandatory `Idempotency-Key` stored with the money; Hypothesis state machine over the real API | after every random step `balance == SUM(ledger)` and `total money == total deposits`; 20 parallel retries → 1 debit; 50 crossed transfers → 0 deadlocks; 20 parallel overdrafts → exactly 10 succeed |
+| **Three currencies, no cent lost** | one integer division per conversion, rounded down, with the remainder stored; a quote holds its price for 60 seconds and works once; the house is the other side of every conversion | Hypothesis proves that the result is never above the exact value nor a full cent below it, and that a round trip never gains; rounding up, rounding twice or using a later rate fails the suite |
+| **Two services that fail closed** | the wallet's consumer test writes a Pact file that the antifraud job replays; 2 s deadline over the whole call, and an outage frees the `Idempotency-Key` instead of storing an answer | 4 interactions verified in every run; with antifraud stopped: 503 in about 2 s and no money moved; back up, the same key completes the transfer once |
+| **Money cannot be created, lost or sent twice** | row locks in id order, append-only ledger, `balance_cents >= 0` CHECK, mandatory `Idempotency-Key` stored with the money; Hypothesis state machine over the real API | after every random step, in each currency, `balance == SUM(ledger)` and `people + house == deposits`; 20 parallel retries → 1 debit; 50 crossed transfers → 0 deadlocks; 20 parallel overdrafts → exactly 10 succeed |
 | **Fast under load, with a gate** | Locust sends one minute of customers and logins to the shipped images on every pull request; a p95 limit per route, then every balance is read from PostgreSQL | found that a login stopped every other request ([#26](https://github.com/Kal9941/pytest-wallet-api-suite/issues/26)): p95 of the balance 170 → 26–37 ms and of a transfer 510 → 100–190 ms on the same type of CI machine; with the old code the gate is red |
-| **Money is safe behind the page too** | Playwright double-clicks, resends the old form, presses Esc mid-payment, loses the answer, swaps it for a proxy error and stops antifraud; the review keeps one key until the outcome is known | one debit in every case, on 3 browsers; a lost answer is never shown as "not sent" |
-| **Accessible and stable screens** | axe-core with the WCAG 2.2 AA rules; screenshots compared on a pinned browser image | 12 screens and states × 2 sizes without violations; 14 baselines, limit of 0.1% different pixels |
-| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.84%, antifraud 100% |
-| **Access control, limits and error contract** | Schemathesis over the OpenAPI schema and links; receipts filtered by owner in SQL (BOLA); rotating refresh tokens with reuse detection; rate limits counted in PostgreSQL | a stranger gets the same bytes as for a missing receipt; 20 parallel password guesses → exactly 5 checked; 12 of 12 wallet operations fuzzed in every run |
+| **Money is safe behind the page too** | for transfers and conversions, Playwright double-clicks, resends the old form, presses Esc mid-payment, loses the answer, swaps it for a proxy error and stops antifraud; the review keeps one key until the outcome is known | the money moves once in every case, on 3 browsers; a lost answer is never shown as "not sent", and an expired price is never used |
+| **Accessible and stable screens** | axe-core with the WCAG 2.2 AA rules; screenshots compared on a pinned browser image | 17 screens and states × 2 sizes without violations; 22 baselines, limit of 0.1% different pixels |
+| **Real database and strict gates** | Testcontainers starts `postgres:17-alpine` and migrates it with Alembic; ruff, mypy `--strict`, branch coverage gate of 90% per service | 0 database mocks; branch coverage: wallet 98.68%, antifraud 100% |
+| **Access control, limits and error contract** | Schemathesis over the OpenAPI schema and links; receipts filtered by owner in SQL (BOLA); rotating refresh tokens with reuse detection; rate limits counted in PostgreSQL | a stranger gets the same bytes as for a missing receipt; 20 parallel password guesses → exactly 5 checked; 14 of 14 wallet operations fuzzed in every run |
 
 ---
 
@@ -35,7 +35,7 @@
 
 ```text
 services/
-├── wallet/        # accounts, money, transfers · owns the database · Pact consumer
+├── wallet/        # accounts, money, transfers, conversions · owns the database · Pact consumer
 │   ├── src/wallet/     api → services → repositories · clients (antifraud) · core · db · schemas
 │   │                   web (pages: templates, static)
 │   ├── migrations/     Alembic
@@ -60,7 +60,7 @@ Each service has its own dependencies, Docker image, tests and README: **[wallet
 
 ### Under load
 
-* **[performance/locustfile.py](performance/locustfile.py):** 24 customers at a human pace and 4 logins per second, with every limit of the product on.
+* **[performance/locustfile.py](performance/locustfile.py):** 24 customers who pay and convert at a human pace, and 4 logins per second, with every limit of the product on.
 * **[performance/gate.py](performance/gate.py)** and **[limits.py](performance/limits.py):** the reasons to fail, as a tested function, and the five measurements behind each limit.
 * **[performance/money.py](performance/money.py):** after the load, every cent and every operation the API confirmed must be in the database.
 * **[tests/api/test_login_load.py](services/wallet/tests/api/test_login_load.py):** a password check held open must not stop another request, nor hold a database connection.
@@ -74,12 +74,20 @@ Each service has its own dependencies, Docker image, tests and README: **[wallet
 * **[src/wallet/web/transfers.py](services/wallet/src/wallet/web/transfers.py):** review and send: which outcomes keep the idempotency key and which discard it.
 * **[tests/web/test_security.py](services/wallet/tests/web/test_security.py):** origin check, content security policy and cache headers on every page route.
 
+### Between the currencies
+
+* **[src/wallet/core/fx.py](services/wallet/src/wallet/core/fx.py):** the whole rounding policy, in pure functions over integers.
+* **[tests/unit/test_fx.py](services/wallet/tests/unit/test_fx.py):** its properties, proven with Hypothesis.
+* **[src/wallet/services/fx.py](services/wallet/src/wallet/services/fx.py):** quotes and conversions: four ledger entries, or none.
+* **[tests/api/test_fx.py](services/wallet/tests/api/test_fx.py):** the price shown is the price paid; one quote, one conversion, even with 20 parallel requests.
+* **[tests/ui/test_convert.py](services/wallet/tests/ui/test_convert.py):** convert and pay in dollars in a browser, with expired prices and lost answers.
+
 ### Inside the wallet
 
 * **[tests/conftest.py](services/wallet/tests/conftest.py):** the Testcontainers harness — one Postgres per session, the restricted role, Alembic to head, cleanup after each DB test.
 * **[tests/factories.py](services/wallet/tests/factories.py):** data builders that go through the public API (`user`, `deposit`, `transfer`), so tests never depend on fixed records.
 * **[tests/integration/test_ledger_invariant.py](services/wallet/tests/integration/test_ledger_invariant.py):** conservation of money checked straight from the database after mixed deposits and transfers.
-* **[tests/property/test_money_machine.py](services/wallet/tests/property/test_money_machine.py):** the Hypothesis state machine that drives the async API from a sync runner and checks money conservation after every random step.
+* **[tests/property/test_money_machine.py](services/wallet/tests/property/test_money_machine.py):** the Hypothesis state machine that drives the async API from a sync runner and checks the conservation of each currency after every random step.
 * **[tests/api/test_concurrency.py](services/wallet/tests/api/test_concurrency.py):** real parallel requests (`asyncio.gather`) asserting invariants and counts, never which request won.
 * **[tests/api/test_authorization.py](services/wallet/tests/api/test_authorization.py):** BOLA tests: who can open which receipt, and what a stranger sees.
 * **[tests/fuzz/test_stateful.py](services/wallet/tests/fuzz/test_stateful.py):** Schemathesis workflows that follow the OpenAPI links from a transfer to its receipt.
@@ -100,7 +108,7 @@ flowchart LR
     C([Client]) -->|HTTP + JWT| W
     B([Browser]) -->|HTML + session cookie| W
     subgraph compose["Docker Compose network"]
-        W["<b>wallet-service</b><br/>FastAPI :8000<br/>accounts, money, transfers, web pages"]
+        W["<b>wallet-service</b><br/>FastAPI :8000<br/>accounts, money, transfers,<br/>conversions, web pages"]
         A["<b>antifraud-service</b><br/>FastAPI, internal only<br/>stateless rules"]
         DB[("PostgreSQL 17<br/>wallets, ledger, keys")]
         W -->|"POST /v1/assessments<br/>2 s deadline"| A
@@ -121,10 +129,10 @@ sequenceDiagram
     C->>W: POST /v1/transfers + Idempotency-Key
     W->>DB: reserve the key, read the facts
     Note over W,DB: no transaction or lock is open while asking
-    W->>A: amount, account age, first transfer to this recipient?
+    W->>A: amount in reais, account age, first transfer to this recipient?
     alt approved
         A-->>W: approved
-        W->>DB: lock both wallets, check balance and daily limit, write
+        W->>DB: lock the wallets, check balance and daily limit, write
         W-->>C: 201 completed
     else denied
         A-->>W: denied + reasons
@@ -143,26 +151,27 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 
 | Service | Layer | Files | Tests |
 | :--- | :--- | :--- | ---: |
-| Wallet | Unit | config, money, keys, cursor, security, clock, retryable errors, rate-limit windows, service isolation (32) · typed money and dates of the pages (7) | 39 <!-- R-COUNT: services/wallet/tests/unit --> |
-| Wallet | Integration | schema and grants, ledger invariant, idempotency, migrations, rate-limit counter (21) · antifraud client (11) | 32 <!-- R-COUNT: integration --> |
+| Wallet | Unit | config, money, keys, cursor, security, clock, retryable errors, rate-limit windows, service isolation (32) · rounding and rates (7) · typed money and dates of the pages (10) | 49 <!-- R-COUNT: services/wallet/tests/unit --> |
+| Wallet | Integration | schema and grants, ledger invariant, idempotency, migrations, rate-limit counter (21) · three currencies and the upgrade (7) · antifraud client (11) | 39 <!-- R-COUNT: integration --> |
 | Wallet | API: accounts | signup (8), login (3), logins at once (2), refresh (7), me (6), authorization (6), rate limits (15) | 47 |
-| Wallet | API: money | deposits (6), keys (6), transfers (12), statement (13), receipt (3), daily limit (6), antifraud (11) | 57 |
-| Wallet | API: retries and races | idempotent deposits (12) and transfers (7), concurrency (5) | 24 |
-| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (16) | 24 |
-| Wallet | Web pages over HTTP | login (8), signup (6), session (5), security (10), home (4), deposit (12), load older (3), transfer (19), receipt (2) | 69 <!-- R-COUNT: web --> |
+| Wallet | API: money | deposits (6), keys (6), transfers (12), statement (13), receipt (3), daily limit (8), antifraud (13) | 61 |
+| Wallet | API: currencies | quotes and conversions (16), currency in every route (10) | 26 |
+| Wallet | API: retries and races | idempotent deposits (12) and transfers (7), concurrency (8) | 27 |
+| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (18), unknown query parameters (5) | 31 |
+| Wallet | Web pages over HTTP | login (8), signup (6), session (5), security (10), home (4), deposit (12), load older (3), transfer (19), receipt (2), convert and currencies (23) | 92 <!-- R-COUNT: web --> |
 | Wallet | Contract | Pact consumer | 1 <!-- R-COUNT: services/wallet/tests/contract --> |
 | Wallet | Property | Hypothesis state machine | 1 <!-- R-COUNT: property --> |
 | Wallet | Fuzz | Schemathesis, per operation and over OpenAPI links | 2 <!-- R-COUNT: fuzz --> |
-| Wallet | UI: journeys | main journeys (5), resilience (11), dialog by keyboard (1), phone and console (4) | 21 <!-- R-COUNT: UI journeys --> |
+| Wallet | UI: journeys | main journeys (5), convert (7), resilience (11), dialog by keyboard (1), phone and console (4) | 28 <!-- R-COUNT: UI journeys --> |
 | Wallet | UI: accessibility | axe-core on every screen and state | 1 <!-- R-COUNT: accessibility --> |
 | Wallet | UI: visual | baselines (1), the comparison itself (5) | 6 <!-- R-COUNT: visual --> |
 | Antifraud | Unit | rules at their boundaries, service isolation | 2 |
 | Antifraud | API | decisions, strict input, OpenAPI, health | 6 |
 | Antifraud | Contract | Pact provider verification | 1 |
-| Performance | Unit | the p95 gate (6), the money check (8) | 14 <!-- R-COUNT: performance/tests --> |
-| **Total** | | wallet 324 · antifraud 9 · performance 14 | **347** <!-- R-COUNT --> |
+| Performance | Unit | the p95 gate (6), the money check (10) | 16 <!-- R-COUNT: performance/tests --> |
+| **Total** | | wallet 411 · antifraud 9 · performance 16 | **436** <!-- R-COUNT --> |
 
-The 347 test functions run as 676 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
+The 436 test functions run as 866 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
 
 ### What each layer proves
 
@@ -173,7 +182,7 @@ The 347 test functions run as 676 executions: parametrized boundaries and input 
 | **API** | Does a client get the right answer, and does the money agree with it? | HTTP requests against the app and the database, including parallel ones |
 | **Web** | Does each page route keep the session, the money and the typed values right? | the same HTTP client, reading the HTML fragments |
 | **Contract** | Can either service change without breaking the other? | the wallet writes down what it needs (Pact); antifraud must prove it still delivers it |
-| **Property** | Does money stay correct in sequences nobody thought of? | Hypothesis plays random deposits, transfers, retries and clock jumps |
+| **Property** | Does money stay correct in sequences nobody thought of? | Hypothesis plays random deposits, transfers, quotes, conversions, rate changes, retries and clock jumps |
 | **Fuzz** | Does the API keep its own OpenAPI promises for unexpected input? | Schemathesis generates valid and invalid requests for every operation |
 | **UI journeys** | Can a person do it in a real browser, even impatient or offline? | Playwright on Chromium, Firefox and WebKit against the real app and database |
 | **Accessibility** | Can everyone use every screen? | axe-core with the WCAG 2.2 AA rules; no rule turned off |
@@ -268,7 +277,7 @@ AI coding agents work on this repository under the [Agents Context Framework](ht
 | :--- | :--- |
 | [`AGENTS.md`](.agents/AGENTS.md) | operating rules with stable anchors (`[R-*]`): test-first, quality gates, contracts, the README standard |
 | [`PROJECT_CONTEXT.md`](.agents/PROJECT_CONTEXT.md) | architecture, business rules, API contracts and the canonical test inventory |
-| [`ROADMAP.md`](.agents/ROADMAP.md) | release backlog (v0.1 → v1.0) and session coordination |
+| [`ROADMAP.md`](.agents/ROADMAP.md) | release backlog and session coordination |
 | [`LOGS.md`](.agents/LOGS.md) | what was validated and delivered |
 
 Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `pre-commit`. `node .agents/lint-agents.js` checks the structure in CI.
@@ -285,7 +294,7 @@ Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `
 | **v0.4** ✅ | Microservices: antifraud service, Pact consumer and provider, fail closed on outage |
 | **v0.5** ✅ | UI: Jinja2 + HTMX, Playwright for Python, axe-core, visual snapshots |
 | **v0.6** ✅ | Performance: Locust with a p95 gate and a money check, logins off the event loop, final test strategy |
-| v1.0 | Multi-currency with rounding proven by property-based tests |
+| **v1.0** ✅ | Multi-currency: reais, dollars and euros, quoted conversions, rounding proven by property-based tests |
 
 ---
 

@@ -4,7 +4,7 @@ Part of [pytest Wallet API Suite](../../README.md), where the architecture, the 
 
 ## Purpose
 
-Accounts, balances and transfers. It owns the PostgreSQL database and asks [antifraud-service](../antifraud/README.md) before every transfer. In the Pact contract it is the **consumer**.
+Accounts, balances in three currencies, transfers and conversions. It owns the PostgreSQL database and asks [antifraud-service](../antifraud/README.md) before every transfer. In the Pact contract it is the **consumer**.
 
 ## Routes
 
@@ -12,11 +12,25 @@ Accounts, balances and transfers. It owns the PostgreSQL database and asks [anti
 | :--- | :--- |
 | Accounts | `POST /v1/auth/signup` · `/login` · `/refresh` · `/logout` · `GET /v1/me` |
 | Wallet | `GET /v1/wallet` · `POST /v1/wallet/deposits` · `GET /v1/wallet/statement` |
+| Currencies | `POST /v1/quotes` · `POST /v1/conversions` |
 | Transfers | `GET /v1/keys/{key}` · `POST /v1/transfers` · `GET /v1/transfers/{transfer_id}` |
-| Pages | `/` · `/login` · `/signup` · `/transfer` · `/receipts/{id}` |
+| Pages | `/` · `/login` · `/signup` · `/transfer` · `/convert` · `/receipts/{id}` |
 | Operations | `GET /health` · OpenAPI at `/docs` |
 
-Deposits and transfers require an `Idempotency-Key` header. Every `/v1` error is an RFC 9457 problem document with a stable `code`.
+Deposits, transfers and conversions require an `Idempotency-Key` header. Every `/v1` error is an RFC 9457 problem document with a stable `code`. A query parameter that a route does not declare answers 422.
+
+## Currencies
+
+Everyone has a wallet in `BRL`, `USD` and `EUR`. Deposits, transfers and the statement take an optional `currency`; without it they work in reais. The daily limit is one per person, in reais, over all currencies.
+
+To convert, ask for a quote (`{"from_currency": "BRL", "to_currency": "USD", "amount_cents": 10000}`) and send its `id` to `/v1/conversions` within 60 seconds. The amount in the quote is exactly what arrives. The result is rounded down, and the remainder, less than one cent, stays with the house.
+
+The rates are demonstration values. They live in `fx_rates`, in millionths of a real for one unit, and the app may only read them. The owner of the database adds a new one; the newest that is already valid counts, and quotes already given keep their price:
+
+```bash
+docker compose exec postgres psql -U wallet -d wallet -c \
+  "INSERT INTO fx_rates (currency, brl_micros, valid_from) VALUES ('USD', 5483000, now())"
+```
 
 The pages (Jinja2 + HTMX, in `src/wallet/web`) use an HttpOnly session cookie that `/v1` does not accept, and they need JavaScript.
 

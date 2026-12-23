@@ -151,6 +151,7 @@ async def test_convert_page_starts_from_the_chosen_currency(
     page = (await web.get("/convert")).text
     assert re.findall(r'<option value="(\w+)"[^>]* selected', page) == ["BRL", "USD"]
     assert "Available: R$ 1.000,00" in page
+    assert "Demonstration rates, not market prices." in page
     page = (await web.get("/convert?currency=USD")).text
     assert re.findall(r'<option value="(\w+)"[^>]* selected', page) == ["USD", "BRL"]
     assert "Available: US$ 50,00" in page

@@ -9,6 +9,7 @@
     </div>
     {{ ui.amount(amount, source, balances, error=errors.amount, testid="convert-amount") }}
     {{ ui.network_failure("We could not get a price", "Nothing was converted. Try again.") }}
+    <p class="note">Demonstration rates, not market prices.</p>
     <button class="button" data-opens-review data-testid="convert-review">See the price{{ ui.icon("right") }}</button>
   </form>
 </section>

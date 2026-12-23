@@ -3,10 +3,10 @@
 > **Updated:** 2026-12-23 · **How to read:** hot up to `<!-- end-hot -->` — §1 numbers, §2 backlog table (title + 1 line), §3 pointer, §4 multi-session. Cold: §5 body of each item (open with `Grep "#### P1-01"`), §6 request queues (optional; `Grep` the open statuses). Validation and delivery history: `LOGS.md`.
 
 ## 1. Status
-- **347 tests** (wallet 324 · antifraud 9 · performance 14), 676 executions; branch coverage: wallet 98.84%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1. <!-- R-COUNT -->
-  - By type: unit 55 · integration 32 · API 158 · web 69 · contract 2 · property 1 · fuzz 2 · UI journeys 21 · accessibility 1 · visual 6. <!-- R-COUNT: unit --> <!-- R-COUNT: integration --> <!-- R-COUNT: API --> <!-- R-COUNT: web --> <!-- R-COUNT: contract --> <!-- R-COUNT: property --> <!-- R-COUNT: fuzz --> <!-- R-COUNT: UI journeys --> <!-- R-COUNT: accessibility --> <!-- R-COUNT: visual -->
-- Version: **v0.6.1** (review minors) · v0.6.0 (PR #28, v0.6 Performance) · v0.5.1 (PR #24) · v0.5.0 (PR #18) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
-- **Resume here:** P1-07 v1.0 Multi-currency. No review minor is open.
+- **436 tests** (wallet 411 · antifraud 9 · performance 16), 866 executions; branch coverage: wallet 98.68%, antifraud 100%; same source as `PROJECT_CONTEXT.md` §1. <!-- R-COUNT -->
+  - By type: unit 67 · integration 39 · API 198 · web 92 · contract 2 · property 1 · fuzz 2 · UI journeys 28 · accessibility 1 · visual 6. <!-- R-COUNT: unit --> <!-- R-COUNT: integration --> <!-- R-COUNT: API --> <!-- R-COUNT: web --> <!-- R-COUNT: contract --> <!-- R-COUNT: property --> <!-- R-COUNT: fuzz --> <!-- R-COUNT: UI journeys --> <!-- R-COUNT: accessibility --> <!-- R-COUNT: visual -->
+- Version: **v1.0.0** (v1.0 Multi-currency) · v0.6.1 (review minors) · v0.6.0 (PR #28, v0.6 Performance) · v0.5.1 (PR #24) · v0.5.0 (PR #18) · v0.4.0 (PR #13) · v0.3.0 (PR #9), v0.2.1 (PR #6) and v0.2.0 (PR #4) tagged 2026-12-21; Allure report live on GitHub Pages.
+- **Resume here:** the plan v0.1 → v1.0 is complete; no backlog item is open.
 - Active exceptions (disabled, pending validation, intentionally red): none.
 
 ---
@@ -16,7 +16,7 @@
 
 | ID | Item | Summary | Detail |
 |---|---|---|---|
-| P1-07 | v1.0 Multi-currency | currencies and FX, rounding proven with Hypothesis; release `v1.0.0` | §5 P1-07 |
+| — | — | none open | — |
 
 ---
 
@@ -43,9 +43,7 @@
 
 ### 🟡 P1 — Pending rules and features
 
-#### P1-07 · v1.0 Multi-currency
-- Wallets per currency, FX rates, explicit rounding policy proven with Hypothesis (no money created or lost on conversion); release `v1.0.0`.
-- Unknown query parameters answer 422 instead of being ignored (`?limt=5`): a breaking change, decided by the operator on 2026-12-23 for this release. The fuzz then stops excluding `negative_data_rejection`.
+- None open.
 
 ### 🟢 P2 — Continuous improvements
 
