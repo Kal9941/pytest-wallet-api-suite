@@ -21,4 +21,6 @@ LIMITS = {
     "statement": Limit(p95_ms=70, min_requests=300),
     "deposit": Limit(p95_ms=160, min_requests=55),
     "transfer": Limit(p95_ms=380, min_requests=290),
+    "quote": Limit(p95_ms=1000, min_requests=110),
+    "convert": Limit(p95_ms=1000, min_requests=110),
 }
