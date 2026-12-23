@@ -68,6 +68,16 @@ async def test_openapi_documents_idempotency_responses(client: AsyncClient, path
     assert header["required"] is True
 
 
+def test_stored_refusals_declare_the_replay_header(schema: dict[str, Any]) -> None:
+    """Only a transfer has refusals that are stored, and so replayed."""
+    transfer, deposit = (
+        schema["paths"][p]["post"]["responses"] for p in ("/v1/transfers", "/v1/wallet/deposits")
+    )
+    declared = {s for s, r in transfer.items() if "Idempotent-Replayed" in r.get("headers", {})}
+    assert declared == {"201", "404", "422"}
+    assert "headers" not in deposit["422"]
+
+
 async def test_openapi_documents_transfer_refusals(client: AsyncClient) -> None:
     responses = (await client.get("/openapi.json")).json()["paths"]["/v1/transfers"]["post"][
         "responses"

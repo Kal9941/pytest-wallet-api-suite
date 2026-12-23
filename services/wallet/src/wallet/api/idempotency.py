@@ -43,21 +43,23 @@ IdempotencyKeyDep = Annotated[
 logger = logging.getLogger("wallet")
 
 
-def _created() -> dict[str, Any]:
+def _replayable(response: dict[str, Any]) -> dict[str, Any]:
+    """Declare the header of a stored answer: a success, or a refusal by the operation itself."""
     return {
+        **response,
         "headers": {
             "Idempotent-Replayed": {
                 "description": "`true` when this is the stored answer of an earlier request "
                 "with the same key.",
                 "schema": {"type": "string", "enum": ["true"]},
             }
-        }
+        },
     }
 
 
 # OpenAPI metadata for the idempotent money routes (RFC 9457 bodies, stable `code`s).
 IDEMPOTENT_RESPONSES: Responses = {
-    201: _created(),
+    201: _replayable({}),
     **bad_request(),
     **unauthorized(),
     409: problem_response(
@@ -71,19 +73,21 @@ IDEMPOTENT_RESPONSES: Responses = {
     ),
 }
 TRANSFER_RESPONSES: Responses = {
-    201: {**_created(), "links": receipt_link("$response.body#/id")},
+    201: _replayable({"links": receipt_link("$response.body#/id")}),
     **bad_request(),
     **unauthorized(),
-    404: problem_response("`key_not_found`: no account uses this key."),
+    404: _replayable(problem_response("`key_not_found`: no account uses this key.")),
     409: problem_response(
         "`idempotency_in_progress` (same key still running) or "
         "`concurrent_update` (retry after `Retry-After`).",
         retry_after=True,
     ),
-    422: problem_response(
-        "`validation_error`, `idempotency_key_reused`, `self_transfer`, "
-        "`transfer_denied` (security checks), `insufficient_funds` or "
-        "`daily_limit_exceeded` (R$ 5.000 per São Paulo day)."
+    422: _replayable(
+        problem_response(
+            "`validation_error`, `idempotency_key_reused`, `self_transfer`, "
+            "`transfer_denied` (security checks), `insufficient_funds` or "
+            "`daily_limit_exceeded` (R$ 5.000 per São Paulo day)."
+        )
     ),
     503: problem_response(
         "`antifraud_unavailable`: the security checks could not answer and no money moved; "

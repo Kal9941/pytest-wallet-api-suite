@@ -6,7 +6,7 @@
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **316 tests · 612 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.5.0** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, and a transfer that cannot be checked is refused, never approved blindly. <!-- R-COUNT -->
+> **320 tests · 631 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v0.5.1** of a basic → advanced plan: database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, and a transfer that cannot be checked is refused, never approved blindly. <!-- R-COUNT -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 
@@ -140,20 +140,20 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 | Wallet | API: accounts | signup (7), login (3), refresh (7), me (6), authorization (6), rate limits (12) | 41 |
 | Wallet | API: money | deposits (6), keys (6), transfers (12), statement (13), receipt (3), daily limit (6), antifraud (11) | 57 |
 | Wallet | API: retries and races | idempotent deposits (12) and transfers (7), concurrency (5) | 24 |
-| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (13) | 21 |
-| Wallet | Web pages over HTTP | login (8), signup (5), session (5), security (9), home (4), deposit (12), load older (3), transfer (19), receipt (2) | 67 <!-- R-COUNT: web --> |
+| Wallet | API: contract with clients | errors (6), health (2), OpenAPI (14) | 22 |
+| Wallet | Web pages over HTTP | login (8), signup (5), session (5), security (10), home (4), deposit (12), load older (3), transfer (19), receipt (2) | 68 <!-- R-COUNT: web --> |
 | Wallet | Contract | Pact consumer | 1 <!-- R-COUNT: services/wallet/tests/contract --> |
 | Wallet | Property | Hypothesis state machine | 1 <!-- R-COUNT: property --> |
 | Wallet | Fuzz | Schemathesis, per operation and over OpenAPI links | 2 <!-- R-COUNT: fuzz --> |
-| Wallet | UI: journeys | main journeys (3), resilience (10), dialog by keyboard (1), phone and console (4) | 18 <!-- R-COUNT: UI journeys --> |
+| Wallet | UI: journeys | main journeys (3), resilience (11), dialog by keyboard (1), phone and console (4) | 19 <!-- R-COUNT: UI journeys --> |
 | Wallet | UI: accessibility | axe-core on every screen and state | 1 <!-- R-COUNT: accessibility --> |
 | Wallet | UI: visual | baselines (1), the comparison itself (5) | 6 <!-- R-COUNT: visual --> |
 | Antifraud | Unit | rules at their boundaries, service isolation | 2 |
-| Antifraud | API | decisions, strict input, health | 5 |
+| Antifraud | API | decisions, strict input, OpenAPI, health | 6 |
 | Antifraud | Contract | Pact provider verification | 1 |
-| **Total** | | wallet 308 · antifraud 8 | **316** <!-- R-COUNT --> |
+| **Total** | | wallet 311 · antifraud 9 | **320** <!-- R-COUNT --> |
 
-The 316 test functions run as 612 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. <!-- R-COUNT -->
+The 320 test functions run as 631 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. <!-- R-COUNT -->
 
 ### What each layer proves
 

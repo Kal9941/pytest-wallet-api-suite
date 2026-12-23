@@ -91,6 +91,22 @@ async def test_unexpected_error_page_hides_internals(
     assert "secret detail" not in r.text
 
 
+@pytest.mark.parametrize(
+    "path", ["/login", "/signup", "/deposits", "/transfer/review", "/transfer"]
+)
+async def test_malformed_form_is_a_400_page(
+    web: AsyncClient, client: AsyncClient, path: str
+) -> None:
+    await sign_in(web, (await signup(client))["email"])
+    r = await web.post(
+        path, content=b"not a form", headers={"Content-Type": "multipart/form-data; boundary=x"}
+    )
+    assert r.status_code == 400
+    assert r.headers["content-type"].startswith("text/html")
+    assert r.headers["content-security-policy"] == CSP
+    assert "Something went wrong" in r.text
+
+
 async def test_unknown_paths_and_the_api_keep_problem_json(web: AsyncClient) -> None:
     for path, status in (("/nope", 404), ("/v1/me", 401)):
         r = await web.get(path)

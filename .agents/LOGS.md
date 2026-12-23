@@ -20,6 +20,8 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+- 2026-12-23 · v0.5.1 review minors · PR #24, tag v0.5.1 · 320 tests / 631 executions; unreadable form → 400 page, "Load older" says when it fails, `Idempotent-Replayed` declared on 404/422 of transfers, antifraud 422 declared as `application/problem+json`
+  each fix seen failing first; the 500 case of "Load older" put a whole error page inside the table (found by the new test). Still open: keyboard focus, keep-alive race, docs outside Docker, fuzz success paths and the two operator decisions.
 - 2026-12-23 · P0-02 Allure button in the README · branch docs/allure-button · one badge to the live report alone under the summary line, as in the sibling repositories; top-row badge and inline link removed, `[R-README]` describes it.
 - 2026-12-22 · P1-05 v0.5 UI · PR #18, tag v0.5.0 · 316 tests / 612 executions; Jinja2 + HTMX pages inside wallet-service, over the same money code as `/v1`
   journeys on Chromium, Firefox and WebKit, axe-core WCAG 2.2 AA on 12 screens × 2 sizes, 14 visual baselines on a pinned browser image (approved by the operator)

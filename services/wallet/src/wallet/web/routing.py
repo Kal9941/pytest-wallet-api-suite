@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from wallet.api.errors import AppError, Unauthorized
 from wallet.web.outcomes import message
@@ -48,6 +49,9 @@ class HtmlRoute(APIRoute):
                 response.headers.update(exc.headers)
             except RequestValidationError:
                 response = error_page(request, 422, "validation_error")
+            except StarletteHTTPException as exc:  # the framework's own, e.g. an unreadable form
+                response = error_page(request, exc.status_code, "bad_request")
+                response.headers.update(exc.headers or {})
             except Exception:
                 logger.exception("unhandled error on %s %s", request.method, request.url.path)
                 response = error_page(request, 500, AppError.code)

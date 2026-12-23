@@ -24,6 +24,7 @@ _MESSAGES = {
     "invalid_credentials": "Email or password is incorrect.",
     "forbidden_origin": "This request did not come from this site. Open the page and try again.",
     "transfer_not_found": "It does not exist, or it is not visible to you.",
+    "bad_request": "This form could not be read. Go back and try again.",
     "validation_error": "Something in this request is not valid. Go back and try again.",
 }
 _FALLBACK = "We could not complete this request. Go back and try again."

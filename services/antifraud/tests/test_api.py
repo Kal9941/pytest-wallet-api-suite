@@ -55,6 +55,19 @@ async def test_invalid_requests_are_422(client: AsyncClient, body: dict[str, Any
     assert "someone@example.com" not in r.text
 
 
+async def test_openapi_declares_the_422_that_is_sent(client: AsyncClient) -> None:
+    schema = (await client.get("/openapi.json")).json()
+    declared = schema["paths"]["/v1/assessments"]["post"]["responses"]["422"]["content"]
+    sent = await client.post("/v1/assessments", json={})
+    assert list(declared) == [sent.headers["content-type"]]
+    ref = declared["application/problem+json"]["schema"]["$ref"]
+    problem = schema["components"]["schemas"][ref.removeprefix("#/components/schemas/")]
+    assert set(problem["required"]) == set(problem["properties"]) == set(sent.json())
+    item = schema["components"]["schemas"]["ProblemError"]
+    assert set(item["required"]) == set(sent.json()["errors"][0])
+    assert "HTTPValidationError" not in schema["components"]["schemas"]
+
+
 async def test_health(client: AsyncClient) -> None:
     r = await client.get("/health")
     assert (r.status_code, r.json()) == (200, {"status": "ok"})

@@ -17,4 +17,6 @@
     <dl>{% for key in user["keys"] %}<div><dt>{{ key.type | capitalize }}</dt><dd>{{ key.value }}</dd></div>{% endfor %}</dl>
   </section>
 </div>
+{# Shown by app.js when "Load older" gets no answer it can use. #}
+<template data-statement-failure>{% include "_fragments/statement_error.html" %}</template>
 {% endblock %}

@@ -72,8 +72,31 @@ function reportSilence(form) {
   dialog.querySelector("[data-close]").textContent = "See activity";
 }
 
-document.addEventListener("htmx:sendError", (event) => reportSilence(event.detail.elt));
-document.addEventListener("htmx:timeout", (event) => reportSilence(event.detail.elt));
+// "Load older" only reads: say that it failed, in place of the button.
+function reportStatementFailure(button) {
+  const failure = document.querySelector("[data-statement-failure]").content.cloneNode(true);
+  const alert = failure.querySelector('[role="alert"]');
+  button.closest("tr").replaceWith(failure);
+  alert.focus();
+}
+
+function reportNoAnswer(event) {
+  const source = event.detail.elt;
+  if (source.matches("[data-load-older]")) reportStatementFailure(source);
+  else reportSilence(source);
+}
+
+document.addEventListener("htmx:sendError", reportNoAnswer);
+document.addEventListener("htmx:timeout", reportNoAnswer);
+
+// Our own refusal (422) is already a table row. Any other error is a whole page, or a proxy's.
+document.addEventListener("htmx:beforeSwap", (event) => {
+  const source = event.detail.requestConfig.elt;
+  if (!source.matches("[data-load-older]")) return;
+  if (event.detail.xhr.status < 400 || event.detail.xhr.status === 422) return;
+  event.detail.shouldSwap = false;
+  reportStatementFailure(source);
+});
 
 // The money forms only believe answers that their own routes marked. A proxy's 502, or a crash
 // before the route, must not replace the dialog: its key is what prevents a second payment.

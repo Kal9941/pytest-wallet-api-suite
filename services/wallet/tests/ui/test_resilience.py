@@ -4,17 +4,21 @@ import asyncio
 import re
 import threading
 from collections.abc import Callable
+from typing import Any
 
+import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
 from tests.contract.answers import APPROVED
 from tests.fakes import FakeAntifraud
-from tests.ui.conftest import MakePerson, signed_in
+from tests.ui.conftest import MakePerson, deposit, signed_in
 from tests.ui.helpers import expect_receipt, open_review
 from wallet.api.errors import AntifraudUnavailable
 from wallet.clients.antifraud import Assessment, TransferFacts
 from wallet.services import auth
+from wallet.services.statement import statement_page
+from wallet.web import home
 
 pytestmark = pytest.mark.ui
 
@@ -176,6 +180,43 @@ def test_escape_cannot_leave_a_payment_in_flight(
         release.set()
     expect_receipt(ready, "R$ 40,00")
     assert debits() == 1
+
+
+@pytest.mark.parametrize("failure", ["offline", "silence", "502", "500"])
+def test_load_older_says_when_it_fails(
+    page: Page,
+    person: MakePerson,
+    api: httpx.Client,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+) -> None:
+    ana = person()
+    for _ in range(11):
+        deposit(api, ana, 100)
+    signed_in(page, ana)
+
+    def fail(route: Route) -> None:
+        if failure == "offline":
+            route.abort()
+        else:
+            route.fulfill(status=int(failure), content_type="text/html", body="<h1>Gateway</h1>")
+
+    async def slow(*args: Any, **kwargs: Any) -> Any:
+        await asyncio.sleep(2)
+        return await statement_page(*args, **kwargs)
+
+    if failure == "silence":
+        # A server that is really slow: WebKit has no time limit for a request held by a route.
+        monkeypatch.setattr(home, "statement_page", slow)
+        page.evaluate("htmx.config.timeout = 500")
+    else:
+        page.route("**/statement?*", fail)
+    page.get_by_role("button", name="Load older").click()
+    alert = page.get_by_role("alert")
+    expect(alert).to_contain_text("We could not load older activity")
+    expect(alert).to_be_focused()
+    expect(page.get_by_test_id("statement-row")).to_have_count(10)
+    expect(page.get_by_text("Gateway")).to_have_count(0)
 
 
 def test_back_after_logout_shows_nothing(page: Page, person: MakePerson) -> None:
