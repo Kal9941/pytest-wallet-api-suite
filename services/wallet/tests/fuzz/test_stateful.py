@@ -9,7 +9,7 @@ import pytest
 from hypothesis import settings
 
 from tests.factories import bearer
-from tests.fuzz.conftest import excluded_checks, prepare_case
+from tests.fuzz.conftest import EXCLUDED_CHECKS, prepare_case
 
 pytestmark = pytest.mark.fuzz
 
@@ -54,7 +54,7 @@ def test_workflows_follow_the_links(
             case.validate_response(
                 response,
                 additional_checks=additional_checks,
-                excluded_checks=excluded_checks(case),
+                excluded_checks=EXCLUDED_CHECKS,
                 transport_kwargs=kwargs or None,
                 recorder=self.recorder,
             )
