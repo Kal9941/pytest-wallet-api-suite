@@ -1,0 +1,8 @@
+ERROR    wallet:outcomes.py:55 a money operation crashed; its outcome is unknown to the user
+Traceback (most recent call last):
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/web/outcomes.py", line 48, in settle
+    response = await call
+               ^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/tests/web/test_deposit.py", line 187, in fail
+    raise exc
+RuntimeError: secret
