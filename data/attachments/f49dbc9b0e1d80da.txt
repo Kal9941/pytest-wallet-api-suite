@@ -1,0 +1,1 @@
+WARNING  wallet:antifraud.py:85 antifraud unavailable: ValueError: unexpected status 422

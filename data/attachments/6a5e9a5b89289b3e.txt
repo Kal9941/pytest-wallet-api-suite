@@ -1,3 +1,0 @@
-WARNING  wallet:antifraud.py:73 antifraud unavailable: ValidationError: 1 validation error for _Answer
-  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value=b'<html>ok</html>', input_type=bytes]
-    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid

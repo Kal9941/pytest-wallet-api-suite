@@ -1,1 +1,0 @@
-WARNING  wallet:antifraud.py:73 antifraud unavailable: ConnectError: All connection attempts failed

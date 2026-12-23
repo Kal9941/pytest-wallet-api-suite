@@ -1,4 +1,0 @@
-WARNING  wallet:antifraud.py:73 antifraud unavailable: ValidationError: 1 validation error for _Answer
-decision
-  Input should be 'approved' or 'denied' [type=literal_error, input_value='APPROVED', input_type=str]
-    For further information visit https://errors.pydantic.dev/2.14/v/literal_error

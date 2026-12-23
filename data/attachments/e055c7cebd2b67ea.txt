@@ -1,0 +1,4 @@
+WARNING  wallet:antifraud.py:85 antifraud unavailable: ValidationError: 1 validation error for _Answer
+reasons
+  Input should be a valid array [type=list_type, input_value='none', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/list_type
