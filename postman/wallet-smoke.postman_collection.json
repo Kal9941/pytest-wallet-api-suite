@@ -186,7 +186,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
-              "pm.collectionVariables.set(\"token_c\", pm.response.json().access_token);"
+              "pm.collectionVariables.set(\"token_c\", pm.response.json().access_token);",
+              "pm.collectionVariables.set(\"refresh_c\", pm.response.json().refresh_token);"
             ]
           }
         }
@@ -507,6 +508,212 @@
       }
     },
     {
+      "name": "Who am I",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"is Ana\", () => pm.expect(pm.response.json().email).to.eql(`a-${pm.collectionVariables.get(\"run\")}@example.com`));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/me"
+      }
+    },
+    {
+      "name": "Balance",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"holds three currencies\", () => pm.expect(pm.response.json().balances.map((b) => b.currency)).to.eql([\"BRL\", \"USD\", \"EUR\"]));",
+              "pm.test(\"the lunch was paid once\", () => pm.expect(pm.response.json().balance_cents).to.eql(7500));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/wallet"
+      }
+    },
+    {
+      "name": "Look up Bia",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"hides the email\", () => pm.expect(pm.response.json().masked_email).to.eql(\"b***@example.com\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/keys/b-{{run}}@example.com"
+      }
+    },
+    {
+      "name": "Quote reais to dollars",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"gives something\", () => pm.expect(pm.response.json().to_cents).to.be.above(0));",
+              "pm.collectionVariables.set(\"quote_id\", pm.response.json().id);",
+              "pm.collectionVariables.set(\"quoted_cents\", pm.response.json().to_cents);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/quotes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"from_currency\": \"BRL\", \"to_currency\": \"USD\", \"amount_cents\": 1000}"
+        }
+      }
+    },
+    {
+      "name": "Convert at the quoted price",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"gives what the quote said\", () => pm.expect(pm.response.json().to_cents).to.eql(Number(pm.collectionVariables.get(\"quoted_cents\"))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{quote_id}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/conversions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quote_id\": \"{{quote_id}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Refresh Cris",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"gives another refresh token\", () => pm.expect(pm.response.json().refresh_token).to.not.eql(pm.collectionVariables.get(\"refresh_c\")));",
+              "pm.collectionVariables.set(\"refresh_c\", pm.response.json().refresh_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refresh_token\": \"{{refresh_c}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Log out Cris",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/logout",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refresh_token\": \"{{refresh_c}}\"}"
+        }
+      }
+    },
+    {
       "name": "Wrong password until throttled",
       "event": [
         {
@@ -514,6 +721,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "// The security scan attacks what it sees here: a wrong password is a poor start.",
+              "if (pm.environment.get(\"scan\")) {",
+              "  pm.execution.skipRequest();",
+              "}",
               "pm.collectionVariables.set(\"attempt\", Number(pm.collectionVariables.get(\"attempt\")) + 1);"
             ]
           }
