@@ -1,0 +1,9 @@
+# Only for the security scan: these limits have their own tests, and here they would absorb
+# the attacks. Nothing else differs from the shipped stack.
+services:
+  api:
+    environment:
+      LOGIN_RATE_LIMIT: "1000000"
+      SIGNUP_RATE_LIMIT: "1000000"
+      LOOKUP_RATE_LIMIT: "1000000"
+      QUOTE_RATE_LIMIT: "1000000"

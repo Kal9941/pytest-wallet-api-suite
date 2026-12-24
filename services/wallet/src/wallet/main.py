@@ -14,6 +14,7 @@ from wallet.api.strict_query import refuse_unknown_query
 from wallet.clients.antifraud import Antifraud, HttpAntifraud
 from wallet.core.clock import Clock, SystemClock
 from wallet.core.config import Settings, get_settings
+from wallet.core.headers import SecurityHeaders
 from wallet.db.session import make_engine
 from wallet.web.app import install_web
 
@@ -45,6 +46,7 @@ def create_app(
     app.state.engine = engine
     app.state.antifraud = antifraud or http_antifraud
     app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    app.add_middleware(SecurityHeaders)
     install_error_handlers(app)
     install_openapi(app)
     app.include_router(health.router)

@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StrictInt
 
 from wallet.core.money import DEPOSIT_MAX_CENTS, DEPOSIT_MIN_CENTS, Currency
+from wallet.schemas.body import Body
 
 
 class BalanceOut(BaseModel):
@@ -18,7 +19,7 @@ class WalletOut(BaseModel):
     balances: list[BalanceOut]
 
 
-class DepositIn(BaseModel):
+class DepositIn(Body):
     amount_cents: Annotated[StrictInt, Field(ge=DEPOSIT_MIN_CENTS, le=DEPOSIT_MAX_CENTS)]
     currency: Currency = "BRL"
 

@@ -7,10 +7,11 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StrictInt
 
 from wallet.core.money import CONVERT_MAX_CENTS, CONVERT_MIN_CENTS, Currency
+from wallet.schemas.body import Body
 from wallet.schemas.wallet import BalanceOut
 
 
-class QuoteIn(BaseModel):
+class QuoteIn(Body):
     from_currency: Currency
     to_currency: Currency
     amount_cents: Annotated[StrictInt, Field(ge=CONVERT_MIN_CENTS, le=CONVERT_MAX_CENTS)]
@@ -26,7 +27,7 @@ class QuoteOut(BaseModel):
     expires_at: datetime
 
 
-class ConversionIn(BaseModel):
+class ConversionIn(Body):
     quote_id: UUID
 
 

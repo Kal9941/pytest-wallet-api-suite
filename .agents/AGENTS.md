@@ -30,7 +30,7 @@ Operational discipline checklist, valid for **every** turn.
 | When | Check |
 |---|---|
 | First action of every session | `[R-START]`: run `init-project-context` before reading an issue, investigating or editing, even when the operator opens with a direct request |
-| Session start | read only the hot part (`[R-SKILL]` §6.1); measure the real state (`git status`, `docker compose ps`, `@pytest.mark.wip` marks in `services/*/tests/` and `performance/tests/`) instead of trusting the docs alone |
+| Session start | read only the hot part (`[R-SKILL]` §6.1); measure the real state (`git status`, `docker compose ps`, `@pytest.mark.wip` marks in `services/*/tests/`, `performance/tests/` and `security/tests/`) instead of trusting the docs alone |
 | Any mention of `update-context` or `pre-commit` | `[R-SKILL-MANUAL]`: they run only when the operator asks; never invoke or offer them on your own |
 | Any doubt, choice or confirmation that depends on the operator | `[R-ASK]`: ask through the agent's question tool, objective options with the recommended one first; never a loose question buried in the reply |
 | Reading an issue or PR | `[R-READ]`: the body **and every comment**, plus linked PRs; decisions often live in the comments |
@@ -71,7 +71,7 @@ Operational discipline checklist, valid for **every** turn.
 |---|---|
 | Implementing a feature or a fix | `[R-TDD]`: a fix carries a test **seen failing** before it; a feature has tests for its acceptance criteria and one error path; an authorization change also tests the **denied** path. Run the tests that cover the touched code, not only the new one |
 | Writing or changing error handling | `[R-ERRPATH]`: never swallow an error or return a default, mock or placeholder in its place unless the contract says so; a changed handler has a test of its error path |
-| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% per service (mypy and pytest run in each `services/<name>`; wallet first, it writes the pact file), `performance` tests (`uv run --directory performance pytest`, mypy there too), the browser suites when a page, its CSS or a route it uses changed (§1.3) and the docs lint green **on the final diff**, reported as `[R-RESULT]`; CI runs the same commands; a red gate is reported, never hidden |
+| Before declaring done or proposing a commit | `[R-GATES]`: `ruff check`, `ruff format --check`, `mypy`, `pytest` with coverage ≥ 90% per service (mypy and pytest run in each `services/<name>`; wallet first, it writes the pact file), `performance` and `security` tests (`uv run --directory <folder> pytest`, mypy there too), the browser suites when a page, its CSS or a route it uses changed (§1.3) and the docs lint green **on the final diff**, reported as `[R-RESULT]`; CI runs the same commands; a red gate is reported, never hidden |
 | Changing a contract others consume (API, schema, event, public interface, automation id) | `[R-CONTRACT]`: record it in `PROJECT_CONTEXT.md` and notify the consumers (their queue, `[R-QUEUE]`) in the same turn; a breaking change only with the operator's approval |
 | Touching auth, data access, config or secrets | `[R-SEC]`: no secret or key in the repository (git-ignored files only); the client is untrusted, validate at the boundary |
 | Validating a flow against data | `[R-REALENV]`: the real development environment, never a mock or assumption; a mock only when the environment is confirmed unreachable |
@@ -130,7 +130,7 @@ Operational discipline checklist, valid for **every** turn.
 
 ### 1.8 Canonical count `[R-COUNT]`
 - Canonical count = static `def test_*` functions. Project choice: the template (v2.6.0) also counts parametrized cases; here they are reported as executions, next to the count.
-- **Scope:** every `def test_*` of both services and of `performance/tests` is in the total, whatever its type, with one `Subtotal <type>` row per type. The Newman collection and the Locust load are not pytest and stay out.
+- **Scope:** every `def test_*` of both services, of `performance/tests` and of `security/tests` is in the total, whatever its type, with one `Subtotal <type>` row per type. The Newman collection, the Locust load and the ZAP scan are not pytest and stay out.
 - Executions (per browser, device or mode) may be reported, always labeled as executions, next to the canonical count, with no anchor.
 - **Source:** the Total row of `PROJECT_CONTEXT.md` §1. `ROADMAP.md` §1 and the README state the same number.
 - **Anchors:** every line that states the total ends with `<!-- R-COUNT -->` (in a table, inside the last cell); one that states the count of a type or folder, with `<!-- R-COUNT: <type> -->`, where `<type>` is the row label in that table (`unit`, `services/wallet/tests/unit`). Valid in any `.md`; the docs lint compares each one with the source. New mention of the count = its anchor in the same edit.
@@ -172,7 +172,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ### 6.1 `init-project-context`
 1. Single session, no tab label.
 2. Besides the hot part of the 3 files, read `PROJECT_CONTEXT.md` §10.0 (index, tagged `[HOT]`).
-3. In the report: measured state (`docker compose ps`, `@pytest.mark.wip` marks in `services/*/tests/` and `performance/tests/`), P0/P1 only by the titles in the `ROADMAP.md` §2 table.
+3. In the report: measured state (`docker compose ps`, `@pytest.mark.wip` marks in `services/*/tests/`, `performance/tests/` and `security/tests/`), P0/P1 only by the titles in the `ROADMAP.md` §2 table.
 - §6.2–§6.3 live in the cold part: only their skill reads them.
 
 ---
@@ -194,7 +194,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - **Protection of `main`** (GitHub, operator, 2026-12-23): the 10 pull request jobs are required checks, administrators included; no force push, no deletion. Renaming, adding or removing a job in `ci.yml` → update the list there in the same turn, or every PR waits for a check that no longer exists.
 - Release: tag `vX.Y.0` after the release PR merges.
 - Message: Conventional Commits, English, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …"); single quotes inside the message.
-- Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `services/*/tests/` and `performance/tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
+- Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `services/*/tests/`, `performance/tests/` and `security/tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
 
 
 ### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)

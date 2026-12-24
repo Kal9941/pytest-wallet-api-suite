@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, BeforeValidator, EmailStr, Field, StringConstraints, field_validator
 
 from wallet.core.keys import normalize_alias, normalize_email
+from wallet.schemas.body import Body
 from wallet.schemas.text import NoNul, reject_nul
 
 NAME_LIMIT = 80
@@ -28,7 +29,7 @@ Password = Annotated[str, Field(min_length=8, max_length=128)]
 Alias = Annotated[str, StringConstraints(pattern=r"^[a-z0-9._]{3,30}$")]
 
 
-class SignupIn(BaseModel):
+class SignupIn(Body):
     name: Name
     email: EmailStr
     password: Password
@@ -57,12 +58,12 @@ class UserOut(BaseModel):
     keys: list[KeyOut]
 
 
-class LoginIn(BaseModel):
+class LoginIn(Body):
     email: Annotated[str, Field(max_length=320), NoNul]
     password: Annotated[str, Field(max_length=128)]
 
 
-class RefreshIn(BaseModel):
+class RefreshIn(Body):
     refresh_token: Annotated[str, Field(min_length=1, max_length=200)]
 
 

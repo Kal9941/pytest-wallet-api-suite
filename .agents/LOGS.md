@@ -22,6 +22,9 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
+- 2026-12-24 · P1-08 v1.1 Security · PR #35, tag v1.1.0 · 462 tests / 921 executions; unknown body fields answer 422, two headers on every answer, OWASP ZAP on all 14 operations fed by the Newman smoke, 31 requests / 54 assertions
+  the standard ZAP scan was green and never attacked a transfer; the path of the URL is off in ZAP by default; a misspelled `curency` used to deposit in reais
+  proved red: headers off, SQL built from text, a quote that answers 500, an operation out of the smoke, one cent changed by hand, ZAP not started.
 - 2026-12-24 · README for international recruiters · branch docs/readme-for-recruiters · shorter opening, two screens, bugs table, six files to start with, a tested outage demo; reviewed by a subagent; slowest CI job corrected to 5 minutes.
 - 2026-12-23 · P1-07 v1.0 Multi-currency · PR #32, tag v1.0.0 · 438 tests / 875 executions; wallets in BRL, USD and EUR, quotes held 60 s, conversions with four ledger entries, one daily limit in reais, pages by currency, load and money check per currency
   breaking: unknown query parameters answer 422 (the fuzz no longer excludes them); rounding, limit and lock guards proved by mutation; screens approved by the operator before their code.
