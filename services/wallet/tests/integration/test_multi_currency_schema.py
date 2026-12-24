@@ -1,17 +1,24 @@
 """What the database itself guarantees about currencies, rates, quotes and the house."""
 
+import asyncio
 from types import SimpleNamespace
+from typing import Any
+from uuid import UUID
 
 import pytest
 from alembic import command
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.conftest import new_container, prepare
+from tests.conftest import new_container, prepare, settings_for
 from tests.factories import signup
+from tests.fakes import FakeAntifraud
 from tests.integration.test_migrations import _sql
+from wallet.core.config import Settings
+from wallet.core.security import create_access_token
+from wallet.main import create_app
 
 pytestmark = pytest.mark.integration
 
@@ -23,41 +30,70 @@ QUOTE = text(
 )
 
 
+ANA, BIA = UUID(int=1), UUID(int=2)
+SENT = UUID(int=3)
+V06_MONEY = f"""
+INSERT INTO users (id, name, email, password_hash) VALUES
+  ('{ANA}', 'Ana', 'ana@example.com', 'x'), ('{BIA}', 'Bia', 'bia@example.com', 'x');
+INSERT INTO wallets (id, user_id, balance_cents) VALUES ('{ANA}', '{ANA}', 700),
+  ('{BIA}', '{BIA}', 300);
+INSERT INTO transfers (id, from_wallet_id, to_wallet_id, amount_cents, status, business_date)
+  VALUES ('{SENT}', '{ANA}', '{BIA}', 300, 'completed', '2026-12-21');
+INSERT INTO ledger_entries (wallet_id, type, amount_cents, transfer_id) VALUES
+  ('{ANA}', 'deposit', 1000, NULL), ('{ANA}', 'transfer_out', -300, '{SENT}'),
+  ('{BIA}', 'transfer_in', 300, '{SENT}');
+"""  # noqa: S608
+
+
+async def read(settings: Settings, person: UUID) -> tuple[Any, Any, Any]:
+    """Wallet, statement and receipt, as the person sees them through today's API."""
+    app = create_app(settings, antifraud=FakeAntifraud())
+    headers = {"Authorization": f"Bearer {create_access_token(person, settings)}"}
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c,
+    ):
+        answers = [
+            await c.get(path, headers=headers)
+            for path in ("/v1/wallet", "/v1/wallet/statement", f"/v1/transfers/{SENT}")
+        ]
+    assert [r.status_code for r in answers] == [200, 200, 200]
+    wallet, statement, receipt = (r.json() for r in answers)
+    return wallet, statement, receipt
+
+
 def test_v06_money_survives_the_upgrade() -> None:
     with new_container() as pg:
         cfg = prepare(pg)
         command.upgrade(cfg, "0004")
-        _sql(
-            pg,
-            "WITH u AS (INSERT INTO users (name, email, password_hash)"
-            " VALUES ('A', 'a@example.com', 'x'), ('B', 'b@example.com', 'x') RETURNING id),"
-            " w AS (INSERT INTO wallets (user_id, balance_cents) SELECT id, 700 FROM u"
-            " RETURNING id),"
-            " t AS (INSERT INTO transfers (from_wallet_id, to_wallet_id, amount_cents, status,"
-            " business_date) SELECT min(id::text)::uuid, max(id::text)::uuid, 300, 'completed',"
-            " '2026-12-21' FROM w RETURNING id)"
-            " INSERT INTO ledger_entries (wallet_id, type, amount_cents) SELECT id, 'deposit', 700"
-            " FROM w",
-        )
-        before = _sql(pg, "SELECT string_agg(id::text, ',' ORDER BY id) FROM wallets")
+        _sql(pg, V06_MONEY)
 
         command.upgrade(cfg, "head")
-        people = "FROM wallets WHERE user_id IS NOT NULL"
-        assert (
-            _sql(pg, f"SELECT string_agg(id::text, ',' ORDER BY id) {people} AND currency = 'BRL'")
-            == before
-        )
-        assert _sql(pg, f"SELECT count(*), sum(balance_cents) {people}") == "6|1400"
+        for person, reais, entries, direction in (
+            (ANA, 700, {1000, -300}, "sent"),
+            (BIA, 300, {300}, "received"),
+        ):
+            wallet, statement, receipt = asyncio.run(read(settings_for(pg), person))
+            assert wallet["balance_cents"] == reais
+            assert {b["currency"]: b["balance_cents"] for b in wallet["balances"]} == {
+                "BRL": reais,
+                "USD": 0,
+                "EUR": 0,
+            }
+            assert {e["amount_cents"] for e in statement["items"]} == entries
+            assert (receipt["amount_cents"], receipt["currency"]) == (300, "BRL")
+            assert receipt["direction"] == direction
         assert _sql(pg, "SELECT currency, amount_cents, brl_cents FROM transfers") == "BRL|300|300"
         assert _sql(pg, HOUSE) == "BRL,EUR,USD"
 
         command.downgrade(cfg, "0004")  # nothing but reais: it can go back
-        assert _sql(pg, "SELECT count(*), sum(balance_cents) FROM wallets") == "2|1400"
+        assert _sql(pg, "SELECT count(*), sum(balance_cents) FROM wallets") == "2|1000"
         command.upgrade(cfg, "head")
         _sql(
             pg,
             "INSERT INTO ledger_entries (wallet_id, type, amount_cents)"
-            f" SELECT id, 'deposit', 100 {people} AND currency = 'USD' LIMIT 1",
+            " SELECT id, 'deposit', 100 FROM wallets WHERE currency = 'USD'"
+            " AND user_id = (SELECT id FROM users WHERE name = 'Ana')",
         )
         with pytest.raises(RuntimeError, match="other currencies"):
             command.downgrade(cfg, "0004")

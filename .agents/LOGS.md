@@ -21,7 +21,7 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered backlog item becomes ≤ 3 lines here: `- <YYYY-MM-DD> · <ID> <title> · PR/commit · result`, plus at most 2 indented lines of coverage — `AGENTS.md` `[R-SYNC]`. The lint fails while the ID is still in the `ROADMAP.md` backlog table.
-- 2026-12-23 · P1-07 v1.0 Multi-currency · PR #32, tag v1.0.0 · 436 tests / 866 executions; wallets in BRL, USD and EUR, quotes held 60 s, conversions with four ledger entries, one daily limit in reais, pages by currency, load and money check per currency
+- 2026-12-23 · P1-07 v1.0 Multi-currency · PR #32, tag v1.0.0 · 438 tests / 875 executions; wallets in BRL, USD and EUR, quotes held 60 s, conversions with four ledger entries, one daily limit in reais, pages by currency, load and money check per currency
   breaking: unknown query parameters answer 422 (the fuzz no longer excludes them); rounding, limit and lock guards proved by mutation; screens approved by the operator before their code.
 - 2026-12-23 · P2-02, P2-03, P2-04 review minors · tag v0.6.1 · 347 tests / 676 executions; 30 signups per IP address per hour, keyboard focus after "Load older" and a deposit, idle antifraud connections dropped at 2 s, fuzz with real credentials and deposits, run outside Docker documented and rehearsed
   `main` protected on GitHub (10 required checks, administrators included); unknown query parameters go to v1.0 as a 422 (operator).

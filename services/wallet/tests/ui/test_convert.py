@@ -128,3 +128,38 @@ def test_convert_by_keyboard(page: Page, person: MakePerson, conversions: Count)
     page.keyboard.press("Enter")
     expect(page.get_by_test_id("balance")).to_have_text("US$ 18,40")
     assert conversions() == 1
+
+
+@pytest.mark.parametrize("path", ["/transfer", "/convert"])
+def test_back_never_shows_another_currency_beside_the_amount(
+    page: Page, person: MakePerson, path: str
+) -> None:
+    """The browser may restore the choice without telling the page."""
+    signed_in(page, person(balance_cents=25_000))
+    page.goto(path)
+    pays = page.locator("[data-pays]")
+    pays.select_option("EUR")
+    page.goto("/")
+    page.go_back()
+    expect(page.get_by_text("Available:")).to_be_visible()
+    symbol, available = {"EUR": ("€", "€ 0,00"), "BRL": ("R$", "R$ 250,00")}[pays.input_value()]
+    expect(page.locator("span[data-symbol]")).to_have_text(symbol)
+    expect(page.get_by_text("Available:")).to_have_text(f"Available: {available}")
+
+
+def test_expired_price_is_announced_after_a_corrected_error(
+    page: Page, person: MakePerson, pass_time: Callable[[float], None]
+) -> None:
+    """The field that was wrong is still marked, but it is behind the dialog."""
+    signed_in(page, person(balance_cents=25_000))
+    page.goto("/convert")
+    page.get_by_label("Amount").fill("10,5")
+    page.get_by_role("button", name="See the price").click()
+    expect(page.get_by_text("Use the format 1.234,56.")).to_be_visible()
+    page.get_by_label("Amount").fill("100,00")
+    page.get_by_role("button", name="See the price").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    pass_time(61)
+    page.get_by_role("button", name="Convert now").click()
+    expect(page.get_by_role("alert")).to_contain_text("That price expired")
+    expect(page.get_by_role("alert")).to_be_focused()

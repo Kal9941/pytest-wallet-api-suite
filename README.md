@@ -6,7 +6,7 @@
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **436 tests · 866 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v1.0.0**, the end of a basic → advanced plan: people hold reais, dollars and euros and convert between them without losing a cent, database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
+> **438 tests · 875 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v1.0.0**, the end of a basic → advanced plan: people hold reais, dollars and euros and convert between them without losing a cent, database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 
@@ -162,16 +162,16 @@ The wallet sends antifraud three facts and nothing that identifies a person. The
 | Wallet | Contract | Pact consumer | 1 <!-- R-COUNT: services/wallet/tests/contract --> |
 | Wallet | Property | Hypothesis state machine | 1 <!-- R-COUNT: property --> |
 | Wallet | Fuzz | Schemathesis, per operation and over OpenAPI links | 2 <!-- R-COUNT: fuzz --> |
-| Wallet | UI: journeys | main journeys (5), convert (7), resilience (11), dialog by keyboard (1), phone and console (4) | 28 <!-- R-COUNT: UI journeys --> |
+| Wallet | UI: journeys | main journeys (5), convert (9), resilience (11), dialog by keyboard (1), phone and console (4) | 30 <!-- R-COUNT: UI journeys --> |
 | Wallet | UI: accessibility | axe-core on every screen and state | 1 <!-- R-COUNT: accessibility --> |
 | Wallet | UI: visual | baselines (1), the comparison itself (5) | 6 <!-- R-COUNT: visual --> |
 | Antifraud | Unit | rules at their boundaries, service isolation | 2 |
 | Antifraud | API | decisions, strict input, OpenAPI, health | 6 |
 | Antifraud | Contract | Pact provider verification | 1 |
 | Performance | Unit | the p95 gate (6), the money check (10) | 16 <!-- R-COUNT: performance/tests --> |
-| **Total** | | wallet 411 · antifraud 9 · performance 16 | **436** <!-- R-COUNT --> |
+| **Total** | | wallet 413 · antifraud 9 · performance 16 | **438** <!-- R-COUNT --> |
 
-The 436 test functions run as 866 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
+The 438 test functions run as 875 executions: parametrized boundaries and input classes, and the UI journeys once per browser. The state machine and each fuzz test count once, although they generate hundreds of requests. The load itself is not a test function and is not counted. <!-- R-COUNT -->
 
 ### What each layer proves
 

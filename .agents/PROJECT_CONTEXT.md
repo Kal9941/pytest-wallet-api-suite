@@ -25,7 +25,7 @@ Two services in one repo (uv workspace): `wallet-service` (wallet & transfers AP
 | `services/wallet/tests/integration` | 39 | constraints, grants, migrations, three currencies, ledger, rate-limit counter; antifraud client failures | Testcontainers; real local HTTP server |
 | `services/wallet/tests/api` | 192 | every route over HTTP, currencies, quotes and conversions, BOLA, limits, OpenAPI, antifraud denial/outage | Testcontainers, `FakeAntifraud` |
 | `services/wallet/tests/web` | 92 | the HTML routes over HTTP: session, origin check, CSP, forms, one-time keys | Testcontainers, `FakeAntifraud` |
-| `services/wallet/tests/ui` | 35 | journeys 28 on 3 browsers, axe-core 1 (17 screens × 2 sizes), visual 6 (22 baselines) | Playwright, own process (not in `testpaths`) |
+| `services/wallet/tests/ui` | 37 | journeys 30 on 3 browsers, axe-core 1 (17 screens × 2 sizes), visual 6 (22 baselines) | Playwright, own process (not in `testpaths`) |
 | `services/wallet/tests/contract` | 1 | Pact consumer | writes `pacts/wallet-antifraud.json` |
 | `services/wallet/tests/property` | 1 | Hypothesis state machine over the real API | Testcontainers |
 | `services/wallet/tests/fuzz` | 2 | Schemathesis: every operation, and OpenAPI links | Testcontainers, own app instance |
@@ -38,10 +38,10 @@ Two services in one repo (uv workspace): `wallet-service` (wallet & transfers AP
 | Subtotal contract | 2 | Pact consumer 1 + provider 1 | |
 | Subtotal property | 1 | wallet | |
 | Subtotal fuzz | 2 | wallet | |
-| Subtotal UI journeys | 28 | wallet | |
+| Subtotal UI journeys | 30 | wallet | |
 | Subtotal accessibility | 1 | wallet | |
 | Subtotal visual | 6 | wallet | |
-| **Total** | **436** | 866 executions (wallet 411/818, antifraud 9/26, performance 16/22) | branch coverage: wallet 98.68%, antifraud 100% <!-- R-COUNT --> |
+| **Total** | **438** | 875 executions (wallet 413/827, antifraud 9/26, performance 16/22) | branch coverage: wallet 98.68%, antifraud 100% <!-- R-COUNT --> |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 
@@ -212,7 +212,7 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | `services/wallet/tests/api/test_fx.py` | api | 16 | fx | v1.0 |
 | `services/wallet/tests/api/test_unknown_query.py` | api | 5 | unknown_query | v1.0 |
 | `services/wallet/tests/integration/test_multi_currency_schema.py` | integration | 7 | multi_currency_schema | v1.0 |
-| `services/wallet/tests/ui/test_convert.py` | ui | 7 | convert | v1.0 |
+| `services/wallet/tests/ui/test_convert.py` | ui | 9 | convert | v1.0 |
 | `services/wallet/tests/unit/test_fx.py` | unit | 7 | fx | v1.0 |
 | `services/wallet/tests/web/test_convert.py` | web | 23 | convert | v1.0 |
 
@@ -809,13 +809,13 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 ### 10.67 `services/wallet/tests/integration/test_multi_currency_schema.py`
 | # | Location | Name |
 |---|---|---|
-| 1 | L:26 | `test_v06_money_survives_the_upgrade` |
-| 2 | L:67 | `test_signup_creates_three_empty_wallets` |
-| 3 | L:85 | `test_one_wallet_per_person_and_currency` |
-| 4 | L:94 | `test_a_wallet_has_a_person_and_a_balance_or_neither` |
-| 5 | L:106 | `test_an_unknown_currency_is_refused` |
-| 6 | L:121 | `test_a_quote_that_does_not_add_up_is_refused` |
-| 7 | L:149 | `test_app_role_cannot_rewrite_prices_or_conversions` |
+| 1 | L:65 | `test_v06_money_survives_the_upgrade` |
+| 2 | L:103 | `test_signup_creates_three_empty_wallets` |
+| 3 | L:121 | `test_one_wallet_per_person_and_currency` |
+| 4 | L:130 | `test_a_wallet_has_a_person_and_a_balance_or_neither` |
+| 5 | L:142 | `test_an_unknown_currency_is_refused` |
+| 6 | L:157 | `test_a_quote_that_does_not_add_up_is_refused` |
+| 7 | L:185 | `test_app_role_cannot_rewrite_prices_or_conversions` |
 ### 10.68 `services/wallet/tests/ui/test_convert.py`
 | # | Location | Name |
 |---|---|---|
@@ -826,6 +826,8 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | 5 | L:91 | `test_leaving_a_doubt_shows_the_activity_of_the_new_currency` |
 | 6 | L:103 | `test_expired_price_must_be_accepted_again` |
 | 7 | L:117 | `test_convert_by_keyboard` |
+| 8 | L:134 | `test_back_never_shows_another_currency_beside_the_amount` |
+| 9 | L:150 | `test_expired_price_is_announced_after_a_corrected_error` |
 ### 10.69 `services/wallet/tests/unit/test_fx.py`
 | # | Location | Name |
 |---|---|---|

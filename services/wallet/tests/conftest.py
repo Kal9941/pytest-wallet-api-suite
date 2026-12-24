@@ -91,7 +91,11 @@ def postgres() -> Iterator[PostgresContainer]:
 
 @pytest.fixture(scope="session")
 def settings(postgres: PostgresContainer) -> Settings:
-    host, port = postgres.get_container_host_ip(), int(postgres.get_exposed_port(5432))
+    return settings_for(postgres)
+
+
+def settings_for(container: PostgresContainer) -> Settings:
+    host, port = container.get_container_host_ip(), int(container.get_exposed_port(5432))
     return Settings(
         database_url=_url("wallet_app", APP_PASSWORD, host, port),
         migrations_database_url=_url(OWNER, OWNER_PASSWORD, host, port),

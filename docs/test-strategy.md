@@ -35,10 +35,10 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider <!-- R-COUNT: contract --> |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, quotes, conversions, rate changes, retries and clock jumps; invariants after every step <!-- R-COUNT: property --> |
 | Fuzz | `wallet/tests/fuzz` | 2 | 2 | Schemathesis: all 14 wallet operations and the linked workflows <!-- R-COUNT: fuzz --> |
-| UI journeys | `wallet/tests/ui` | 28 | 108 | 36 cases on each of 3 browsers: main journeys, conversions, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
+| UI journeys | `wallet/tests/ui` | 30 | 117 | 39 cases on each of 3 browsers: main journeys, conversions, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
 | Accessibility | `wallet/tests/ui` | 1 | 34 | axe-core on 17 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
 | Visual | `wallet/tests/ui` | 6 | 28 | 22 baselines and the comparison itself <!-- R-COUNT: visual --> |
-| **Total** | wallet 411 · antifraud 9 · performance 16 | **436** | **866** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
+| **Total** | wallet 413 · antifraud 9 · performance 16 | **438** | **875** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
 Outside pytest, against the Docker images in CI: a Newman collection (22 requests, 36 assertions) and one minute of Locust load.
 

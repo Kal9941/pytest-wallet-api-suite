@@ -19,6 +19,8 @@ Accounts, balances in three currencies, transfers and conversions. It owns the P
 
 Deposits, transfers and conversions require an `Idempotency-Key` header. Every `/v1` error is an RFC 9457 problem document with a stable `code`. A query parameter that a route does not declare answers 422.
 
+The pages (Jinja2 + HTMX, in `src/wallet/web`) use an HttpOnly session cookie that `/v1` does not accept, and they need JavaScript.
+
 ## Currencies
 
 Everyone has a wallet in `BRL`, `USD` and `EUR`. Deposits, transfers and the statement take an optional `currency`; without it they work in reais. The daily limit is one per person, in reais, over all currencies.
@@ -32,11 +34,11 @@ docker compose exec postgres psql -U wallet -d wallet -c \
   "INSERT INTO fx_rates (currency, brl_micros, valid_from) VALUES ('USD', 5483000, now())"
 ```
 
-The pages (Jinja2 + HTMX, in `src/wallet/web`) use an HttpOnly session cookie that `/v1` does not accept, and they need JavaScript.
-
 ## Run
 
 From the repository root: `docker compose up --build`, then http://localhost:8000.
+
+**Upgrading a database from v0.6:** stop the API before the migration, and never run v0.6 on the migrated database. It knows one wallet per person: it could put a deposit in reais into the wallet of another currency.
 
 To run the wallet outside Docker, with only PostgreSQL in a container, copy [`.env.example`](../../.env.example) to `.env` in the repository root and fill it in. The passwords of the Compose database are `wallet-app-dev` and `wallet-owner-dev`, and the pages need `SESSION_COOKIE_SECURE=false` on plain HTTP. Then, from the repository root:
 
