@@ -42,7 +42,7 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 
 Outside pytest, against the Docker images in CI: a Newman collection (22 requests, 36 assertions) and one minute of Locust load.
 
-**When each layer runs:** lint, types and docs before every commit; every layer on every pull request and again on `main`, which also publishes the report. Nothing is left for a nightly run: the slowest job takes about 3 minutes.
+**When each layer runs:** lint, types and docs before every commit; every layer on every pull request and again on `main`, which also publishes the report. Nothing is left for a nightly run: the slowest job takes about 5 minutes.
 
 The base is not wide because most rules only mean something with the database (locks, constraints, grants); those run on a real PostgreSQL via Testcontainers, never a mock.
 
