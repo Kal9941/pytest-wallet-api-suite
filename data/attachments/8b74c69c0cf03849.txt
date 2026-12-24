@@ -1,0 +1,20 @@
+ERROR    wallet:outcomes.py:55 a money operation crashed; its outcome is unknown to the user
+Traceback (most recent call last):
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/web/outcomes.py", line 48, in settle
+    response = await call
+               ^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/api/fx.py", line 66, in run_conversion
+    return await run_idempotent(
+           ^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/api/idempotency.py", line 163, in run_idempotent
+    result = (await operation(s, now)).model_dump(mode="json")
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/api/fx.py", line 64, in operation
+    return await fx.convert(session, user_id, body.quote_id, now=now)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/tests/web/test_convert.py", line 284, in broken
+    raise RuntimeError("secret detail")
+RuntimeError: secret detail

@@ -1,0 +1,15 @@
+ERROR    wallet:home.py:129 deposit answered, but the home page could not be refreshed
+Traceback (most recent call last):
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/web/home.py", line 126, in answer_with_money
+    money = await _money_context(session, user_id, clock, chosen)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/web/home.py", line 42, in _money_context
+    "statement": await statement_page(
+                 ^^^^^^^^^^^^^^^^^^^^^
+        session, user_id, limit=PAGE_SIZE, cursor=None, currency=currency
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ),
+    ^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/tests/web/test_deposit.py", line 202, in broken
+    raise RuntimeError("secret detail")
+RuntimeError: secret detail
