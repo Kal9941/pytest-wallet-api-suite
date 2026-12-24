@@ -1,0 +1,20 @@
+ERROR    wallet:routing.py:55 unhandled error on POST /transfer
+Traceback (most recent call last):
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/web/routing.py", line 43, in handle
+    response = await handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 535, in app
+    solved_result = await solve_dependencies(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/.venv/lib/python3.13/site-packages/fastapi/dependencies/utils.py", line 851, in solve_dependencies
+    solved = await call(**solved_result.values)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/src/wallet/web/security.py", line 36, in web_user
+    return await auth.session_user(session, token)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pytest-wallet-api-suite/pytest-wallet-api-suite/services/wallet/tests/ui/test_resilience.py", line 137, in broken
+    raise RuntimeError
+RuntimeError
