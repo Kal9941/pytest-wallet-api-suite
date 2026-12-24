@@ -42,7 +42,7 @@ Two services in one repo (uv workspace): `wallet-service` (wallet & transfers AP
 | Subtotal UI journeys | 30 | wallet | |
 | Subtotal accessibility | 1 | wallet | |
 | Subtotal visual | 6 | wallet | |
-| **Total** | **462** | 921 executions (wallet 419/849, antifraud 9/26, performance 17/23, security 17/23) | branch coverage: wallet 98.68%, antifraud 100% <!-- R-COUNT --> |
+| **Total** | **462** | 921 executions (wallet 419/849, antifraud 9/26, performance 17/23, security 17/23) | branch coverage: wallet 98.69%, antifraud 100% <!-- R-COUNT --> |
 
 Current state of exceptions (disabled, pending validation): see `ROADMAP.md` §1. History: `LOGS.md` §1.
 

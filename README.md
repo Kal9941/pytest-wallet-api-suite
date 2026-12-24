@@ -32,7 +32,7 @@ These screenshots are the approved pictures that the visual tests compare agains
 | **Safe with impatient users** | Playwright double-clicks, goes back, resends old forms and drops the server's answer, on 3 browsers | the money moves once in every case, checked in the database |
 | **Accessible and stable screens** | axe-core with the WCAG 2.2 AA rules; screenshots compared on a pinned browser image | axe-core finds no violation on 17 screens and states × 2 sizes; 22 visual baselines |
 | **API security** | OWASP ZAP attacks requests that really work, on every pull request; Schemathesis fuzzing; attempts to open other people's receipts (BOLA); rate limits | 14 of 14 wallet operations attacked and fuzzed; a planted SQL injection turns the job red; 20 parallel password guesses → exactly 5 checked |
-| **Real database, strict gates** | Testcontainers with PostgreSQL 17 and Alembic; ruff, mypy `--strict`, 90% branch coverage required per service | no database mocks; branch coverage: wallet 98.68%, antifraud 100% |
+| **Real database, strict gates** | Testcontainers with PostgreSQL 17 and Alembic; ruff, mypy `--strict`, 90% branch coverage required per service | no database mocks; branch coverage: wallet 98.69%, antifraud 100% |
 
 ### Bugs found and fixed
 

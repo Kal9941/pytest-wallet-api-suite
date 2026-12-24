@@ -38,7 +38,7 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | UI journeys | `wallet/tests/ui` | 30 | 117 | 39 cases on each of 3 browsers: main journeys, conversions, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
 | Accessibility | `wallet/tests/ui` | 1 | 34 | axe-core on 17 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
 | Visual | `wallet/tests/ui` | 6 | 28 | 22 baselines and the comparison itself <!-- R-COUNT: visual --> |
-| **Total** | wallet 419 · antifraud 9 · performance 17 · security 17 | **462** | **921** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
+| **Total** | wallet 419 · antifraud 9 · performance 17 · security 17 | **462** | **921** | branch coverage: wallet 98.69%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
 Outside pytest, against the Docker images in CI: a Newman collection (31 requests, 54 assertions), one minute of Locust load and an OWASP ZAP scan.
 
