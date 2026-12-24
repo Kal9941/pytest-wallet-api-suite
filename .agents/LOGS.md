@@ -7,6 +7,8 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · Issue/PR · result`. Closed request: `- <YYYY-MM-DD> (<session>) · <ID> (<origin>) · — · <done/refused/passed…>: <result in one sentence>`.
+- 2026-12-24 (v1.1) · `security/gate.py`, `security/scan.py`, `performance/money.py` · PR #35 · independent review: 1 critical, 3 important, none in the product, all fixed before the merge: money check without its Compose file on CI, minimums met by the smoke alone, a 503 counted as an attack, a disabled ZAP script unnoticed.
+- 2026-12-24 (session) · GitHub settings · operator request · Dependabot alerts on; Pillow alert dismissed as not used (P2-05); `ZAP scan + money check` is the 11th required check; description and website of the repository updated; 9 merged branches deleted.
 - 2026-12-23 (session) · `docker-compose.yml`, `api/errors.py` · review minors of v1.0 · `up --wait api` returned before the API answered (first request failed 2 of 2 times): it now has a healthcheck (200 in 2 of 2, `unhealthy` with the database down); the refusal of a conversion without money no longer says "transfer".
 - 2026-12-23 (session) · `test_load_older_says_when_it_fails[silence]` · CI of `main` after PR #24 · red on Firefox by a race between the slow request and the cleanup, not by the product; it now reads before waiting, 6 of 6 green on each browser.
 - 2026-12-23 (acf) · `.agents/`, `AGENTS.md`, `.claude/settings.json`, CI · operator request · ACF v2.11.0: `check-tests.js` runs on CI as a warning, context warning above 200k tokens, root `AGENTS.md` that points to `.agents/`; no test changed.
@@ -25,7 +27,7 @@
 - 2026-12-24 · P1-08 v1.1 Security · PR #35, tag v1.1.0 · 462 tests / 921 executions; unknown body fields answer 422, two headers on every answer, OWASP ZAP on all 14 operations fed by the Newman smoke, 31 requests / 54 assertions
   the standard ZAP scan was green and never attacked a transfer; the path of the URL is off in ZAP by default; a misspelled `curency` used to deposit in reais
   proved red: headers off, SQL built from text, a quote that answers 500, an operation out of the smoke, one cent changed by hand, ZAP not started.
-- 2026-12-24 · README for international recruiters · branch docs/readme-for-recruiters · shorter opening, two screens, bugs table, six files to start with, a tested outage demo; reviewed by a subagent; slowest CI job corrected to 5 minutes.
+- 2026-12-24 · README for international recruiters · PR #34 · shorter opening, two screens, bugs table, six files to start with, a tested outage demo; reviewed by a subagent; slowest CI job corrected to 5 minutes.
 - 2026-12-23 · P1-07 v1.0 Multi-currency · PR #32, tag v1.0.0 · 438 tests / 875 executions; wallets in BRL, USD and EUR, quotes held 60 s, conversions with four ledger entries, one daily limit in reais, pages by currency, load and money check per currency
   breaking: unknown query parameters answer 422 (the fuzz no longer excludes them); rounding, limit and lock guards proved by mutation; screens approved by the operator before their code.
 - 2026-12-23 · P2-02, P2-03, P2-04 review minors · tag v0.6.1 · 347 tests / 676 executions; 30 signups per IP address per hour, keyboard focus after "Load older" and a deposit, idle antifraud connections dropped at 2 s, fuzz with real credentials and deposits, run outside Docker documented and rehearsed
