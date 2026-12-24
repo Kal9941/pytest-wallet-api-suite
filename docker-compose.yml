@@ -53,6 +53,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789}
       # This stack is plain HTTP, and not every browser keeps a Secure cookie there.
       SESSION_COOKIE_SECURE: "false"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
     depends_on:
       migrate:
         condition: service_completed_successfully

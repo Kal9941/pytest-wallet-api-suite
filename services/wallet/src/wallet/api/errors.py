@@ -80,7 +80,7 @@ class SelfTransfer(AppError):
 
 class InsufficientFunds(AppError):
     status, code, title = 422, "insufficient_funds", "Insufficient funds"
-    detail = "The balance does not cover this transfer."
+    detail = "The balance does not cover this amount."
 
 
 class IdempotencyKeyReused(AppError):

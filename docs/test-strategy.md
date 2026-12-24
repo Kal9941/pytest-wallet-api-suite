@@ -1,6 +1,6 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** final, for v1.0.0. Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** final, for v1.0.1. Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
@@ -24,7 +24,7 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | R12 | **Slow, or wrong, when many people use it at once** | payments time out; a retry storm on top of a slow API | CPU work on the event loop, exhausted database connections, lock waits | password hashing in two worker threads, waiting with no connection held; one minute of load on every pull request with a p95 limit per route; every balance and operation checked in the database afterwards |
 | R13 | **Money lost or gained in rounding, or a price that was not shown** | cents appear or vanish; people pay another price | quotes, conversions, rate changes | integers only, one division, rounded down, the remainder stored and checked by the database; the house on the other side of every conversion; the quote fixes the price, expires at 60 seconds and works once (unique `quote_id`) |
 
-## 3. Test pyramid in this repo (v1.0.0)
+## 3. Test pyramid in this repo (v1.0.1)
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|

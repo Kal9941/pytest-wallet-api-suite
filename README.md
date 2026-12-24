@@ -6,7 +6,7 @@
 ![Testcontainers](https://img.shields.io/badge/Testcontainers-PostgreSQL%2017-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **438 tests · 875 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v1.0.0**, the end of a basic → advanced plan: people hold reais, dollars and euros and convert between them without losing a cent, database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
+> **438 tests · 875 executions** · a wallet with web pages and an API, and the antifraud service it depends on (FastAPI, HTMX, PostgreSQL 17), both built and tested in this repo · release **v1.0.1**, the end of a basic → advanced plan: people hold reais, dollars and euros and convert between them without losing a cent, database tests run on a real PostgreSQL through Testcontainers, a Pact contract is verified on both sides in CI, the pages run on Chromium, Firefox and WebKit, a transfer that cannot be checked is refused, never approved blindly, and one minute of load with a p95 limit runs on every pull request. <!-- R-COUNT -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/pytest-wallet-api-suite/)
 

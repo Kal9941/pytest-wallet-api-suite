@@ -7,6 +7,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · Issue/PR · result`. Closed request: `- <YYYY-MM-DD> (<session>) · <ID> (<origin>) · — · <done/refused/passed…>: <result in one sentence>`.
+- 2026-12-23 (session) · `docker-compose.yml`, `api/errors.py` · review minors of v1.0 · `up --wait api` returned before the API answered (first request failed 2 of 2 times): it now has a healthcheck (200 in 2 of 2, `unhealthy` with the database down); the refusal of a conversion without money no longer says "transfer".
 - 2026-12-23 (session) · `test_load_older_says_when_it_fails[silence]` · CI of `main` after PR #24 · red on Firefox by a race between the slow request and the cleanup, not by the product; it now reads before waiting, 6 of 6 green on each browser.
 - 2026-12-23 (acf) · `.agents/`, `AGENTS.md`, `.claude/settings.json`, CI · operator request · ACF v2.11.0: `check-tests.js` runs on CI as a warning, context warning above 200k tokens, root `AGENTS.md` that points to `.agents/`; no test changed.
 - 2026-12-23 (acf) · `.agents/`, `README.md`, `docs/test-strategy.md` · operator request · ACF v2.10.0: test count recounted in the code (316, unchanged), subtotal per type in `PROJECT_CONTEXT.md` §1, `R-COUNT` anchors in every line that states it; no test changed.
