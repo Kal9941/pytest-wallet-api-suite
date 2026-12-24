@@ -1,6 +1,6 @@
 # Test Strategy — pytest Wallet API Suite
 
-> **Status:** final, for v1.0.1. Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
+> **Status:** final, for v1.1.0. Scope of each release: `docs/superpowers/specs/2026-12-21-wallet-api-design.md` §5.
 
 ## 1. What is under test
 
@@ -24,13 +24,13 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | R12 | **Slow, or wrong, when many people use it at once** | payments time out; a retry storm on top of a slow API | CPU work on the event loop, exhausted database connections, lock waits | password hashing in two worker threads, waiting with no connection held; one minute of load on every pull request with a p95 limit per route; every balance and operation checked in the database afterwards |
 | R13 | **Money lost or gained in rounding, or a price that was not shown** | cents appear or vanish; people pay another price | quotes, conversions, rate changes | integers only, one division, rounded down, the remainder stored and checked by the database; the house on the other side of every conversion; the quote fixes the price, expires at 60 seconds and works once (unique `quote_id`) |
 
-## 3. Test pyramid in this repo (v1.0.1)
+## 3. Test pyramid in this repo (v1.1.0)
 
 | Layer | Where (`services/…`) | Tests | Cases | What it proves |
 |---|---|---:|---:|---|
-| Unit | `wallet/tests/unit`, `antifraud/tests`, `/performance/tests` | 67 | 163 | pure rules: money limits, rounding and rates, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other; the p95 gate and the money check <!-- R-COUNT: unit --> |
+| Unit | `wallet/tests/unit`, `antifraud/tests`, `/performance/tests`, `/security/tests` | 85 | 187 | pure rules: money limits, rounding and rates, keys, cursor codec, JWT, Argon2id, São Paulo business day, rate-limit windows, settings, typed amounts and dates of the pages; the antifraud rules at their boundaries; no service imports the other; the p95 gate, the money check and the gate of the security scan <!-- R-COUNT: unit --> |
 | Integration | `wallet/tests/integration` | 39 | 63 | schema guarantees on real Postgres, migrations, the upgrade of a v0.6 database with money, idempotency and fencing, atomic rate-limit counter; the antifraud client against a misbehaving server <!-- R-COUNT: integration --> |
-| API | `wallet/tests/api`, `antifraud/tests` | 198 | 292 | every route over HTTP: contracts, errors, auth, boundaries, currencies, quotes and conversions, idempotency, limits, unknown query parameters, parallel requests, denial, outage and recovery, logins at once <!-- R-COUNT: API --> |
+| API | `wallet/tests/api`, `antifraud/tests` | 204 | 314 | every route over HTTP: contracts, errors, auth, boundaries, currencies, quotes and conversions, idempotency, limits, unknown query parameters and body fields, security headers, parallel requests, denial, outage and recovery, logins at once <!-- R-COUNT: API --> |
 | Web | `wallet/tests/web` | 92 | 173 | the HTML routes over HTTP: session, origin check, headers, field errors, which outcomes keep the key <!-- R-COUNT: web --> |
 | Contract | `wallet/tests/contract`, `antifraud/tests` | 2 | 2 | Pact, consumer and provider <!-- R-COUNT: contract --> |
 | Property | `wallet/tests/property` | 1 | 1 | Hypothesis state machine: random deposits, transfers, quotes, conversions, rate changes, retries and clock jumps; invariants after every step <!-- R-COUNT: property --> |
@@ -38,9 +38,9 @@ Two services built in this repository. **wallet-service** (FastAPI + PostgreSQL 
 | UI journeys | `wallet/tests/ui` | 30 | 117 | 39 cases on each of 3 browsers: main journeys, conversions, impatience and failures, keyboard, phone, clean console <!-- R-COUNT: UI journeys --> |
 | Accessibility | `wallet/tests/ui` | 1 | 34 | axe-core on 17 screens and states × 2 sizes <!-- R-COUNT: accessibility --> |
 | Visual | `wallet/tests/ui` | 6 | 28 | 22 baselines and the comparison itself <!-- R-COUNT: visual --> |
-| **Total** | wallet 413 · antifraud 9 · performance 16 | **438** | **875** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
+| **Total** | wallet 419 · antifraud 9 · performance 17 · security 17 | **462** | **921** | branch coverage: wallet 98.68%, antifraud 100% (gate: 90% each) <!-- R-COUNT --> |
 
-Outside pytest, against the Docker images in CI: a Newman collection (22 requests, 36 assertions) and one minute of Locust load.
+Outside pytest, against the Docker images in CI: a Newman collection (31 requests, 54 assertions), one minute of Locust load and an OWASP ZAP scan.
 
 **When each layer runs:** lint, types and docs before every commit; every layer on every pull request and again on `main`, which also publishes the report. Nothing is left for a nightly run: the slowest job takes about 5 minutes.
 
@@ -72,6 +72,12 @@ The base is not wide because most rules only mean something with the database (l
   - **It can fail:** with the password hashing back on the event loop, the job is red (one run, on the type of machine that gave four of the five measurements; GitHub also hands out a faster type). Stopping the API, changing one balance by hand or using a database that is not empty turn it red too.
   - **The money check** reads PostgreSQL, not the API: every balance equals its ledger, people and house together equal the deposits of each currency, each transfer has exactly one debit and one credit of its amount, each conversion has the four entries of its quote, and the operations stored are the ones confirmed with a 201.
 
+- **Dynamic security scan (v1.1):** the Newman smoke runs through the proxy of OWASP ZAP, and ZAP attacks what it saw: query, body and path of all 14 operations, each attack with a new `Idempotency-Key`. Given only the OpenAPI document, ZAP stopped at the validation: 2 requests to transfers, both refused, and a green result.
+  - **What turns it red:** an alert of Low risk or above that is not in `security/accepted.py` with a reason (the list is empty), an accepted alert that is gone, a 5xx the operation does not declare, an operation without a success or attacked less than its minimum, a scan that did not finish. Then the money check reads the ledger.
+  - **Differences from the shipped stack:** only the rate limits, raised in `security/compose.yml`: they have their own tests and would absorb the attacks.
+  - **Four rules are off**, each with its reason in `security/scan.py`: cloud metadata, user agents, Log4Shell, and DOM scripting, which opens browsers and took 297 of 330 seconds. A rule that ZAP skips by itself turns the job red.
+  - **It can fail:** headers removed, SQL built from text, a quote that answers 500, an operation missing from the smoke, one cent changed by hand and ZAP not starting were each seen red.
+
 ## 5. Environments and data
 
 - Each test session starts one `postgres:17-alpine` container, creates the restricted role, runs the Alembic migrations and cleans every table after each DB test — no test depends on another test's data.
@@ -82,9 +88,13 @@ The base is not wide because most rules only mean something with the database (l
 
 **Entry:** design for the release approved; plan written; previous release tagged.
 
-**Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% in each service · no `wip` mark · CI green on `main` (quality, both suites with the Pact contract, UI on 3 browsers, visual, Docker smoke, load with the p95 gate and the money check, Allure publish) · README numbers equal to the canonical count · every bug found has an Issue with its root cause and regression test · tag `vX.Y.0` with release notes.
+**Exit:** ruff, ruff format, mypy strict and the docs lint green · full suite green with branch coverage ≥ 90% in each service · no `wip` mark · CI green on `main` (quality, both suites with the Pact contract, UI on 3 browsers, visual, Docker smoke, load with the p95 gate and the money check, ZAP scan, Allure publish) · README numbers equal to the canonical count · every bug found has an Issue with its root cause and regression test · tag `vX.Y.0` with release notes.
 
-## 7. Known limits of v1.0 (by design)
+## 7. Known limits (by design)
+
+- ZAP finds technical flaws, not business ones: BOLA, races and idempotency stay with pytest. No alert means that its rules found nothing, not that the API is secure.
+- A refresh token and a quote work once, and an email signs up once. Most attacks on refresh, logout, conversions and signup end at "already used" or "already taken".
+- The scan covers the API, not the pages. Their origin check, CSP, cache and session have their own tests.
 
 - The rates are demonstration values and change only by hand.
 - The house can owe any amount of a currency: there is no limit on its position.

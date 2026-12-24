@@ -17,7 +17,7 @@ Accounts, balances in three currencies, transfers and conversions. It owns the P
 | Pages | `/` · `/login` · `/signup` · `/transfer` · `/convert` · `/receipts/{id}` |
 | Operations | `GET /health` · OpenAPI at `/docs` |
 
-Deposits, transfers and conversions require an `Idempotency-Key` header. Every `/v1` error is an RFC 9457 problem document with a stable `code`. A query parameter that a route does not declare answers 422.
+Deposits, transfers and conversions require an `Idempotency-Key` header. Every `/v1` error is an RFC 9457 problem document with a stable `code`. A query parameter or a body field that a route does not declare answers 422.
 
 The pages (Jinja2 + HTMX, in `src/wallet/web`) use an HttpOnly session cookie that `/v1` does not accept, and they need JavaScript.
 
