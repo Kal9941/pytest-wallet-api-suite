@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from gate import Accepted, Alert, answers, operations, reasons, table
+from minimums import MINIMUMS as MINIMUMS_IN_USE
 
 pytestmark = pytest.mark.unit
 
@@ -96,6 +97,18 @@ def test_a_throttled_request_does_not_count_as_an_attack() -> None:
     assert judge(answered=ANSWERED | {PAY: {201: 1, 422: 1, 429: 90}}) == [
         f"{PAY}: 2 requests got past the limits, at least 3 expected"
     ]
+
+
+def test_a_declared_503_does_not_count_as_an_attack() -> None:
+    """With antifraud down, no attack on a transfer would reach the code of the money."""
+    assert judge(answered=ANSWERED | {PAY: {201: 1, 503: 90}}) == [
+        f"{PAY}: 1 requests got past the limits, at least 3 expected"
+    ]
+
+
+def test_the_smoke_alone_never_meets_a_minimum() -> None:
+    """It calls an operation 4 times at most, so a scan that attacked nothing is red."""
+    assert min(MINIMUMS_IN_USE.values()) > 4
 
 
 def test_an_operation_without_a_minimum_is_a_reason() -> None:

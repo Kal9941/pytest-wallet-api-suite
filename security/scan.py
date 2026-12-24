@@ -32,9 +32,11 @@ CONTAINER = "wallet-zap"
 ZAP = "http://127.0.0.1:8090"
 TARGET = "http://api:8000"  # as ZAP sees it, inside the Compose network
 SCHEMA = "http://127.0.0.1:8000/openapi.json"
+HEALTH = "http://127.0.0.1:8000/health"
 START_DEADLINE = 60
-SCAN_DEADLINE = 200
+SCAN_DEADLINE = 240
 RULES_OFF = {
+    "40043": "Log4Shell needs a callback server on the internet, and there is no Java here",
     "40026": "opens each address in a browser to look for DOM scripting: the API answers JSON",
     "90034": "asks for the metadata address of a cloud provider: there is none here",
     "10104": "repeats each request with other user agents: the API never reads that header",
@@ -86,7 +88,7 @@ def wait_for(done: str, call: str, view: str, deadline: float, **parameters: str
     raise ScanError(f"{call} did not finish in {deadline:.0f} s")
 
 
-def start_zap() -> None:
+def launch() -> None:
     api = run("docker", "compose", "ps", "--quiet", "api").strip()
     if not api:
         raise ScanError("the Compose stack is not running")
@@ -101,6 +103,9 @@ def start_zap() -> None:
         *("-config", "api.disablekey=true"),
         *("-config", "api.addrs.addr.name=.*", "-config", "api.addrs.addr.regex=true"),
     )
+
+
+def prepare() -> None:
     until = time.monotonic() + START_DEADLINE
     while True:
         try:
@@ -133,15 +138,31 @@ def attack() -> None:
     scan = zap("ascan/action/scan", url=TARGET, recurse="true")["scan"]
     wait_for("100", "ascan/view/status", "status", SCAN_DEADLINE, scanId=scan)
     wait_for("0", "pscan/view/recordsToScan", "recordsToScan", 30)
+    scripts = {s["name"]: s for s in zap("script/view/listScripts")["listScripts"]}
+    if scripts["fresh_key"]["enabled"] != "true" or scripts["fresh_key"]["error"] != "false":
+        raise ScanError("ZAP turned fresh_key.js off: the attacks reused one Idempotency-Key")
+    skipped = [
+        name
+        for host in zap("ascan/view/scanProgress", scanId=scan)["scanProgress"]
+        if isinstance(host, dict)
+        for name, _, _, status, *_ in (rule["Plugin"] for rule in host["HostProcess"])
+        if status != "Complete"
+    ]
+    if skipped:
+        raise ScanError(f"rules that did not finish: {', '.join(skipped)}")
+    with _open(HEALTH, timeout=10):  # an API that died late leaves no line in its log
+        pass
 
 
 def main() -> int:
-    RESULTS.mkdir(exist_ok=True)
+    shutil.rmtree(RESULTS, ignore_errors=True)  # a failed scan must not leave the last report
+    RESULTS.mkdir()
     started = time.time()
     with _open(SCHEMA, timeout=10) as answer:
         known = operations(json.load(answer))
+    launch()  # outside the try: a ZAP that somebody else started is not ours to remove
     try:
-        start_zap()
+        prepare()
         seed()
         attack()
         raw = zap("alert/view/alerts")["alerts"]

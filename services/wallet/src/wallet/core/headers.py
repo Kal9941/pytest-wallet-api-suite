@@ -1,4 +1,4 @@
-"""Headers that every answer of the service carries, whoever writes it."""
+"""Headers that every answer of the application carries, errors and static files included."""
 
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send

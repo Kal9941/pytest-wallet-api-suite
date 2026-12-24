@@ -93,7 +93,8 @@ def reasons(
         ]
     for operation in known:
         by_status = answered.get(operation, {})
-        past_limits = sum(n for status, n in by_status.items() if status != THROTTLED)
+        # Neither a 429 nor a declared 503 says that the attack reached the code.
+        past_limits = sum(n for s, n in by_status.items() if s != THROTTLED and s < 500)
         if not by_status:
             found.append(f"{operation}: never called")
         elif not any(200 <= status < 300 for status in by_status):

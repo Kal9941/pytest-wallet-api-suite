@@ -134,7 +134,11 @@ def problems(facts: Facts, load: Load) -> list[str]:
 def read_facts() -> Facts:
     command = ["docker", "compose", "exec", "-T", "postgres"]
     command += ["psql", "-U", "wallet", "-d", "wallet", "-v", "ON_ERROR_STOP=1", "-Atc", QUERY]
-    out = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout  # noqa: S603
+    # From the root: a relative COMPOSE_FILE is read from the working directory.
+    root = Path(__file__).parent.parent
+    out = subprocess.run(  # noqa: S603
+        command, cwd=root, check=True, stdout=subprocess.PIPE, text=True
+    ).stdout
     row = json.loads(out)
     wallets = tuple(Wallet(*w) for w in row.pop("wallets"))
     return Facts(wallets=wallets, **row)
