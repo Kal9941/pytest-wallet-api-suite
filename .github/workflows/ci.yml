@@ -29,9 +29,12 @@ jobs:
       - run: uv run --directory services/wallet mypy --config-file ../../pyproject.toml src tests migrations
       - run: uv run --directory services/antifraud mypy --config-file ../../pyproject.toml src tests
       - run: uv run --directory performance mypy --config-file ../pyproject.toml .
+      - run: uv run --directory security mypy --config-file ../pyproject.toml .
       - run: node .agents/lint-agents.js
       - name: Tests of the performance gate
         run: uv run --directory performance pytest --alluredir=allure-results
+      - name: Tests of the security gate
+        run: uv run --directory security pytest --alluredir=../performance/allure-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -243,6 +246,41 @@ jobs:
         with:
           name: load-results
           path: performance/results
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: always()
+        run: docker compose down -v
+
+  security:
+    name: ZAP scan + money check
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      COMPOSE_FILE: docker-compose.yml:security/compose.yml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --all-packages
+      - run: docker compose up -d --build --wait --wait-timeout 120 api
+      - name: Attack every operation
+        id: scan
+        run: uv run --directory security python scan.py
+      - name: Results
+        if: always() && steps.scan.outcome != 'skipped'
+        run: cat security/results/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Every cent accounted for
+        if: always() && steps.scan.outcome != 'skipped'
+        run: uv run --directory performance python money.py --ledger-only
+      - if: failure()
+        run: docker compose logs --tail 200 api antifraud postgres
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-report
+          path: security/results
           if-no-files-found: ignore
           retention-days: 14
       - if: always()
