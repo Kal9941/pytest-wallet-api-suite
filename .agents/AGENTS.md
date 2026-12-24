@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · pytest-wallet-api-suite
 
-> **Updated:** 2026-12-23 · **ACF template:** v2.11.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-24 · **ACF template:** v2.11.0, DEV profile (see the framework's `CHANGELOG.md` before upgrading) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · system, contracts and inventory → `PROJECT_CONTEXT.md` · status and backlog → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **Purpose:** the wallet and antifraud services and their test suites live in this one repo; tests are the product being shown, so `[R-TDD]` applies to every change.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
@@ -161,7 +161,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ## 3. Writing standards
 
 ### 3.1 Structure `[R-POM]`
-- `services/wallet/src/wallet/` (FastAPI: routers → services → repositories, `clients/` for other services), `services/antifraud/src/antifraud/`; neither imports the other. Wallet `tests/` by layer (`unit/`, `integration/`, `api/`, `contract/`, `property/`, `fuzz/`, `web/` for the HTML routes, `ui/` for browsers), shared fixtures in `conftest.py`, data builders in `tests/factories.py`. `performance/`: Locust load, p95 gate and money check of the Compose stack (`gate.py` and `problems()` are pure and tested); money always as integer cents.
+- `services/wallet/src/wallet/` (FastAPI: routers → services → repositories, `clients/` for other services), `services/antifraud/src/antifraud/`; neither imports the other. Wallet `tests/` by layer (`unit/`, `integration/`, `api/`, `contract/`, `property/`, `fuzz/`, `web/` for the HTML routes, `ui/` for browsers), shared fixtures in `conftest.py`, data builders in `tests/factories.py`. `performance/`: Locust load, p95 gate and money check of the Compose stack (`gate.py` and `problems()` are pure and tested). `security/`: the ZAP scan and its gate; money always as integer cents.
 
 ---
 
@@ -191,7 +191,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - **Branches:** the main branch is `main` and changes only through a pull request. A large feature (several items or sessions) gets one feature branch that collects the work; everything else is a short branch and its PR at once. Names: `<type>/<short-name>`.
 - **Merge policy:** `auto-on-green` (operator, 2026-12-22): the agent merges when CI is green; a PR with no CI check waits for the operator.
 - **Merge:** squash, with the PR title as the commit title, and the branch is deleted. Never merge a red PR, one in conflict or one with a pending review or question.
-- **Protection of `main`** (GitHub, operator, 2026-12-23): the 10 pull request jobs are required checks, administrators included; no force push, no deletion. Renaming, adding or removing a job in `ci.yml` → update the list there in the same turn, or every PR waits for a check that no longer exists.
+- **Protection of `main`** (GitHub, operator, 2026-12-24): the 11 pull request jobs are required checks, administrators included; no force push, no deletion. Renaming, adding or removing a job in `ci.yml` → update the list there in the same turn, or every PR waits for a check that no longer exists.
 - Release: tag `vX.Y.0` after the release PR merges.
 - Message: Conventional Commits, English, **never** an AI attribution (`Co-Authored-By: Claude …`, "Generated with …"); single quotes inside the message.
 - Blocking checks: `node .agents/lint-agents.js` green; no `@pytest.mark.wip` in `services/*/tests/`, `performance/tests/` and `security/tests/`; `bash .agents/check-private.sh` prints `OK`; `[R-GATES]` green.
@@ -200,6 +200,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 ### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)
 - A fuzz run green on the first try proves nothing: count answers per operation and status, undeclare one status and watch it fail, then run `HYPOTHESIS_PROFILE=dev` once (random inputs found what the derandomized `ci` profile did not). 2026-12-21, PR #9.
 - Slow suite → run `tests/unit tests/integration`, two halves of `tests/api`, `tests/property`, `tests/fuzz` as parallel processes (each starts its own container), one `COVERAGE_FILE` per part, then `coverage combine` + `coverage report --fail-under=90`. 2026-12-21, PR #9.
+- Security scanner green on the first try → count the answers per operation: ZAP with only the OpenAPI document sent 2 requests to transfers, both refused. Feed it valid requests, then plant defects (several in one run) and see each one named. 2026-12-24, PR #35.
 - The checkout may change branch under you (another session, 2026-12-21): before a tag or release compare `HEAD` with the merge commit, and tag by SHA.
 
 ### 1.7 Inspection tools `[R-TOOLS]`
@@ -207,6 +208,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 |---|---|
 | `docker compose logs api` · FastAPI `/docs` (OpenAPI) · `pytest -ra -x --lf` | |
 | `npx newman@6 run postman/wallet-smoke.postman_collection.json -e postman/local.postman_environment.json` | black-box smoke of the running compose stack; repeatable on the same database |
+| `docker compose -f docker-compose.yml -f security/compose.yml up -d --build --wait api`, then `uv run --directory security python scan.py` | ZAP scan, about 2 minutes, on a fresh stack; report in `security/results` |
 | `uv run --directory services/wallet pytest tests/fuzz --durations=5` | Schemathesis against the OpenAPI schema; the failure prints a `curl` to reproduce |
 
 ### 2.3 Failure signatures (Grep the log/error)
@@ -222,6 +224,9 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 | `DeadlockDetectedError` in the `TRUNCATE` of a teardown | a request of the test is still running and queries after the cleanup starts; make its queries before any wait. 2026-12-23, `main` after PR #24 |
 | Schemathesis "Undocumented status code" | the route lacks that status in `responses=` (`api/openapi.py` builders), or the answer itself is the bug |
 | 400 `bad_request` instead of 422 on a JSON body | the body is not valid UTF-8 or cannot be decoded; malformed but decodable JSON is 422 |
+| `SCAN FAILED rules that did not finish` | ZAP skipped a rule by itself or ran out of time; `ascan/view/scanProgress` has the status and time of each rule. One that cannot apply goes to `RULES_OFF` with its reason |
+| `docker compose` finds no file under `uv run --directory` | a relative `COMPOSE_FILE` is read from the working directory: give the subprocess `cwd` = the root. 2026-12-24, PR #35 |
+| Newman red only at "attempt 6 answers 429" | the stack runs with `security/compose.yml`, where the limits are raised; use the plain one, or `--env-var scan=1` |
 | `ruff format --check` red with no Python file changed | ruff also formats Python blocks inside Markdown (plans, docs): run `uv run ruff format` |
 
 
@@ -240,6 +245,9 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 | Operational log | `WARNING` or above | the images have no logging setup, `INFO` is never printed |
 | CPU work (Argon2) | `in_hash_pool`, after ending the transaction; never inside an `async` function | one login stopped every other request; waiting logins held all 15 connections (#26) |
 | Load limits | five runs on the hosted runner, highest p95 × 2; change them only with new measurements | a limit raised to make a red run green proves nothing |
+| Request body | inherit from `Body` (`schemas/body.py`), never from `BaseModel` | an ignored field hides a mistake: `curency` moved money in reais |
+| Header on every answer | middleware and the handler of unexpected errors | Starlette answers a 500 outside the middlewares |
+| ZAP minimums and rules | `security/minimums.py` = one hosted run / 2; a new `/v1` route enters the Newman smoke too; a declared 503 or a 429 is not an attack | a scan that reached nothing would pass |
 | Trimming text | pydantic `strip_whitespace`, not `str.strip` | Python also strips control characters: names accepted before were refused |
 | Fuzz setup | mint tokens with `create_access_token`; one shared receiver | Argon2 was 69 of the 81 s of the run |
 <!-- /DEV -->
