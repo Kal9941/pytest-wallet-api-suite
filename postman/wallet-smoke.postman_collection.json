@@ -559,6 +559,57 @@
       }
     },
     {
+      "name": "Newest entry only",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"is the lunch\", () => pm.expect(pm.response.json().items.map((e) => e.amount_cents)).to.eql([-2500]));",
+              "pm.collectionVariables.set(\"cursor\", encodeURIComponent(pm.response.json().next_cursor));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/wallet/statement?limit=1&currency=BRL"
+      }
+    },
+    {
+      "name": "The entry before it",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"is the deposit\", () => pm.expect(pm.response.json().items.map((e) => e.amount_cents)).to.eql([10000]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/wallet/statement?limit=1&currency=BRL&cursor={{cursor}}"
+      }
+    },
+    {
       "name": "Look up Bia",
       "event": [
         {
