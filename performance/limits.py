@@ -4,23 +4,25 @@ Rule: the highest p95 of five runs on GitHub's hosted runner, times 2, rounded u
 10 ms. The margin is for the noise of shared machines. A limit changes only with five new
 measurements, never to make a red run green.
 
-p95 in ms, 2026-12-23, commit 95f7ed7:
+p95 in ms, 2026-12-24, commit 913cba6:
 
-    balance     33   31   23   37   26
-    login      350  340  270  340  320
-    statement   28   32   21   33   25
-    deposit     51   48   30   65   76
-    transfer   100  130   73  110  190
+    login      410  340  290  310  300
+    balance     61   46   52   56   53
+    statement   48   44   30   30   24
+    deposit    210   57   59   86   86
+    transfer   230  140  100  130  100
+    quote      210   73   78  100   86
+    convert    130   92  100  140  120
 """
 
 from gate import Limit
 
 LIMITS = {
-    "login": Limit(p95_ms=700, min_requests=145),
-    "balance": Limit(p95_ms=80, min_requests=300),
-    "statement": Limit(p95_ms=70, min_requests=300),
-    "deposit": Limit(p95_ms=160, min_requests=140),
-    "transfer": Limit(p95_ms=380, min_requests=290),
-    "quote": Limit(p95_ms=1000, min_requests=100),
-    "convert": Limit(p95_ms=1000, min_requests=100),
+    "login": Limit(p95_ms=820, min_requests=145),
+    "balance": Limit(p95_ms=130, min_requests=300),
+    "statement": Limit(p95_ms=100, min_requests=300),
+    "deposit": Limit(p95_ms=420, min_requests=140),
+    "transfer": Limit(p95_ms=460, min_requests=290),
+    "quote": Limit(p95_ms=420, min_requests=100),
+    "convert": Limit(p95_ms=280, min_requests=100),
 }
