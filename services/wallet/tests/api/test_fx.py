@@ -166,7 +166,9 @@ async def test_without_money_the_quote_can_still_be_used(client: AsyncClient) ->
     me = await user(client)
     await deposit(client, me.token, 9_999)
     held = await quoted(client, me.token)
-    assert refusal(await convert(client, me.token, held)) == (422, "insufficient_funds")
+    r = await convert(client, me.token, held)
+    assert refusal(r) == (422, "insufficient_funds")
+    assert "transfer" not in r.json()["detail"]
     assert (await balances(client, me.token))["BRL"] == 9_999
     await deposit(client, me.token, 100)
     assert (await convert(client, me.token, held)).status_code == 201

@@ -17,7 +17,7 @@
 ---
 
 ## 1. Overview and Canonical Count
-Two services in one repo (uv workspace): `wallet-service` (wallet & transfers API, FastAPI + PostgreSQL 17) and `antifraud-service` (stateless rules, FastAPI), with their test-first pytest suites. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v1.0.0 (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`, v0.4 in `2026-12-21-v0.4-microservices-design.md`, v0.5 in `2026-12-22-v0.5-ui-design.md`, v0.6 in `2026-12-23-v0.6-performance-design.md`, v1.0 in `2026-12-23-v1.0-multi-currency-design.md`).
+Two services in one repo (uv workspace): `wallet-service` (wallet & transfers API, FastAPI + PostgreSQL 17) and `antifraud-service` (stateless rules, FastAPI), with their test-first pytest suites. Purpose: a public portfolio repo covering pytest, Docker, Testcontainers, Pact, Newman, Playwright a11y/visual and a written test strategy, basic → advanced across releases. **Status:** v1.0.1 (design `docs/superpowers/specs/2026-12-21-wallet-api-design.md`, v0.4 in `2026-12-21-v0.4-microservices-design.md`, v0.5 in `2026-12-22-v0.5-ui-design.md`, v0.6 in `2026-12-23-v0.6-performance-design.md`, v1.0 in `2026-12-23-v1.0-multi-currency-design.md`).
 
 | Test file / group | Qty | Scope | Notes |
 |---|---|---|---|
@@ -790,14 +790,14 @@ docs/                    # test-strategy.md · superpowers/ (specs, plans)
 | 6 | L:140 | `test_a_quote_is_used_once_and_says_so_even_after_it_expires` |
 | 7 | L:156 | `test_someone_elses_quote_looks_like_a_missing_one` |
 | 8 | L:165 | `test_without_money_the_quote_can_still_be_used` |
-| 9 | L:175 | `test_quotes_that_make_no_sense_are_refused` |
-| 10 | L:184 | `test_quote_amount_bounds` |
-| 11 | L:190 | `test_quote_accepts_its_bounds` |
-| 12 | L:197 | `test_a_conversion_is_not_a_transfer` |
-| 13 | L:210 | `test_31st_quote_in_a_minute_is_throttled` |
-| 14 | L:221 | `test_quotes_and_conversions_require_a_person` |
-| 15 | L:228 | `test_parallel_conversions_of_one_quote_convert_once` |
-| 16 | L:242 | `test_parallel_conversions_never_overdraw` |
+| 9 | L:177 | `test_quotes_that_make_no_sense_are_refused` |
+| 10 | L:186 | `test_quote_amount_bounds` |
+| 11 | L:192 | `test_quote_accepts_its_bounds` |
+| 12 | L:199 | `test_a_conversion_is_not_a_transfer` |
+| 13 | L:212 | `test_31st_quote_in_a_minute_is_throttled` |
+| 14 | L:223 | `test_quotes_and_conversions_require_a_person` |
+| 15 | L:230 | `test_parallel_conversions_of_one_quote_convert_once` |
+| 16 | L:244 | `test_parallel_conversions_never_overdraw` |
 ### 10.66 `services/wallet/tests/api/test_unknown_query.py`
 | # | Location | Name |
 |---|---|---|
