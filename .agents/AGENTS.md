@@ -257,7 +257,7 @@ Required: (1) category; (2) evidence; (3) probable root cause (1 to 3 ranked hyp
 - Limits, receipt visibility and contracts: `PROJECT_CONTEXT.md` §6–§8. By-design gaps (signup tells whether an email is registered, up to 30 per address per hour; parallel logins may answer 429): `docs/test-strategy.md` §7.
 
 ## 5. Reports, runner and diagnostics `[R-ERR]`
-- CI artifacts: `junit-<service>`, `allure-results-<service>`, `pact`, `newman` (JUnit); a failed Docker job prints `docker compose logs api antifraud`. Allure with history on GitHub Pages, published from `main` only.
+- CI artifacts: `junit-<service>`, `junit-ui-<browser>`, `junit-visual` and `junit-gates` (90 days, as `newman`: the history of each test), `allure-results-<service>`, `pact`, `newman` (JUnit); a failed Docker job prints `docker compose logs api antifraud`. Allure with history on GitHub Pages, published from `main` only.
 
 ---
 
