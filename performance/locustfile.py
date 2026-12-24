@@ -94,7 +94,9 @@ class Customer(FastHttpUser):
         self.reads = {"Authorization": f"Bearer {self.me.token}"}
         self.pairs = cycle(CONVERSIONS)
         loop = [self.balance, self.statement, self.transfer]
-        once = [*loop * 3, self.convert, *loop * 2, self.convert, self.deposit]
+        # Three deposits: with one, p95 was the fourth slowest of 72 requests, which is only noise.
+        once = [*loop * 2, self.deposit, self.convert]
+        once = [*once, *once, *loop, self.deposit]
         self.steps: Iterator[Callable[[], None]] = cycle(once)
 
     @task
