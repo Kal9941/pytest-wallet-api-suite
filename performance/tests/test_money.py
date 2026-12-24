@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from money import Facts, Load, Wallet, problems
+from money import Facts, Load, Wallet, ledger_problems, problems
 
 pytestmark = pytest.mark.unit
 
@@ -109,3 +109,11 @@ def test_more_stored_than_confirmed_points_at_a_used_database() -> None:
 def test_an_empty_database_is_a_problem() -> None:
     house = tuple(w for w in FACTS.wallets if w.balance_cents is None)
     assert problems(replace(FACTS, wallets=house), LOAD) == ["no wallet found: nothing was checked"]
+
+
+def test_the_ledger_can_be_checked_without_a_load() -> None:
+    assert ledger_problems(FACTS) == []
+    assert ledger_problems(replace(changed(a=(601, 600)), unmatched_transfers=1)) == [
+        "wallet a (BRL): balance 601, ledger 600",
+        "1 transfer(s) without exactly one debit and one credit of their amount",
+    ]

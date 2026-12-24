@@ -10,6 +10,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+NOTHING = "no wallet found: nothing was checked"
 LOAD_FILE = Path(__file__).parent / "results" / "load.json"
 
 QUERY = """
@@ -74,10 +75,11 @@ class Load:
     conversions: int
 
 
-def problems(facts: Facts, load: Load) -> list[str]:
+def ledger_problems(facts: Facts) -> list[str]:
+    """What is wrong inside the database, whoever put the money there."""
     people = [(w, w.balance_cents) for w in facts.wallets if w.balance_cents is not None]
     if not people:
-        return ["no wallet found: nothing was checked"]
+        return [NOTHING]
     found = []
     for w, balance in people:
         if balance != w.ledger_cents:
@@ -107,6 +109,13 @@ def problems(facts: Facts, load: Load) -> list[str]:
             f"{facts.unmatched_conversions} conversion(s) without exactly the four entries "
             "of their quote"
         )
+    return found
+
+
+def problems(facts: Facts, load: Load) -> list[str]:
+    found = ledger_problems(facts)
+    if found == [NOTHING]:
+        return found
     for what, confirmed, stored in (
         ("deposits", load.deposits, facts.deposits),
         *(
@@ -133,7 +142,10 @@ def read_facts() -> Facts:
 
 def main() -> int:
     facts = read_facts()
-    found = problems(facts, Load(**json.loads(LOAD_FILE.read_text(encoding="utf-8"))))
+    if "--ledger-only" in sys.argv[1:]:  # after the security scan, where no load ran
+        found = ledger_problems(facts)
+    else:
+        found = problems(facts, Load(**json.loads(LOAD_FILE.read_text(encoding="utf-8"))))
     for problem in found:
         print(f"MONEY {problem}")
     if not found:

@@ -39,7 +39,7 @@ members = ["services/*"]
 [tool.ruff]
 target-version = "py313"
 line-length = 100
-src = ["services/*/src", "services/*", "performance"]
+src = ["services/*/src", "services/*", "performance", "security"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]

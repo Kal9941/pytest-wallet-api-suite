@@ -30,6 +30,12 @@ repos:
         language: system
         pass_filenames: false
         types: [python]
+      - id: mypy-security
+        name: mypy (strict), security
+        entry: uv run --directory security mypy --config-file ../pyproject.toml .
+        language: system
+        pass_filenames: false
+        types: [python]
       - id: docs-lint
         name: ACF docs lint
         entry: node .agents/lint-agents.js
