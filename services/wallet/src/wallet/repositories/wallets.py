@@ -6,11 +6,31 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wallet.core.money import Currency
 from wallet.db.models import Key, LedgerEntry, User, Wallet
 
 
-async def get_by_user(session: AsyncSession, user_id: UUID) -> Wallet | None:
-    return await session.scalar(select(Wallet).where(Wallet.user_id == user_id))
+async def get_by_user(
+    session: AsyncSession, user_id: UUID, currency: Currency = "BRL"
+) -> Wallet | None:
+    return await session.scalar(
+        select(Wallet).where(Wallet.user_id == user_id, Wallet.currency == currency)
+    )
+
+
+async def all_of_user(session: AsyncSession, user_id: UUID) -> dict[Currency, Wallet]:
+    rows = await session.scalars(select(Wallet).where(Wallet.user_id == user_id))
+    return {w.currency: w for w in rows}
+
+
+async def house(session: AsyncSession, currency: Currency) -> UUID:
+    """The wallet on the other side of every conversion. It has no owner and no balance."""
+    found: UUID = (
+        await session.scalars(
+            select(Wallet.id).where(Wallet.user_id.is_(None), Wallet.currency == currency)
+        )
+    ).one()
+    return found
 
 
 async def lock(session: AsyncSession, wallet_ids: Sequence[UUID]) -> dict[UUID, Wallet]:
@@ -47,6 +67,7 @@ async def add_entry(
     entry_type: str,
     amount_cents: int,
     transfer_id: UUID | None = None,
+    conversion_id: UUID | None = None,
     description: str | None = None,
 ) -> UUID:
     entry = LedgerEntry(
@@ -54,6 +75,7 @@ async def add_entry(
         type=entry_type,
         amount_cents=amount_cents,
         transfer_id=transfer_id,
+        conversion_id=conversion_id,
         description=description,
     )
     session.add(entry)

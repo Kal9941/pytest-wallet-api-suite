@@ -15,6 +15,7 @@ from tests.factories import balance, deposit, transfer, user
 from tests.fakes import FakeAntifraud, FakeClock
 from wallet.api.errors import AntifraudUnavailable
 from wallet.clients.antifraud import Assessment, TransferFacts
+from wallet.core.money import BIGINT_MAX
 from wallet.services import idempotency
 
 pytestmark = pytest.mark.api
@@ -221,3 +222,26 @@ async def test_no_lock_or_transaction_while_waiting(
     assert (await held).status_code == 201
     assert await balance(client, a.token) == 700
     assert await balance(client, b.token) == 1_300
+
+
+async def test_risk_is_judged_in_reais_and_over_every_currency(
+    client: AsyncClient, antifraud: FakeAntifraud
+) -> None:
+    ana, bia = await user(client), await user(client)
+    for currency in ("BRL", "USD", "EUR"):
+        await deposit(client, ana.token, 10_000, currency=currency)
+    for amount, currency in ((1_841, "USD"), (100, "BRL"), (1, "EUR")):
+        r = await transfer(client, ana.token, bia.email, amount, currency=currency)
+        assert r.status_code == 201, r.text
+    assert [c.amount_cents for c in antifraud.calls] == [10_001, 100, 7]
+    # Known since the first one, whatever the currency was.
+    assert [c.first_transfer_to_recipient for c in antifraud.calls] == [True, False, False]
+
+
+async def test_the_largest_amount_in_dollars_is_a_refusal_not_a_crash(
+    client: AsyncClient, antifraud: FakeAntifraud
+) -> None:
+    ana, bia = await user(client), await user(client)
+    r = await transfer(client, ana.token, bia.email, BIGINT_MAX, currency="USD")
+    assert (r.status_code, r.json()["code"]) == (422, "insufficient_funds")
+    assert antifraud.calls[0].amount_cents > BIGINT_MAX  # in reais: the contract has no maximum

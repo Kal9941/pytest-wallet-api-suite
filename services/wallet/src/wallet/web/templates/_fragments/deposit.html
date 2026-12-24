@@ -6,7 +6,8 @@
   {% if stale %}<p class="note">Reload the page to see your activity.</p>{% endif %}
   <form class="stack" hx-post="/deposits" hx-target="#deposit" hx-swap="outerHTML" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" novalidate>
     <input type="hidden" name="idempotency_key" value="{{ key }}">
-    {{ ui.field("amount", "Amount (R$)", amount or "", error=error, inputmode="decimal", testid="deposit-amount") }}
+    <input type="hidden" name="currency" value="{{ currency }}">
+    {{ ui.field("amount", "Amount (" ~ symbols[currency] ~ ")", amount or "", error=error, inputmode="decimal", testid="deposit-amount") }}
     <div class="quick">{% for value in ("50", "100", "500") %}<button type="button" class="button button-soft" data-fill="amount" data-value="{{ value }},00" data-testid="deposit-quick-{{ value }}">{{ value }}</button>{% endfor %}</div>
     {{ ui.network_failure("We could not confirm this deposit", "Check again: it will not be made twice.") }}
     <button type="submit" class="button" data-testid="deposit-submit">{{ action or "Deposit" }}</button>

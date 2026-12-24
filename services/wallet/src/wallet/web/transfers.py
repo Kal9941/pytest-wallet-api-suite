@@ -15,7 +15,7 @@ from wallet.api.errors import KeyNotFound, RateLimited, TransferNotFound
 from wallet.api.transfers import run_transfer
 from wallet.schemas.transfers import TransferIn
 from wallet.services import rate_limit, transfers, wallet
-from wallet.web.money import AmountFormatError, parse_brl
+from wallet.web.money import AmountFormatError, format_money, parse_amount, pick_currency
 from wallet.web.outcomes import ANSWER, Outcome, is_key, new_key, retry_text, settle
 from wallet.web.routing import HtmlRoute, error_page
 from wallet.web.security import WebUserDep, check_origin
@@ -58,31 +58,39 @@ class TransferForm:
         to_key: Annotated[str, Form()] = "",
         amount: Annotated[str, Form()] = "",
         description: Annotated[str, Form()] = "",
+        currency: Annotated[str, Form()] = "BRL",
     ) -> None:
         self.to_key, self.amount, self.description = to_key, amount, description
+        self.currency = currency
 
     def parse(self) -> TransferIn:
         errors: dict[str, str] = {}
         cents = 1
         try:
-            cents = parse_brl(self.amount)
+            cents = parse_amount(self.amount)
         except AmountFormatError:
             errors["amount"] = "Use the format 1.234,56."
         try:
-            body = TransferIn(
-                to_key=self.to_key.strip(),
-                amount_cents=cents,
-                description=self.description.strip() or None,
+            body = TransferIn.model_validate(
+                {
+                    "to_key": self.to_key.strip(),
+                    "amount_cents": cents,
+                    "description": self.description.strip() or None,
+                    "currency": self.currency,
+                }
             )
         except ValidationError as exc:
             for error in exc.errors():
                 match error["loc"][0], error["type"]:
                     case "amount_cents", "greater_than_equal":
-                        errors["amount"] = "Enter an amount of at least R$ 0,01."
+                        least = format_money(1, pick_currency(self.currency))
+                        errors["amount"] = f"Enter an amount of at least {least}."
                     case "amount_cents", _:
                         errors["amount"] = "This amount is too large."
                     case "to_key", _:
                         errors["to_key"] = "Enter an email or alias."
+                    case "currency", _:
+                        errors["currency"] = "Choose a currency."
                     case _:
                         errors["description"] = "Use up to 140 characters."
             raise InvalidForm(errors) from exc
@@ -106,9 +114,10 @@ async def _back_to_form(
 ) -> Response:
     context = {
         "form": form,
+        "currency": pick_currency(form.currency),
         "errors": errors or {},
         "alert": alert,
-        "balance_cents": (await wallet.wallet_of(session, user_id)).balance_cents,
+        "balances": (await wallet.balances(session, user_id)).balances,
         "clear_review": True,
     }
     response = render(request, "_fragments/transfer_form.html", context, status=status)
@@ -117,9 +126,16 @@ async def _back_to_form(
 
 
 @router.get("/transfer")
-async def transfer_page(request: Request, user_id: WebUserDep, session: SessionDep) -> Response:
-    balance = (await wallet.wallet_of(session, user_id)).balance_cents
-    return render(request, "transfer.html", {"form": {}, "errors": {}, "balance_cents": balance})
+async def transfer_page(
+    request: Request, user_id: WebUserDep, session: SessionDep, currency: str = ""
+) -> Response:
+    context: dict[str, Any] = {
+        "form": {},
+        "currency": pick_currency(currency),
+        "errors": {},
+        "balances": (await wallet.balances(session, user_id)).balances,
+    }
+    return render(request, "transfer.html", context)
 
 
 @router.post("/transfer/review")
@@ -154,6 +170,7 @@ async def review(
     context = {
         "form": form,
         "amount_cents": body.amount_cents,
+        "currency": body.currency,
         "receiver": receiver,
         "key": new_key(),
     }
@@ -237,6 +254,7 @@ async def send(
     context = {
         "form": form,
         "amount_cents": body.amount_cents,
+        "currency": body.currency,
         "key": idempotency_key,
         **_doubt(outcome, before=bool(doubt)),
     }

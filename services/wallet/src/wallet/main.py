@@ -4,12 +4,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from wallet.api import auth, health, keys, statement, transfers, wallet
+from wallet.api import auth, fx, health, keys, statement, transfers, wallet
 from wallet.api.errors import install_error_handlers
 from wallet.api.openapi import default_responses, install_openapi
+from wallet.api.strict_query import refuse_unknown_query
 from wallet.clients.antifraud import Antifraud, HttpAntifraud
 from wallet.core.clock import Clock, SystemClock
 from wallet.core.config import Settings, get_settings
@@ -47,10 +48,7 @@ def create_app(
     install_error_handlers(app)
     install_openapi(app)
     app.include_router(health.router)
-    app.include_router(auth.router)
-    app.include_router(wallet.router)
-    app.include_router(keys.router)
-    app.include_router(transfers.router)
-    app.include_router(statement.router)
+    for v1 in (auth, wallet, keys, transfers, statement, fx):
+        app.include_router(v1.router, dependencies=[Depends(refuse_unknown_query)])
     install_web(app)
     return app

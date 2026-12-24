@@ -1,6 +1,6 @@
 [project]
 name = "antifraud-service"
-version = "0.6.1"
+version = "1.0.0"
 description = "Stateless risk rules for wallet transfers (FastAPI)"
 requires-python = ">=3.13,<3.14"
 license = "MIT"

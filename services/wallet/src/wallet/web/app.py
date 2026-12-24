@@ -5,9 +5,9 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from wallet.web import auth, home, transfers
+from wallet.web import auth, fx, home, transfers
 
-ROUTERS = (auth.router, home.router, transfers.router)
+ROUTERS = (auth.router, home.router, transfers.router, fx.router)
 
 
 def install_web(app: FastAPI) -> None:

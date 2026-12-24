@@ -113,6 +113,33 @@ class AntifraudUnavailable(AppError):
     stored = False
 
 
+class SameCurrency(AppError):
+    status, code, title = 422, "same_currency", "Same currency"
+    detail = "Choose two different currencies."
+
+
+class AmountTooSmall(AppError):
+    status, code, title = 422, "amount_too_small", "Amount too small"
+    detail = "This amount would buy less than one cent of the other currency."
+
+
+class QuoteNotFound(AppError):
+    """Also the answer for someone else's quote."""
+
+    status, code, title = 404, "quote_not_found", "Quote not found"
+    detail = "No quote with this id is visible to you."
+
+
+class QuoteUsed(AppError):
+    status, code, title = 422, "quote_used", "Quote already used"
+    detail = "This quote was already converted; ask for a new one."
+
+
+class QuoteExpired(AppError):
+    status, code, title = 422, "quote_expired", "Quote expired"
+    detail = "This price is no longer held; ask for a new quote."
+
+
 class ConcurrentUpdate(AppError):
     status, code, title = 409, "concurrent_update", "Concurrent update"
     detail = "Another operation changed this wallet at the same time; retry the request."

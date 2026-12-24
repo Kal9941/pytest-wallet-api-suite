@@ -15,7 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 import requests
-from locust import HttpUser, between, constant_throughput, events, task
+from locust import FastHttpUser, between, constant_throughput, events, task
 from locust.env import Environment
 
 from gate import Measured, reasons, table
@@ -26,6 +26,8 @@ LOGINS_PER_SECOND = 4
 PASSWORD = "correct horse"  # noqa: S105  # throwaway accounts of a throwaway database
 OPENING_CENTS = 100_000
 STEP_CENTS = 100
+# What is bought pays for the way back: 1000 cents of real are at least 100 cents of dollar.
+CONVERSIONS = (("BRL", "USD", 1_000), ("USD", "BRL", 100))
 RESULTS = Path(__file__).parent / "results"
 
 
@@ -81,15 +83,21 @@ def open_accounts(host: str) -> None:
         login_emails.extend(emails[CUSTOMERS:])
 
 
-class Customer(HttpUser):
+# FastHttpUser sends headers and body in one packet. In two, as HttpUser does, Docker's port proxy
+# can hold the second for 40 ms, and the gate would measure that instead of the service.
+class Customer(FastHttpUser):
     fixed_count = CUSTOMERS
     wait_time = between(0.75, 0.95)
 
     def on_start(self) -> None:
         self.me = customers.pop()
         self.reads = {"Authorization": f"Bearer {self.me.token}"}
+        self.pairs = cycle(CONVERSIONS)
         loop = [self.balance, self.statement, self.transfer]
-        self.steps: Iterator[Callable[[], None]] = cycle([*loop * 5, self.deposit])
+        # Three deposits: with one, p95 was the fourth slowest of 72 requests, which is only noise.
+        once = [*loop * 2, self.deposit, self.convert]
+        once = [*once, *once, *loop, self.deposit]
+        self.steps: Iterator[Callable[[], None]] = cycle(once)
 
     @task
     def next_step(self) -> None:
@@ -102,26 +110,36 @@ class Customer(HttpUser):
         self.client.get("/v1/wallet/statement", headers=self.reads, name="statement")
 
     def deposit(self) -> None:
-        if self.pay("deposit", "/v1/wallet/deposits", {"amount_cents": STEP_CENTS}):
+        if self.create("deposit", "/v1/wallet/deposits", {"amount_cents": STEP_CENTS}):
             confirm_deposit(STEP_CENTS)
 
     def transfer(self) -> None:
         body = {"to_key": self.me.pays_to, "amount_cents": STEP_CENTS}
-        if self.pay("transfer", "/v1/transfers", body):
+        if self.create("transfer", "/v1/transfers", body):
             confirmed["transfers"] += 1
 
-    def pay(self, name: str, path: str, body: dict[str, Any]) -> bool:
+    def convert(self) -> None:
+        """Ask the price and accept it, there and back again: far below 30 quotes a minute."""
+        source, target, cents = next(self.pairs)
+        body = {"from_currency": source, "to_currency": target, "amount_cents": cents}
+        quote = self.create("quote", "/v1/quotes", body)
+        if quote and self.create("convert", "/v1/conversions", {"quote_id": quote["id"]}):
+            confirmed["conversions"] += 1
+
+    def create(self, name: str, path: str, body: dict[str, Any]) -> dict[str, Any] | None:
+        """What the API created, or None after a failure."""
         headers = money_headers(self.me.token)
         with self.client.post(
             path, json=body, headers=headers, name=name, catch_response=True
         ) as r:
             if r.status_code != 201:
                 r.failure(f"expected 201, got {r.status_code}: {r.text[:200]}")
-                return False
-            return True
+                return None
+            created: dict[str, Any] = r.json()
+            return created
 
 
-class LoginUser(HttpUser):
+class LoginUser(FastHttpUser):
     """The same few people logging in at a constant rate; a correct login has no limit."""
 
     fixed_count = LOGINS_PER_SECOND
@@ -158,7 +176,8 @@ def decide(environment: Environment, **_: Any) -> None:
     RESULTS.mkdir(exist_ok=True)
     summary = "\n".join(["## Load on the Compose stack", "", result, "", *verdict, ""])
     (RESULTS / "summary.md").write_text(summary, encoding="utf-8")
-    load = {k: confirmed[k] for k in ("deposits", "deposited_cents", "transfers")}
+    load: dict[str, Any] = {k: confirmed[k] for k in ("deposits", "transfers", "conversions")}
+    load["deposited"] = {"BRL": confirmed["deposited_cents"]}
     (RESULTS / "load.json").write_text(json.dumps(load), encoding="utf-8")
     print(summary)
     environment.process_exit_code = 1 if found else 0

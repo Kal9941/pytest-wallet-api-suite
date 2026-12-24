@@ -1,5 +1,6 @@
 """Every screen against its committed picture, always in the same browser and system."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -14,7 +15,19 @@ from tests.ui.visual import UPDATE, compare
 pytestmark = [pytest.mark.ui, pytest.mark.visual]
 
 BASELINES = Path(__file__).parent / "baselines"
-PICTURES = ["login", "signup", "home", "transfer", "review", "receipt", "transfer-error"]
+PICTURES = [
+    "login",
+    "signup",
+    "home",
+    "home-dollar",
+    "transfer",
+    "review",
+    "receipt",
+    "transfer-error",
+    "convert",
+    "price",
+    "price-expired",
+]
 
 # A mask would still follow the width of the text under it, and an id can even wrap a line.
 FREEZE = """() => {
@@ -35,6 +48,7 @@ def test_screen_matches_its_baseline(
     person: MakePerson,
     api: httpx.Client,
     antifraud: FakeAntifraud,
+    pass_time: Callable[[float], None],
     request: pytest.FixtureRequest,
     screen: str,
     viewport: str,
@@ -43,7 +57,7 @@ def test_screen_matches_its_baseline(
         pytest.fail("pictures depend on the system's fonts: run with --browser-image")
     width, height = VIEWPORTS[viewport]
     page.set_viewport_size({"width": width, "height": height})
-    SCREENS[screen](Stage(page, person, api, antifraud))
+    SCREENS[screen](Stage(page, person, api, antifraud, pass_time))
     page.evaluate("() => document.fonts.ready.then(() => true)")
     page.evaluate(FREEZE)
     shot = page.screenshot(animations="disabled", full_page=True)

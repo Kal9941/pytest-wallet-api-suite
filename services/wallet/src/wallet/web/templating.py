@@ -6,8 +6,9 @@ from typing import Any
 from fastapi import Request, Response
 from fastapi.templating import Jinja2Templates
 
+from wallet.core.money import Currency
 from wallet.web.dates import format_instant, format_when
-from wallet.web.money import format_brl
+from wallet.web.money import NAMES, SYMBOLS, format_money, price_line
 
 
 def initials(name: str) -> str:
@@ -25,10 +26,15 @@ def tint(name: str) -> int:
     return sum(map(ord, name)) % 3
 
 
+def home_path(currency: Currency) -> str:
+    return "/" if currency == "BRL" else f"/?currency={currency}"
+
+
 _templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
-_templates.env.filters.update(brl=format_brl, when=format_when, instant=format_instant)
+_templates.env.filters.update(money=format_money, when=format_when, instant=format_instant)
 _templates.env.filters.update(initials=initials, first_name=first_name)
-_templates.env.filters.update(tint=tint)
+_templates.env.filters.update(tint=tint, home_path=home_path)
+_templates.env.globals.update(symbols=SYMBOLS, names=NAMES, price_line=price_line)
 
 
 def render(

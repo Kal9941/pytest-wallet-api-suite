@@ -62,11 +62,17 @@ async def user(
 
 
 async def deposit(
-    client: AsyncClient, token: str, amount_cents: int, *, key: str | None = None
+    client: AsyncClient,
+    token: str,
+    amount_cents: int,
+    *,
+    key: str | None = None,
+    currency: str | None = None,
 ) -> dict[str, Any]:
+    body = {"amount_cents": amount_cents} | ({"currency": currency} if currency else {})
     r = await client.post(
         "/v1/wallet/deposits",
-        json={"amount_cents": amount_cents},
+        json=body,
         headers={**bearer(token), **idem(key)},
     )
     assert r.status_code == 201, r.text
@@ -81,6 +87,12 @@ async def balance(client: AsyncClient, token: str) -> int:
     return value
 
 
+async def balances(client: AsyncClient, token: str) -> dict[str, int]:
+    r = await client.get("/v1/wallet", headers=bearer(token))
+    assert r.status_code == 200, r.text
+    return {b["currency"]: b["balance_cents"] for b in r.json()["balances"]}
+
+
 async def transfer(
     client: AsyncClient,
     token: str,
@@ -89,8 +101,25 @@ async def transfer(
     description: str | None = None,
     *,
     key: str | None = None,
+    currency: str | None = None,
 ) -> Response:
     body: dict[str, Any] = {"to_key": to_key, "amount_cents": amount_cents}
     if description is not None:
         body["description"] = description
+    if currency is not None:
+        body["currency"] = currency
     return await client.post("/v1/transfers", json=body, headers={**bearer(token), **idem(key)})
+
+
+async def quote(
+    client: AsyncClient, token: str, amount_cents: Any, pair: tuple[str, str] = ("BRL", "USD")
+) -> Response:
+    body = {"from_currency": pair[0], "to_currency": pair[1], "amount_cents": amount_cents}
+    return await client.post("/v1/quotes", json=body, headers=bearer(token))
+
+
+async def convert(
+    client: AsyncClient, token: str, quote_id: str, *, key: str | None = None
+) -> Response:
+    headers = {**bearer(token), **idem(key)}
+    return await client.post("/v1/conversions", json={"quote_id": quote_id}, headers=headers)

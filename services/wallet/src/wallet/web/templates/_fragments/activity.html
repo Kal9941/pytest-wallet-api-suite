@@ -1,5 +1,5 @@
 <section id="activity" class="card stack" aria-labelledby="activity-title"{% if oob %} hx-swap-oob="true"{% endif %}>
-  <h2 id="activity-title">Activity</h2>
+  <h2 id="activity-title">Activity in {{ symbols[currency] }}</h2>
   {% if statement["items"] %}
   <table class="statement" data-testid="statement">
     <thead><tr><th scope="col">Who</th><th scope="col">When</th><th scope="col">Details</th><th scope="col" class="amount">Amount</th></tr></thead>

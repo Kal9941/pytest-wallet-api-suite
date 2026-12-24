@@ -43,6 +43,10 @@ def lookup_policy(settings: Settings) -> Policy:
     )
 
 
+def quote_policy(settings: Settings) -> Policy:
+    return Policy(settings.quote_rate_limit, timedelta(seconds=settings.quote_rate_window_seconds))
+
+
 def login_bucket(email: str) -> str:
     return f"login:{normalize_email(email)}"
 
@@ -62,6 +66,10 @@ def signup_bucket(host: str | None) -> str:
 
 def lookup_bucket(user_id: UUID) -> str:
     return f"lookup:{user_id}"
+
+
+def quote_bucket(user_id: UUID) -> str:
+    return f"quote:{user_id}"
 
 
 def seconds_left(window_start: datetime, window: timedelta, now: datetime) -> int:

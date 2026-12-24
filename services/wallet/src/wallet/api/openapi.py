@@ -67,6 +67,17 @@ def statement_link() -> dict[str, Any]:
     }
 
 
+def conversion_link(expression: str) -> dict[str, Any]:
+    """An OpenAPI link: the quote at ``expression`` can be converted."""
+    return {
+        "conversion": {
+            "operationId": "create_conversion",
+            "requestBody": {"quote_id": expression},
+            "description": "Convert at the quoted price.",
+        }
+    }
+
+
 def default_responses() -> Responses:
     """Declared on every route; a route's own 422 replaces this one."""
     return {

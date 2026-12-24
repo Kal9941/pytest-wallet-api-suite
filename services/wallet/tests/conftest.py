@@ -16,7 +16,7 @@ from httpx import ASGITransport, AsyncClient
 from hypothesis import HealthCheck
 from hypothesis import settings as hypothesis_settings
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
 
 from tests.fakes import FakeAntifraud
@@ -27,7 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OWNER, OWNER_PASSWORD, DB = "wallet", "wallet-owner-test", "wallet"
 APP_PASSWORD = "wallet-app-test"
 TABLES = (
-    "users, keys, wallets, ledger_entries, transfers, refresh_tokens, idempotency_keys, rate_limits"
+    "users, keys, wallets, ledger_entries, transfers, refresh_tokens, idempotency_keys,"
+    " rate_limits, quotes, conversions"
 )
 
 # Stateful runs hit the real database: no deadline; CI is bounded and derandomized.
@@ -90,7 +91,11 @@ def postgres() -> Iterator[PostgresContainer]:
 
 @pytest.fixture(scope="session")
 def settings(postgres: PostgresContainer) -> Settings:
-    host, port = postgres.get_container_host_ip(), int(postgres.get_exposed_port(5432))
+    return settings_for(postgres)
+
+
+def settings_for(container: PostgresContainer) -> Settings:
+    host, port = container.get_container_host_ip(), int(container.get_exposed_port(5432))
     return Settings(
         database_url=_url("wallet_app", APP_PASSWORD, host, port),
         migrations_database_url=_url(OWNER, OWNER_PASSWORD, host, port),
@@ -125,12 +130,24 @@ async def app_engine(settings: Settings) -> AsyncIterator[AsyncEngine]:
     await engine.dispose()
 
 
+async def clean(connection: AsyncConnection) -> None:
+    """Back to what the migrations leave: the house has its wallets, and the first rates."""
+    await connection.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+    await connection.execute(
+        text(
+            "INSERT INTO wallets (user_id, currency, balance_cents)"
+            " VALUES (NULL, 'BRL', NULL), (NULL, 'USD', NULL), (NULL, 'EUR', NULL)"
+        )
+    )
+    await connection.execute(text("DELETE FROM fx_rates WHERE valid_from > '2026-01-01 00:00+00'"))
+
+
 @pytest.fixture
 async def clean_db(owner_engine: AsyncEngine) -> AsyncIterator[None]:
     """Used autouse by DB test packages: no test sees another test's data."""
     yield
     async with owner_engine.begin() as c:
-        await c.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+        await clean(c)
 
 
 @pytest.fixture

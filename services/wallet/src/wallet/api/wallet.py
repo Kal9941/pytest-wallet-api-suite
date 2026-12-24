@@ -18,8 +18,7 @@ router = APIRouter(prefix="/v1/wallet")
 
 @router.get("", responses=unauthorized())
 async def get_wallet(user_id: UserIdDep, session: SessionDep) -> WalletOut:
-    w = await wallet.wallet_of(session, user_id)
-    return WalletOut(balance_cents=w.balance_cents)
+    return await wallet.balances(session, user_id)
 
 
 @router.post(
@@ -43,7 +42,7 @@ async def run_deposit(
     """One deposit per key. The deposit page runs exactly this too."""
 
     async def operation(session: AsyncSession, _: datetime) -> DepositOut:
-        return await wallet.deposit(session, user_id, body.amount_cents)
+        return await wallet.deposit(session, user_id, body.amount_cents, body.currency)
 
     return await run_idempotent(
         request,

@@ -1,4 +1,4 @@
-"""Keyset-paginated ledger query with the transfer counterparty."""
+"""Keyset-paginated ledger query, with the other person or the quote behind each entry."""
 
 from typing import Any
 from uuid import UUID
@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from wallet.core.cursor import Cursor
-from wallet.db.models import LedgerEntry, Transfer, User, Wallet
+from wallet.db.models import Conversion, LedgerEntry, Quote, Transfer, User, Wallet
 
 
 async def page(
@@ -21,10 +21,12 @@ async def page(
         else_=Transfer.from_wallet_id,
     )
     query = (
-        select(LedgerEntry, User.name, User.email)
+        select(LedgerEntry, User.name, User.email, Quote)
         .outerjoin(Transfer, Transfer.id == LedgerEntry.transfer_id)
         .outerjoin(other_wallet, other_wallet.id == other_wallet_id)
         .outerjoin(User, User.id == other_wallet.user_id)
+        .outerjoin(Conversion, Conversion.id == LedgerEntry.conversion_id)
+        .outerjoin(Quote, Quote.id == Conversion.quote_id)
         .where(LedgerEntry.wallet_id == wallet_id)
         .order_by(LedgerEntry.created_at.desc(), LedgerEntry.id.desc())
         .limit(limit + 1)

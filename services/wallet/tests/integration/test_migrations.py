@@ -66,4 +66,4 @@ def test_migrations_backfill_and_downgrade() -> None:
         )
 
         command.upgrade(cfg, "head")
-        assert _sql(pg, "SELECT version_num FROM alembic_version") == "0004"
+        assert _sql(pg, "SELECT version_num FROM alembic_version") == "0005"

@@ -25,6 +25,7 @@ async def test_sender_reads_the_receipt(
     assert r.status_code == 200, r.text
     assert r.json() == {
         "id": sent["id"],
+        "currency": "BRL",
         "amount_cents": 300,
         "description": "lunch",
         "status": "completed",

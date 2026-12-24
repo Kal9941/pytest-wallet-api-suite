@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import pytest
 import schemathesis
 from fastapi import FastAPI
-from schemathesis.checks import negative_data_rejection, positive_data_acceptance
+from schemathesis.checks import positive_data_acceptance
 from schemathesis.python.asgi import ASGIClient
 
 from tests.factories import PASSWORD, bearer, idem, unique_email
@@ -21,14 +21,8 @@ from wallet.core.config import Settings
 from wallet.core.security import create_access_token
 from wallet.main import create_app
 
-
-def excluded_checks(case: Any) -> list[Any]:
-    """The checks this case skips; the reasons are in docs/test-strategy.md §4."""
-    excluded = [positive_data_acceptance]  # business refusals are 422 on schema-valid input
-    declared = {parameter.name for parameter in case.operation.query}
-    if set(case.query or {}) - declared:
-        excluded.append(negative_data_rejection)  # unknown query parameters are ignored
-    return excluded
+# Skipped in every case: business refusals are 422 on schema-valid input (docs/test-strategy.md §4).
+EXCLUDED_CHECKS = [positive_data_acceptance]
 
 
 @pytest.fixture(autouse=True)
@@ -125,3 +119,15 @@ def prepare_case(case: Any, receiver_email: str) -> None:
     if (case.method, case.operation.path) == ("POST", "/v1/transfers"):
         case.body["to_key"] = receiver_email
         case.body["amount_cents"] = case.body["amount_cents"] % 1_000 + 1
+        case.body["currency"] = "BRL"  # the payer's money
+
+
+def feed_quote(case: Any, client: Any, token: str) -> int | None:
+    """Give a positive conversion a quote of its own payer, still valid."""
+    if case.operation.path != "/v1/conversions" or str(case.meta.generation.mode) != "positive":
+        return None
+    body = {"from_currency": "BRL", "to_currency": "USD", "amount_cents": 1_000}
+    r = client.post("/v1/quotes", json=body, headers=bearer(token))
+    assert r.status_code == 201, r.text
+    case.body["quote_id"] = r.json()["id"]
+    return 201

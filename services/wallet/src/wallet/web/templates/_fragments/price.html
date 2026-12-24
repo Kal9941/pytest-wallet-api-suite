@@ -1,0 +1,23 @@
+{% import "_macros.html" as ui %}
+<dialog class="review" aria-labelledby="review-title" data-activity="{{ quote.to_currency | home_path }}"{% if uncertain %} data-uncertain{% endif %}>
+  <form class="stack" hx-post="/convert" hx-target="#review" hx-swap="innerHTML" hx-sync="this:drop" hx-disabled-elt="#review button">
+    <input type="hidden" name="idempotency_key" value="{{ key }}">
+    <input type="hidden" name="doubt" value="{{ "1" if uncertain }}">
+    <input type="hidden" name="quote_id" value="{{ quote.id }}">
+    {% if alert %}{{ ui.alert(alert, "notice") }}{% endif %}
+    <div>
+      <h2 id="review-title">You get</h2>
+      <div class="big-amount" data-testid="price-amount">{{ quote.to_cents | money(quote.to_currency) }}</div>
+    </div>
+    <dl class="facts">
+      <div><dt>You give</dt><dd>{{ quote.from_cents | money(quote.from_currency) }}</dd></div>
+      <div><dt>Price</dt><dd>{{ price_line(quote.from_currency, quote.to_currency, quote.rate) }}</dd></div>
+    </dl>
+    {% if seconds %}<p class="note">This price is held for {{ seconds }} seconds. A conversion cannot be undone.</p>{% endif %}
+    {{ ui.network_failure("We could not confirm this conversion", "Check again: it will not be converted twice.") }}
+    <div class="actions">
+      <button type="button" class="button button-soft" data-close data-testid="price-edit">{{ "See activity" if uncertain else "Edit" }}</button>
+      <button type="submit" class="button" data-testid="price-confirm">{{ ui.icon("swap") }}{{ action or "Convert now" }}</button>
+    </div>
+  </form>
+</dialog>

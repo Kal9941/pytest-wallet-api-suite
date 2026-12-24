@@ -1,6 +1,6 @@
 [project]
 name = "wallet-service"
-version = "0.6.1"
+version = "1.0.0"
 description = "Wallet & transfers API (FastAPI + PostgreSQL)"
 requires-python = ">=3.13,<3.14"
 license = "MIT"

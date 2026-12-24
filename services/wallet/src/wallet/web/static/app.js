@@ -10,8 +10,25 @@ document.addEventListener("click", (event) => {
   input.focus();
 });
 
+// The symbol and the money available follow the currency that pays.
+function showCurrency(select) {
+  const { symbol, available } = select.selectedOptions[0].dataset;
+  select.form.querySelector("span[data-symbol]").textContent = symbol;
+  document.querySelector("#amount-available").textContent = `Available: ${available}`;
+}
+
+document.addEventListener("change", (event) => {
+  if (event.target.matches("[data-pays]")) showCurrency(event.target);
+});
+
+// After Back, the browser puts the old choice in place without a change event.
+window.addEventListener("pageshow", () => {
+  document.querySelectorAll("[data-pays]").forEach(showCurrency);
+});
+
 // After an answer, take the user to what needs attention.
-function focusProblem(root) {
+function focusProblem(page) {
+  const root = page.querySelector("dialog[open]") || page; // What is behind it cannot take the focus.
   const problem =
     root.querySelector('[aria-invalid="true"]') ||
     root.querySelector('[role="alert"]:not([hidden])');
@@ -63,11 +80,11 @@ function openReview(dialog) {
     }
     if ("uncertain" in dialog.dataset) {
       // Money may have moved: show the activity, not a form that would pay again.
-      window.location.assign("/");
+      window.location.assign(dialog.dataset.activity);
       return;
     }
     dialog.remove();
-    document.querySelector('[data-testid="transfer-review"]')?.focus();
+    document.querySelector("[data-opens-review]")?.focus();
   });
 }
 
