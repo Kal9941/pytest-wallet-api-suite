@@ -9,6 +9,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from wallet.core.headers import SECURITY_HEADERS
+
 logger = logging.getLogger("wallet")
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -219,4 +221,6 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
         # Logged with the traceback; the client never sees internal details.
         logger.exception("unhandled error on %s %s", request.method, request.url.path)
-        return problem(500, AppError.code, AppError.title, AppError.detail)
+        return problem(
+            500, AppError.code, AppError.title, AppError.detail, headers=SECURITY_HEADERS
+        )

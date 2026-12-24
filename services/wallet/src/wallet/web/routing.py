@@ -22,7 +22,6 @@ HEADERS = {
         "img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; "
         "frame-ancestors 'none'"
     ),
-    "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
     # The back button must not reopen a balance after logout.
     "Cache-Control": "no-store",
